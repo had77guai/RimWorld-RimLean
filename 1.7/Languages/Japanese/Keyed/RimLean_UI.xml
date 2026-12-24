@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <RimLean.UI.Notice.Initial>プリセットは機能スイッチのみを変更します；自動ブロックは常に優先されます。</RimLean.UI.Notice.Initial>
+  <RimLean.UI.List.Initializing>設定を初期化中です。次のフレームで準備が完了します。</RimLean.UI.List.Initializing>
+  <RimLean.UI.Notice.ListRenderError>モジュール一覧の描画エラー：{0}</RimLean.UI.Notice.ListRenderError>
+  <RimLean.UI.Filter.SearchPlaceholder>番号 / 名前 / 効果 を検索...</RimLean.UI.Filter.SearchPlaceholder>
+  <RimLean.UI.Filter.SearchTooltip>分類コード（例：01-G01）、ID、わかりやすいタイトル、効果キーワードで絞り込み（絞り込みのみ、並べ替えは行わない）</RimLean.UI.Filter.SearchTooltip>
+  <RimLean.UI.Filter.Status.Active>有効</RimLean.UI.Filter.Status.Active>
+  <RimLean.UI.Filter.Status.Blocked>ブロック済み</RimLean.UI.Filter.Status.Blocked>
+  <RimLean.UI.Filter.Status.Caution>注意</RimLean.UI.Filter.Status.Caution>
+  <RimLean.UI.Filter.Status.Disabled>無効</RimLean.UI.Filter.Status.Disabled>
+  <RimLean.UI.Filter.Status.Retired>退役済み</RimLean.UI.Filter.Status.Retired>
+  <RimLean.UI.Filter.AllCategories>全カテゴリー</RimLean.UI.Filter.AllCategories>
+  <RimLean.UI.Filter.Summary>現在 {0} / {1} モジュールを表示（固定順：カテゴリコード昇順 → ID 自然昇順、チェックしても行の順序は変わらない）</RimLean.UI.Filter.Summary>
+  <RimLean.UI.Status.Blocked>【ブロック済み】</RimLean.UI.Status.Blocked>
+  <RimLean.UI.Status.WaitingConsent>【確認待ち】</RimLean.UI.Status.WaitingConsent>
+  <RimLean.UI.Status.Active>【有効】</RimLean.UI.Status.Active>
+  <RimLean.UI.Status.Disabled>【無効】</RimLean.UI.Status.Disabled>
+  <RimLean.UI.Detail.RawTitle>元の名前：{0}</RimLean.UI.Detail.RawTitle>
+  <RimLean.UI.Detail.TechnicalSummary>技術詳細：{0}</RimLean.UI.Detail.TechnicalSummary>
+  <RimLean.UI.Detail.TerminalState>最終状態：{0}</RimLean.UI.Detail.TerminalState>
+  <RimLean.UI.Detail.Reason>ブロック／降格の理由：{0}</RimLean.UI.Detail.Reason>
+  <RimLean.UI.Detail.ConsentKey>同意キー：{0}</RimLean.UI.Detail.ConsentKey>
+  <RimLean.UI.Button.DetailsExpanded>詳細 ▴</RimLean.UI.Button.DetailsExpanded>
+  <RimLean.UI.Button.DetailsCollapsed>詳細 ▾</RimLean.UI.Button.DetailsCollapsed>
+  <RimLean.UI.List.RowRenderError>{0} 行目の描画エラー：{1}</RimLean.UI.List.RowRenderError>
+  <RimLean.UI.Hud.ToggleLabel>パフォーマンス HUD（既定でオフ）</RimLean.UI.Hud.ToggleLabel>
+  <RimLean.UI.Hud.ToggleTooltip>左上のダッシュボード：大きな TPS（速度に応じて色分け）、1 ティックあたりのミリ秒、モジュールの健全性サマリー；「詳細」をクリックすると技術詳細が表示されます。TPS は HUD 自身が毎秒ゲームティックの増分から再計算して計測し、G1 には依存しません；HUD をオフにしても機能モジュールは変化しません。</RimLean.UI.Hud.ToggleTooltip>
+  <RimLean.UI.Probe.ToggleLabel>高感度プローブ収集（既定でオフ）</RimLean.UI.Probe.ToggleLabel>
+  <RimLean.UI.Probe.ToggleTooltip>全モジュールのライブデータ収集スイッチ（特定のモジュールに属さず、モジュール有効リストの管理対象でもありません）。
+オンにすると、グローバル必須項目を毎フレーム、ログディレクトリ（既定 Config\RimLeanLogs、JSONL）へ書き込みます：TicksThisFrame、速度倍率（コード内の TickRateMultiplier を読み取り、HUD の速度表示から逆算しない）、フレームミリ秒、フレームごとの tick 完了判定式、プローブ自身のオーバーヘッド（メタプローブ）。
+先頭行にはスキーマバージョン、ゲームバージョン、本 DLL のビルド SHA16、モジュール一覧が固定で含まれます；ビルドハッシュのないファイルは他バージョンのデータと結合できません。
+オフのときは毎フレーム 1 回の静的 bool 分岐のみで、ファイル書き込みも文字列割り当てもありません；オンのときは書き込みをバッファし、最大でも毎秒 1 回ディスクへ書き出し、セーブごとにローテーションし、容量上限で自動的に切り詰めます。
+⚠ データには「信頼度制限」の印が付いています。あくまでトラブルシューティングの手がかり用で、パフォーマンスの結論には使用しないでください。</RimLean.UI.Probe.ToggleTooltip>
+  <RimLean.UI.List.SessionDigestHeader>── 今回のセッションの降格／譲渡概要（全 {0} 件） ──</RimLean.UI.List.SessionDigestHeader>
+  <RimLean.UI.List.SessionDigestMore>…ほかに {0} 件あります。下部の「診断をエクスポート」ですべて確認できます。</RimLean.UI.List.SessionDigestMore>
+  <RimLean.UI.List.FooterRenderError>フッター情報の描画エラー：{0}</RimLean.UI.List.FooterRenderError>
+  <RimLean.UI.List.SessionDigestHeaderShort>── 今回のセッションの降格／譲渡概要 ──</RimLean.UI.List.SessionDigestHeaderShort>
+  <RimLean.UI.DebugForce.ActiveBanner>⚠ 開発者強制モードが有効です（保護を迂回、長時間プレイしないでください！）｜バイパス={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.InactiveHint>開発者強制モードは無効です（すべての自己検査のフォールバックを迂回、開発テスト専用）</RimLean.UI.DebugForce.InactiveHint>
+  <RimLean.UI.Preset.Conservative.Label>スマート保守</RimLean.UI.Preset.Conservative.Label>
+  <RimLean.UI.Preset.Conservative.Tip>その場で選別：低リスクで強く等価、既知の競合がなく、検証に合格したモジュールのみ。</RimLean.UI.Preset.Conservative.Tip>
+  <RimLean.UI.Preset.Balanced.Label>スマートバランス（推奨）</RimLean.UI.Preset.Balanced.Label>
+  <RimLean.UI.Preset.Balanced.Tip>その場で選別：保守プリセットを基に、セルフフォールバックと Tier 1 の安全項目を追加し、依存関係と同一ターゲットへの譲渡を自動処理します。</RimLean.UI.Preset.Balanced.Tip>
+  <RimLean.UI.Preset.Aggressive.Label>スマート積極</RimLean.UI.Preset.Aggressive.Label>
+  <RimLean.UI.Preset.Aggressive.Tip>その場で選別：安全フォールバックのあるすべてのモジュールを含めます；緊急停止／ホスト／署名のチェックは引き続き厳格に適用されます。</RimLean.UI.Preset.Aggressive.Tip>
+  <RimLean.UI.Preset.All.Label>すべて有効（ガードレール付き）</RimLean.UI.Preset.All.Label>
+  <RimLean.UI.Preset.All.Tip>利用可能なすべてのモジュール（高コスト・実験的なものを含む）の有効化を要求します；競合ブロック、バニラ検証、例外時の自動フォールバックは引き続き完全に有効なため、通常どおりプレイできます。</RimLean.UI.Preset.All.Tip>
+  <RimLean.UI.Action.ExportConfig.Label>設定をエクスポート</RimLean.UI.Action.ExportConfig.Label>
+  <RimLean.UI.Action.ExportConfig.Tip>Config/RimLean.export.xml を保存し、前回分を .bak ファイルとして残します。</RimLean.UI.Action.ExportConfig.Tip>
+  <RimLean.UI.Action.ImportConfig.Label>設定をインポート</RimLean.UI.Action.ImportConfig.Label>
+  <RimLean.UI.Action.ImportConfig.Tip>同じパスのバージョン 1 の設定を読み込みます；不正な入力があれば現在の設定をすべて保持します。</RimLean.UI.Action.ImportConfig.Tip>
+  <RimLean.UI.Action.ExportDiagnostic.Label>診断をエクスポート</RimLean.UI.Action.ExportDiagnostic.Label>
+  <RimLean.UI.Action.ExportDiagnostic.Tip>mod リスト、モジュール状態、プリセット結果、降格の概要、開発者強制のバイパス監査をエクスポートします。会話や認証情報は含まれません。</RimLean.UI.Action.ExportDiagnostic.Tip>
+  <RimLean.UI.Action.AllOff.Label>すべて無効化</RimLean.UI.Action.AllOff.Label>
+  <RimLean.UI.Action.AllOff.Tip>すべてのモジュールの有効リストをクリアします（緊急停止ビットは変更しません）；すべてのモジュールは直ちにアンロードされ、バニラの計算に戻ります。</RimLean.UI.Action.AllOff.Tip>
+  <RimLean.UI.Action.ReleaseKill.Label>緊急停止解除</RimLean.UI.Action.ReleaseKill.Label>
+  <RimLean.UI.Action.ReleaseKill.Tip>緊急停止ビットをクリアし、センチネルファイルを削除して、モジュールが元の有効リストに従って再びマウントできるようにします。緊急停止が有効なときのみクリックできます。</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.DebugForce.Exit.Label>開発者強制モード終了</RimLean.UI.DebugForce.Exit.Label>
+  <RimLean.UI.DebugForce.Enter.Label>開発者強制モード（保護なし）</RimLean.UI.DebugForce.Enter.Label>
+  <RimLean.UI.DebugForce.Exit.Tip>開発者強制モードを直ちに終了し、元の競合／アンカールールに従って降格とアンロードを復元します。</RimLean.UI.DebugForce.Exit.Tip>
+  <RimLean.UI.DebugForce.Enter.Tip>開発デバッグ専用：ソフトコンフリクトと IL 検証のフォールバック保護を迂回します。長時間のプレイ安定性は保証されません。有効にしても、ゲームを再起動すると自動的にオフになります。</RimLean.UI.DebugForce.Enter.Tip>
+  <RimLean.UI.Hud.Speed.Paused>一時停止中</RimLean.UI.Hud.Speed.Paused>
+  <RimLean.UI.Hud.Speed.Fast4>×4 倍速</RimLean.UI.Hud.Speed.Fast4>
+  <RimLean.UI.Hud.Problem.Degraded>{0} を降格：{1}</RimLean.UI.Hud.Problem.Degraded>
+  <RimLean.UI.Hud.Problem.WaitingConsent>{0} は確認待ち（設定ページで有効化）</RimLean.UI.Hud.Problem.WaitingConsent>
+  <RimLean.UI.Hud.Button.Collapse>折りたたむ ▴</RimLean.UI.Hud.Button.Collapse>
+  <RimLean.UI.Hud.ExpandButton.Tooltip>技術詳細を展開（G1 の生の計測値と降格モジュールの一覧）。
+折りたたむと健全性サマリーのみ表示されます。</RimLean.UI.Hud.ExpandButton.Tooltip>
+  <RimLean.UI.Hud.MetricsLine>ゲームティックあたり {0} ｜ フレーム平均 {1} ｜ 公式ティック時間 {2} ｜ フレームあたり tick {3}</RimLean.UI.Hud.MetricsLine>
+  <RimLean.UI.Hud.Health.Running>モジュール：{0} 実行中</RimLean.UI.Hud.Health.Running>
+  <RimLean.UI.Hud.Health.Waiting>· {0} は確認待ち</RimLean.UI.Hud.Health.Waiting>
+  <RimLean.UI.Hud.Health.Blocked>· {0} は降格</RimLean.UI.Hud.Health.Blocked>
+  <RimLean.UI.Hud.ConflictNotice>⚠ RimLean と競合する mod が検出されました。設定ページを確認してください</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.MoreProblems>…ほかに {0} 件あります。「詳細」を押すとすべて表示されます</RimLean.UI.Hud.MoreProblems>
+  <RimLean.UI.Hud.TechHeader>──── 技術詳細（デバッグ用・読む必要はありません）────</RimLean.UI.Hud.TechHeader>
+  <RimLean.UI.Tip.M01>元の登録解除の意味を保ち、命中ごとにスキャンが 1 回減ります。比較インターフェースや依存関係が変わると自動的に無効化されます。</RimLean.UI.Tip.M01>
+  <RimLean.UI.Tip.M02>同期 CompleteAll のハンドル引数のみを再利用します；ジョブ出力は回収しません。上限 4096。</RimLean.UI.Tip.M02>
+  <RimLean.UI.Tip.M03>17 種の純粋型分類。現在の Type がキーの一部で、最大 4096 項目。</RimLean.UI.Tip.M03>
+  <RimLean.UI.Tip.M04>最初のループ内の重複した固定 LOS クエリのみを削除します；2 つ目の行列とクリーンアップは保持します。</RimLean.UI.Tip.M04>
+  <RimLean.UI.Tip.M05>Tier 2、既定でオフ：同じ辞書ヒット後に float を再利用します；オーディオクロックは変更しません。</RimLean.UI.Tip.M05>
+  <RimLean.UI.Tip.M06>元の 120 点の温度結果をキャッシュします；現在の基準温度／振幅／ワールドレイヤーがキーの一部です。</RimLean.UI.Tip.M06>
+  <RimLean.UI.Tip.M07>Tier 2、既定でオフ：元の正順カウント述語をインライン化します；余分なログは削除しません。</RimLean.UI.Tip.M07>
+  <RimLean.UI.Tip.M08>テキスト入力の文字値キャッシュ；ネイティブの完全な計測、フォント、幅、コントロールイベントは保持します。</RimLean.UI.Tip.M08>
+  <RimLean.UI.Tip.R06>A0、既定でオフ：元の同期フルリソース台帳と元の 204 ティック走査；構造／公開辞書の変更時は元の走査；オフにする前に対帳。8 マップ、各マップ 256 グループ／32768 ストレージスロット／65536 オブジェクト出現／4096 Def。</RimLean.UI.Tip.R06>
+  <RimLean.UI.Tip.R22>A0、既定でオフ：元の植え付けコルーチンの型位置インデックスで、元の順序／コールバック／乱数を保持；各型 8 つのリスト、各リスト最大 65536 項目；無効化時に位置表をクリアします。</RimLean.UI.Tip.R22>
+  <RimLean.UI.Tip.R12>A0、既定でオフ：元のコンポーネントクエリの完全な RuntimeType 二項ペアのみ；8192 組＋最近使用スロット、Def／コンポーネントのフィールドとループは都度読み取り、未知の Type は元の経路。</RimLean.UI.Tip.R12>
+  <RimLean.UI.Tip.R07>A2、既定でオフ：短期の通常失敗の待機は専用のクリーンアップスイープが担当、最大 29 ゲームティック；アイドル徘徊 Job を少なく生成でき、通常の選択／ランダム経路が変わる可能性があります；元のハードイベントは継続し、オフにすると元の走査に戻ります。</RimLean.UI.Tip.R07>
+  <RimLean.UI.Tip.R15>A0、既定でオフ：元の GC 通知が示す同一バッチのメモリ安定分のみをクリーンアップし、保留集合は変更しません；64〜65536 項目のプライベートバッファ、既定順のバックエンド、派生参照は無効化時に解放。</RimLean.UI.Tip.R15>
+  <RimLean.UI.Tip.R09>A0、既定でオフ：書き換えポイントをスキルトラッカー内の 1 か所の集中呼び出しへ移動し、その中の唯一の箇所のみ変更；trait／真夜中／レベルアップの降格は引き続きバニラを使用。遺伝子互換ゲート：外部パッチがスキル減衰を変更しているのを検出した場合（例：その種の遺伝子 mod が導入されている）、本モジュールは全体を譲り、元のチェーンに戻します。</RimLean.UI.Tip.R09>
+  <RimLean.UI.Tip.R03>A0、既定でオフ：尋路メインループ入口で、エンジンの当フレームの権威あるダーティセル集合（8 つの読み取り専用プレフィックス；ダーティセルは直接読み取りからのみ発生し、通知ポイントは計測と構造変更の検出に縮小）を直接読み取るように変更；差分は収集するだけで公開せず、バニラの全量パスはそのまま実行。8 マップ；ダーティセルが 4096 を超えるかマップの 1/8 を超えると表全体が無効化；表全体のスナップショットはなし。</RimLean.UI.Tip.R03>
+  <RimLean.UI.Tip.P10>高感度プローブ（既定でオフ）：随行読み取り専用の診断 — アクティブ化の識別情報／周期行／即時降格行／サマリーを Config/RimLeanLogs/ 配下のログに記録；セッションログは最近 8 個を保持し、単一ファイルの上限は 8MB です；自身の故障時は静かに自己無効化し、ホストモジュールへの影響はゼロ。</RimLean.UI.Tip.P10>
+  <RimLean.UI.Tip.G1>細かい計測、既定でオフ：計測自体にオーバーヘッドがあります；入力または実行の契約が失敗した場合は元の計算に戻ります。所要時間は両端を含む値で、節約量として合算することはできません。</RimLean.UI.Tip.G1>
+  <RimLean.UI.Tip.N1>A0、既定でオフ：思考ツリーの優先度ソートの重複排除で、同じラウンド内で既に計算済みの子ノードの優先度を再利用；ローカル検証は被呼メソッド自身の命令のみを検査し、より深い呼び出しは見えません；実測の効果数値はありません。</RimLean.UI.Tip.N1>
+  <RimLean.UI.Tip.N10>A0、既定でオフ：純粋なグリッドカーネルの並列粒度を実測し、ホストが最終確認；速度向上はなく、いかなる最適化も行いません。実際のバッチ負荷では並列の大半の段階が純損失であるため、この路線は改造する価値がないと判断します。</RimLean.UI.Tip.N10>
+  <RimLean.UI.Tip.N11>A0、既定でオフ：バニラの並列セクションの競合修正；尋路に関わるため、保守的に既定でオフ。バニラのマルチスレッドコードにある 1 か所の同期されていない読み書きを修正します。</RimLean.UI.Tip.N11>
+  <RimLean.UI.Tip.N12>A0、既定でオフ：ホバー判定のワールドプールのサブチェーンを削除；マップのマスに立つポーン数は絶えず変わるため、命中率が低いとコストだけがかかります。</RimLean.UI.Tip.N12>
+  <RimLean.UI.Tip.N13>A0、既定でオフ：GPU 演算能力の無駄の検出と有効化の通知；速度向上はなく、検出と通知のみ。起動パラメータを削除するかどうかはプレイヤー自身の判断で、本モジュールは代行しません。</RimLean.UI.Tip.N13>
+  <RimLean.UI.Tip.N14>A0、既定でオフ：統計評価パイプラインの重複課金の測定；高速化なし、純粋なオーバーヘッド。実測では統計値が占有セルの明かりで変化するためキャッシュは安全ではなく、測定のみ行いキャッシュはしません。</RimLean.UI.Tip.N14>
+  <RimLean.UI.Tip.N15>A1、既定でオフ：インスペクトパネルの文字列のフレーム内再利用；期限までは前回組み立てたスナップショットを表示し、マウス移動やキーボード入力があれば即座に再構築します。</RimLean.UI.Tip.N15>
+  <RimLean.UI.Tip.N16>A0、既定でオフ：緊急ワークシートと通常ワークシートの重複排除の測定；実測の結論は否定的で、2 つの表は互いに排他、交差は 0、重複排除できる箇所は存在せず、高速化効果はゼロ。</RimLean.UI.Tip.N16>
+  <RimLean.UI.Tip.N17>A0、既定でオフ：セーブ圧縮所要時間の測定（純粋な計測器、フックなし）。実際のセーブでは 2.0%〜3.3% のバイトのみが圧縮・シリアライズされて書き込まれ、シリアライズ書き込みが 72.8%〜81.5% を占めます；提案が前提としたバニラの並列圧縮テンプレートは実測で一度もインスタンス化されていない（外部参照=0）ため、この方向は放棄と判定。本モジュールは割合データのみを報告し、セーブデータのバイトは変更しません。</RimLean.UI.Tip.N17>
+  <RimLean.UI.Tip.N2>A0、既定でオフ：常駐思考ツリーの空回り時の早期終了；本モジュール自身が前提条件チェックを 1 回実行する必要があり、命中率が低いとコストだけで利益はありません。</RimLean.UI.Tip.N2>
+  <RimLean.UI.Tip.N3>A0、既定でオフ：欲求ソーターの実質ロジックの同ラウンド再利用；規模はマイクロ秒〜サブミリ秒の候補で、実測値はありません。</RimLean.UI.Tip.N3>
+  <RimLean.UI.Tip.N4>A0、既定でオフ：最寄りオブジェクト探索のグローバルフォールバック到達性の重複排除；静的実測では現行バイナリの全呼び出し点が業務コールバックを伴うため、重複排除テーブルの実際の命中はゼロで、実質的にただの計測器です。</RimLean.UI.Tip.N4>
+  <RimLean.UI.Tip.N5>A0、既定でオフ：HealthTick の空回り時の早期終了；実測では 51 種の負傷タイプのうち 37 種の通知メソッドがこの 2 つの空メソッドに該当せず、命中率は本質的に低く、利益がゼロになる場合があります。</RimLean.UI.Tip.N5>
+  <RimLean.UI.Tip.N6>A0、既定でオフ：CanReserve の全表検索の繰り返しを統合；予約表のエントリが少ない場合、省ける表検索量が追加のオーバーヘッドより小さく、バニラより遅くなることがあります。</RimLean.UI.Tip.N6>
+  <RimLean.UI.Tip.N7>A0、既定でオフ：メッセージ背景判定のフレーム内統合；即時ウィンドウ以外がスタックに追加／削除されるたびに無効化・再計算されるため、ウィンドウの開閉が頻繁だと命中率が低下します。</RimLean.UI.Tip.N7>
+  <RimLean.UI.Tip.N8>A0、既定でオフ：環境ティックの重複評価の排除；少量の追加メモリを消費し、実測の効果はありません。</RimLean.UI.Tip.N8>
+  <RimLean.UI.Tip.N9>A0、既定でオフ：ロード期間の相互参照を 3 段階並列で処理；パイプラインのフックは 2048 に設定されるため、中小規模の mod リストでは引き継がず、純粋な計測器に退化します。</RimLean.UI.Tip.N9>
+  <RimLean.UI.Tip.R01>A2、既定でオフ：1 フレーム内で最大 45.45 ミリ秒進む固定ラインを、目標フレームレートから算出した予算に変更（減らすのみ、増やさない）；インタラクションの残留遅延を改善し、実時間 1 秒で完了する tick は増えません。</RimLean.UI.Tip.R01>
+  <RimLean.UI.Tip.R02>A1、既定でオフ：純粋な表示サブセグメントは最大 3 回の描画機会をスキップし、100 ミリ秒で期限到来時に強制リフレッシュ；選択／入力／生命の危険の警告は即座にリフレッシュ。</RimLean.UI.Tip.R02>
+  <RimLean.UI.Tip.R04>A0、既定でオフ：グリッドジョブのセル単位の再計算排除＋K 個のグリッド間の直列待ちをなくすディスパッチポイント；ディスパッチポイントが接続できない場合は自動的にセル単位の経路のみ残し、別名がないことを証明できなければ無効化します。ワーカーが既に飽和している場合、この並列経路の利益は 0 です。</RimLean.UI.Tip.R04>
+  <RimLean.UI.Tip.R05>候補、既定でオフ：到達可能性の空表クリアの世代置換と重複純粋クエリの統合；バニラに既にある空表の早期終了は二重計上しません。</RimLean.UI.Tip.R05>
+  <RimLean.UI.Tip.R08>A2 候補、既定でオフ：緊急でない尋路リクエストを最大 2 ゲームティック遅延させてピークを平準化；平均 CPU 削減は理論上 0 − H で、TPS は向上しません。</RimLean.UI.Tip.R08>
+  <RimLean.UI.Tip.R10>候補、既定でオフ：閉じたドメイン内で純粋な部分計算を共有；臨床上の判断を遅延させず、規模はマイクロ秒〜サブミリ秒の候補。</RimLean.UI.Tip.R10>
+  <RimLean.UI.Tip.R13>A1、既定でオフ：隣接し状態が完全に一致する不透明描画の提出を統合；元の順序で隣接する場合のみ行い、透明オブジェクトや未知のマテリアルは元の経路を通ります。</RimLean.UI.Tip.R13>
+  <RimLean.UI.Tip.R16>A0、既定でオフ：セーブ XML のレイアウト表示層のみを変更し、すべての要素属性と参照 ID を保持；ワールドの内容は一切削除せず、容量効果は未計測。</RimLean.UI.Tip.R16>
+  <RimLean.UI.Tip.R17>A0、既定でオフ：DDS 以外の画像のデコード／圧縮後のピクセル結果をキャッシュ、上限 512MB；元画像の内容＋圧縮スイッチ＋エンジンバージョンで照合し、読み取り前にフィールドごとに検証して SHA256 ダイジェスト比較；欠損／切断／検証失敗／設定変更の場合はすべて元のロードに戻し、未完成のテクスチャを破棄；GPU 高速圧縮ブランチの出力は CPU コピーを持たず、カウントのみでキャッシュしません。</RimLean.UI.Tip.R17>
+  <RimLean.UI.Tip.R18>A0、既定でオフ：読み取り専用の XPath と名前検索の結果を再利用し、ロード時の純粋な検索を高速化；Def 構築と PatchOperation は元の順序を維持し、効果は未計測。</RimLean.UI.Tip.R18>
+  <RimLean.UI.Tip.R19>候補、既定でオフ：I/O 書き込みをバックグラウンドへ移動、スナップショットの一貫性が必要；クラッシュ前に完了しなかった書き込みは保存成功として表示されません。</RimLean.UI.Tip.R19>
+  <RimLean.UI.Tip.R20>A0、既定でオフ：純粋カーネルの scratch をドメインごとに私有化し、ロック競合と割り当てを削減；可変のゲームオブジェクトや Unity の生成／破棄には触れず、GC の効果は未計測。</RimLean.UI.Tip.R20>
+  <RimLean.UI.Tip.Default>細かい計測にはそれ自体のオーバーヘッドがあり、既定でオフです；入力または実行の契約が失敗した場合は元の計算に戻ります。所要時間は両端を含む値で、節約量として合算することはできません。</RimLean.UI.Tip.Default>
+  <RimLean.UI.Notice.OperationFailed>操作に失敗しました。元の設定は保持されました：{0} / {1}</RimLean.UI.Notice.OperationFailed>
+  <RimLean.UI.Letter.ReadyTitle>RimLean：正確な順序ランタイムの準備ができました</RimLean.UI.Letter.ReadyTitle>
+  <RimLean.UI.Letter.ReadyBody>既定ではバランスプリセットが使用されます。入力または実行の契約が失敗した場合、元の計算に戻ります。理由は Mod 設定で確認できます。HUD と細かい計測は既定でオフです。</RimLean.UI.Letter.ReadyBody>
+  <RimLean.UI.Notice.GuidedWriteFailed>オンボーディング状態の書き込みに失敗しました：{0}</RimLean.UI.Notice.GuidedWriteFailed>
+  <RimLean.UI.Dialog.PresetWarnAll>注意：選択したのは「すべて有効（ガードレール付き）」です。既定の階層に加えて、実験的な項目や高負荷モジュールの有効化も試みます；競合仲裁、IL 検証、例外時の自動フォールバック保護は引き続きすべて有効です。</RimLean.UI.Dialog.PresetWarnAll>
+  <RimLean.UI.Dialog.PresetConfirmHead>プリセット「{0}」は合計 {1} 個のモジュールを要求しました（有効予定 {2} 個）。
+そのうち {3} 個は、等価／安全フォールバック最適化モジュールの実行契約がまだ承認されていません。</RimLean.UI.Dialog.PresetConfirmHead>
+  <RimLean.UI.Dialog.PresetConfirmAsk>これらの契約を一度に承認して、このプリセットをすぐに適用しますか？</RimLean.UI.Dialog.PresetConfirmAsk>
+  <RimLean.UI.Notice.PresetAppliedWithConsent>{0}：承認済みで {1} を要求しました。有効予定 {2}（このフレームで適用後に実際の状態を読み戻します）。</RimLean.UI.Notice.PresetAppliedWithConsent>
+  <RimLean.UI.Notice.PresetCancelled>プリセット「{0}」はキャンセルされました。現在の設定は変更されません。</RimLean.UI.Notice.PresetCancelled>
+  <RimLean.UI.Dialog.PresetConfirmTitle>RimLean：正確な順序 - プリセット有効化の確認</RimLean.UI.Dialog.PresetConfirmTitle>
+  <RimLean.UI.Notice.PresetApplied>{0}：{1} を要求しました。有効予定 {2}（このフレームで適用後に実際の状態を読み戻します）。</RimLean.UI.Notice.PresetApplied>
+  <RimLean.UI.Dialog.DebugForceConfirm>警告：今回のゲームプロセスに限り「開発者強制モード」を有効にしますか？
+
+• 保護のスキップ：チェックしたモジュールでは「ソフトコンフリクト」と「アンカー／バージョン検証失敗」の降格保護を迂回し、フォールバックは一切ありません。長時間のプレイ安定性は保証されません。
+• 決して迂回されない：ホスト世代、Harmony のメジャーバージョン、緊急停止スイッチ。
+• メモリ上のみ：セーブデータや設定には一切書き込まず、ゲームを再起動すると自動的にオフになります。</RimLean.UI.Dialog.DebugForceConfirm>
+  <RimLean.UI.Notice.DebugForceEnabled>開発者強制モードが有効になっています（今回のプロセスのみ有効で、再起動すると自動的にオフになります）。</RimLean.UI.Notice.DebugForceEnabled>
+  <RimLean.UI.Notice.DebugForceCancelled>キャンセルされました。強制モードには入りませんでした。</RimLean.UI.Notice.DebugForceCancelled>
+  <RimLean.UI.Dialog.DebugForceConfirmTitle>RimLean：正確な順序 - 開発者強制モードの確認</RimLean.UI.Dialog.DebugForceConfirmTitle>
+  <RimLean.UI.Notice.DebugForceExited>開発者強制モードを終了しました；ソフトコンフリクト／アンカーモジュールはこのフレームで再び降格・アンロードされます。</RimLean.UI.Notice.DebugForceExited>
+  <RimLean.UI.Notice.SettingsSaved>設定を保存しました；モジュール状態はこのフレームの Update で更新されます。</RimLean.UI.Notice.SettingsSaved>
+  <RimLean.UI.Notice.SettingsSaveFailed>設定の保存に失敗しました。元の値に戻しました：{0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.ProbeBlockedByKill>緊急停止の作動中は高感度プローブの収集を開始できません：先に「緊急停止解除」を行ってください。</RimLean.UI.Notice.ProbeBlockedByKill>
+  <RimLean.UI.Notice.ProbeOn>収集を開始しました：グローバル必須項目の JSONL 書き込みを開始します。パスは診断出力の jsonl= を参照してください。</RimLean.UI.Notice.ProbeOn>
+  <RimLean.UI.Notice.ProbeOff>収集を終了しました：毎フレーム残るのは 1 回の静的 bool 分岐のみで、ファイル書き込みはありません。</RimLean.UI.Notice.ProbeOff>
+  <RimLean.UI.Notice.ProbeSaveFailed>収集スイッチの保存に失敗しました。元の値に戻しました：{0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.AllOffDone>すべてのモジュールの有効リストをクリアしました：すべてのモジュールをアンロードし、バニラの計算に戻りました（緊急停止ビットは変更していません。必要に応じて再度有効化できます）。</RimLean.UI.Notice.AllOffDone>
+  <RimLean.UI.Kill.NotTriggered>緊急停止：未作動</RimLean.UI.Kill.NotTriggered>
+  <RimLean.UI.Kill.Active>緊急停止：有効（すべてのモジュールはアンインストール済み）</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.IncludesBit>· ビットあり</RimLean.UI.Kill.IncludesBit>
+  <RimLean.UI.Kill.IncludesSentinel>· センチネルファイルあり</RimLean.UI.Kill.IncludesSentinel>
+  <RimLean.UI.Notice.KillNotActive>緊急停止は作動していないため、解除する必要はありません。</RimLean.UI.Notice.KillNotActive>
+  <RimLean.UI.Notice.KillReleased>緊急停止を解除しました（ビットはクリア済み{0}）；モジュールはこのフレームで元の有効リストに従って再マウントされます。</RimLean.UI.Notice.KillReleased>
+  <RimLean.UI.Notice.KillReleasedSentinelRemoved>、センチネルファイルを削除しました</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleaseFailed>緊急停止の解除に失敗：{0}</RimLean.UI.Notice.KillReleaseFailed>
+  <RimLean.UI.Notice.KillReleaseFailedSentinel>（センチネルファイルがまだ存在する場合は、手動で {0} を削除してください）</RimLean.UI.Notice.KillReleaseFailedSentinel>
+  <RimLean.UI.Notice.ConfigExported>設定をエクスポートしました：{0}</RimLean.UI.Notice.ConfigExported>
+  <RimLean.UI.Error.ConfigMissingOrTooLarge>設定がないか、64 KiB を超えています</RimLean.UI.Error.ConfigMissingOrTooLarge>
+  <RimLean.UI.Error.ConfigStructureMismatch>設定の構造またはバージョンが一致しません</RimLean.UI.Error.ConfigStructureMismatch>
+  <RimLean.UI.Error.InvalidOrDuplicateModuleId>不正または重複したモジュールID</RimLean.UI.Error.InvalidOrDuplicateModuleId>
+  <RimLean.UI.Error.InvalidHudBool>HUDブール値が不正です</RimLean.UI.Error.InvalidHudBool>
+  <RimLean.UI.Notice.DiagnosticExported>診断をエクスポートしました：{0}</RimLean.UI.Notice.DiagnosticExported>
+  <RimLean.UI.Logs.ApplyLabel>カスタムディレクトリを適用</RimLean.UI.Logs.ApplyLabel>
+  <RimLean.UI.Logs.ApplyTip>上記のディレクトリを検証して適用します；空欄の場合は既定に戻ります。</RimLean.UI.Logs.ApplyTip>
+  <RimLean.UI.Logs.ClearLabel>ログをワンクリックでクリア</RimLean.UI.Logs.ClearLabel>
+  <RimLean.UI.Logs.ClearTip>本 mod 自身が生成したログファイル（プローブ／収集／例外ログ）のみを削除します；ディレクトリ内のその他のファイルには一切触れません。</RimLean.UI.Logs.ClearTip>
+  <RimLean.UI.Logs.CustomLabel>カスタムログディレクトリ（空欄＝既定）</RimLean.UI.Logs.CustomLabel>
+  <RimLean.UI.Logs.CustomTip>絶対パスを入力して「カスタムディレクトリを適用」をクリックします；空欄で適用すると既定（Config\RimLeanLogs）に戻ります。不正なパスや書き込み不可のパスは自動的に既定ディレクトリへフォールバックします。</RimLean.UI.Logs.CustomTip>
+  <RimLean.UI.Logs.FallbackNote>カスタムディレクトリを利用できません。既定へフォールバックしました：{0}</RimLean.UI.Logs.FallbackNote>
+  <RimLean.UI.Logs.Header>ログディレクトリ</RimLean.UI.Logs.Header>
+  <RimLean.UI.Logs.OpenLabel>ログディレクトリを開く</RimLean.UI.Logs.OpenLabel>
+  <RimLean.UI.Logs.OpenTip>システムのファイルマネージャーで現在のログディレクトリを開きます。</RimLean.UI.Logs.OpenTip>
+  <RimLean.UI.Logs.StatusLine>現在のディレクトリ：{0}（使用量 {1} MB、ファイル {2} 件）</RimLean.UI.Logs.StatusLine>
+  <RimLean.UI.Notice.LogsCleared>本 mod のログファイル {0} 件をクリアしました（失敗 {1} 件）；ディレクトリ内のその他のファイルには触れていません。</RimLean.UI.Notice.LogsCleared>
+  <RimLean.UI.Notice.LogsOpenFailed>ログディレクトリを開けませんでした：{0}</RimLean.UI.Notice.LogsOpenFailed>
+  <RimLean.UI.Notice.LogsOpened>ログディレクトリを開きました：{0}</RimLean.UI.Notice.LogsOpened>
+</LanguageData>

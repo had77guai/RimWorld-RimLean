@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <RimLean.UI.Notice.Initial>Presets only change feature switches; automatic blocking always takes priority.</RimLean.UI.Notice.Initial>
+  <RimLean.UI.List.Initializing>Settings are initializing; ready on the next frame.</RimLean.UI.List.Initializing>
+  <RimLean.UI.Notice.ListRenderError>Module list render error: {0}</RimLean.UI.Notice.ListRenderError>
+  <RimLean.UI.Filter.SearchPlaceholder>Search code / name / effect...</RimLean.UI.Filter.SearchPlaceholder>
+  <RimLean.UI.Filter.SearchTooltip>Filter by category code (e.g. 01-G01), ID, plain-language title, or effect keywords (filter only; order never changes)</RimLean.UI.Filter.SearchTooltip>
+  <RimLean.UI.Filter.Status.Active>Active</RimLean.UI.Filter.Status.Active>
+  <RimLean.UI.Filter.Status.Blocked>Blocked</RimLean.UI.Filter.Status.Blocked>
+  <RimLean.UI.Filter.Status.Caution>Caution</RimLean.UI.Filter.Status.Caution>
+  <RimLean.UI.Filter.Status.Disabled>Disabled</RimLean.UI.Filter.Status.Disabled>
+  <RimLean.UI.Filter.Status.Retired>Retired</RimLean.UI.Filter.Status.Retired>
+  <RimLean.UI.Filter.AllCategories>All categories</RimLean.UI.Filter.AllCategories>
+  <RimLean.UI.Filter.Summary>Showing {0} / {1} modules (fixed order: category code ascending → ID natural ascending; ticking never reorders rows)</RimLean.UI.Filter.Summary>
+  <RimLean.UI.Status.Blocked>[Blocked]</RimLean.UI.Status.Blocked>
+  <RimLean.UI.Status.WaitingConsent>[Awaiting confirmation]</RimLean.UI.Status.WaitingConsent>
+  <RimLean.UI.Status.Active>[Active]</RimLean.UI.Status.Active>
+  <RimLean.UI.Status.Disabled>[Disabled]</RimLean.UI.Status.Disabled>
+  <RimLean.UI.Detail.RawTitle>Original name: {0}</RimLean.UI.Detail.RawTitle>
+  <RimLean.UI.Detail.TechnicalSummary>Technical details: {0}</RimLean.UI.Detail.TechnicalSummary>
+  <RimLean.UI.Detail.TerminalState>Final state: {0}</RimLean.UI.Detail.TerminalState>
+  <RimLean.UI.Detail.Reason>Blocked/downgraded reason: {0}</RimLean.UI.Detail.Reason>
+  <RimLean.UI.Detail.ConsentKey>Consent key: {0}</RimLean.UI.Detail.ConsentKey>
+  <RimLean.UI.Button.DetailsExpanded>Details ▴</RimLean.UI.Button.DetailsExpanded>
+  <RimLean.UI.Button.DetailsCollapsed>Details ▾</RimLean.UI.Button.DetailsCollapsed>
+  <RimLean.UI.List.RowRenderError>Row {0} render error: {1}</RimLean.UI.List.RowRenderError>
+  <RimLean.UI.Hud.ToggleLabel>Performance HUD (off by default)</RimLean.UI.Hud.ToggleLabel>
+  <RimLean.UI.Hud.ToggleTooltip>Top-left dashboard: large TPS (colour-coded by speed), ms per tick, and a module health summary; click "Details" to show technical details.
+TPS is measured by the HUD itself (recomputed every second from game tick deltas) and does not depend on G1; turning the HUD off does not change feature modules.</RimLean.UI.Hud.ToggleTooltip>
+  <RimLean.UI.Probe.ToggleLabel>High-sensitivity probe capture (off by default)</RimLean.UI.Probe.ToggleLabel>
+  <RimLean.UI.Probe.ToggleTooltip>Module-wide live data capture switch (not tied to any single module and not governed by the module enable list).
+When on, global mandatory samples are written every frame to the log directory (default Config\RimLeanLogs, JSONL): TicksThisFrame, speed multiplier (read from TickRateMultiplier in code, not inferred from the HUD speed label), frame ms, per-frame tick completion predicate, and probe self-overhead (meta-probe).
+The first line always contains the schema version, game version, this DLL's build sha16, and the module list; files without a build hash must not be joined with data from other versions.
+When off, each frame costs only one static bool branch, with no file writes or string allocations; when on, writes are buffered, flushed at most once per second, rotated per save, and auto-truncated at the size cap.
+⚠ Data is marked "limited confidence" and is only for troubleshooting clues, never as a performance conclusion.</RimLean.UI.Probe.ToggleTooltip>
+  <RimLean.UI.List.SessionDigestHeader>── Session downgrade/yield digest ({0} entries) ──</RimLean.UI.List.SessionDigestHeader>
+  <RimLean.UI.List.SessionDigestMore>…{0} more; click "Export diagnostics" in the footer to see all.</RimLean.UI.List.SessionDigestMore>
+  <RimLean.UI.List.FooterRenderError>Footer info render error: {0}</RimLean.UI.List.FooterRenderError>
+  <RimLean.UI.List.SessionDigestHeaderShort>── Session downgrade/yield digest ──</RimLean.UI.List.SessionDigestHeaderShort>
+  <RimLean.UI.DebugForce.ActiveBanner>⚠ Developer Force Mode is active (protection bypassed, do not play for long!) | bypasses={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.InactiveHint>Developer Force Mode is off (bypasses all self-check fallbacks; development testing only)</RimLean.UI.DebugForce.InactiveHint>
+  <RimLean.UI.Preset.Conservative.Label>Smart Conservative</RimLean.UI.Preset.Conservative.Label>
+  <RimLean.UI.Preset.Conservative.Tip>On-the-spot filter: only low-risk, strongly equivalent, conflict-free modules that pass validation.</RimLean.UI.Preset.Conservative.Tip>
+  <RimLean.UI.Preset.Balanced.Label>Smart Balanced (Recommended)</RimLean.UI.Preset.Balanced.Label>
+  <RimLean.UI.Preset.Balanced.Tip>On-the-spot filter: adds self-fallback and Tier 1 safety items on top of Conservative, and automatically handles dependencies and same-target yielding.</RimLean.UI.Preset.Balanced.Tip>
+  <RimLean.UI.Preset.Aggressive.Label>Smart Aggressive</RimLean.UI.Preset.Aggressive.Label>
+  <RimLean.UI.Preset.Aggressive.Tip>On-the-spot filter: includes every module with a safety fallback; still strictly limited by the kill-switch / host / signature checks.</RimLean.UI.Preset.Aggressive.Tip>
+  <RimLean.UI.Preset.All.Label>Enable All (with guardrails)</RimLean.UI.Preset.All.Label>
+  <RimLean.UI.Preset.All.Tip>Requests enabling every available module (including high-cost and experimental ones); conflict blocking, vanilla validation, and automatic fallback on exceptions remain fully active, so it stays playable.</RimLean.UI.Preset.All.Tip>
+  <RimLean.UI.Action.ExportConfig.Label>Export config</RimLean.UI.Action.ExportConfig.Label>
+  <RimLean.UI.Action.ExportConfig.Tip>Saves Config/RimLean.export.xml and keeps the previous version as a .bak file.</RimLean.UI.Action.ExportConfig.Tip>
+  <RimLean.UI.Action.ImportConfig.Label>Import config</RimLean.UI.Action.ImportConfig.Label>
+  <RimLean.UI.Action.ImportConfig.Tip>Reads a version 1 config from the same path; any invalid input leaves the current settings untouched.</RimLean.UI.Action.ImportConfig.Tip>
+  <RimLean.UI.Action.ExportDiagnostic.Label>Export diagnostics</RimLean.UI.Action.ExportDiagnostic.Label>
+  <RimLean.UI.Action.ExportDiagnostic.Tip>Exports the mod list, module states, preset results, downgrade digest, and Developer Force bypass audit; contains no conversations or credentials.</RimLean.UI.Action.ExportDiagnostic.Tip>
+  <RimLean.UI.Action.AllOff.Label>Disable all</RimLean.UI.Action.AllOff.Label>
+  <RimLean.UI.Action.AllOff.Tip>Clears the enable list of every module (leaves the kill-switch bit untouched); all modules unload immediately and vanilla calculations resume.</RimLean.UI.Action.AllOff.Tip>
+  <RimLean.UI.Action.ReleaseKill.Label>Release kill switch</RimLean.UI.Action.ReleaseKill.Label>
+  <RimLean.UI.Action.ReleaseKill.Tip>Clears the kill-switch bit and deletes the sentinel file so modules mount again per the original enabled list. Only clickable while the kill switch is active.</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.DebugForce.Exit.Label>Exit Developer Force</RimLean.UI.DebugForce.Exit.Label>
+  <RimLean.UI.DebugForce.Enter.Label>Developer Force Mode (unprotected)</RimLean.UI.DebugForce.Enter.Label>
+  <RimLean.UI.DebugForce.Exit.Tip>Immediately exit Developer Force Mode and restore downgrades and unloads per the original conflict/anchor rules.</RimLean.UI.DebugForce.Exit.Tip>
+  <RimLean.UI.DebugForce.Enter.Tip>Development debugging only: bypasses soft-conflict and IL-validation fallback protection; not stable for long play, and turns itself off when the game restarts.</RimLean.UI.DebugForce.Enter.Tip>
+  <RimLean.UI.Hud.Speed.Paused>Paused</RimLean.UI.Hud.Speed.Paused>
+  <RimLean.UI.Hud.Speed.Fast4>×4 overspeed</RimLean.UI.Hud.Speed.Fast4>
+  <RimLean.UI.Hud.Problem.Degraded>{0} downgraded: {1}</RimLean.UI.Hud.Problem.Degraded>
+  <RimLean.UI.Hud.Problem.WaitingConsent>{0} awaiting confirmation (enable in settings)</RimLean.UI.Hud.Problem.WaitingConsent>
+  <RimLean.UI.Hud.Button.Collapse>Collapse ▴</RimLean.UI.Hud.Button.Collapse>
+  <RimLean.UI.Hud.ExpandButton.Tooltip>Expand technical details (raw G1 metrics and downgraded-module list).
+When collapsed, only the health summary is shown.</RimLean.UI.Hud.ExpandButton.Tooltip>
+  <RimLean.UI.Hud.MetricsLine>Per game tick {0}  |  frame avg {1}  |  official tick time {2}  |  ticks/frame {3}</RimLean.UI.Hud.MetricsLine>
+  <RimLean.UI.Hud.Health.Running>Modules: {0} running</RimLean.UI.Hud.Health.Running>
+  <RimLean.UI.Hud.Health.Waiting>· {0} awaiting</RimLean.UI.Hud.Health.Waiting>
+  <RimLean.UI.Hud.Health.Blocked>· {0} downgraded</RimLean.UI.Hud.Health.Blocked>
+  <RimLean.UI.Hud.ConflictNotice>⚠ Detected a mod that conflicts with RimLean; see settings</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.MoreProblems>…{0} more; click "Details" to see all</RimLean.UI.Hud.MoreProblems>
+  <RimLean.UI.Hud.TechHeader>──── Technical details (for debugging; optional reading) ────</RimLean.UI.Hud.TechHeader>
+  <RimLean.UI.Tip.M01>Preserves the original unregistration semantics and saves one scan per hit. Automatically disabled when comparison interfaces or dependencies change.</RimLean.UI.Tip.M01>
+  <RimLean.UI.Tip.M02>Reuses handle arguments only for synchronous CompleteAll; job outputs are not recycled. Cap 4096.</RimLean.UI.Tip.M02>
+  <RimLean.UI.Tip.M03>17 pure-type classifications. The current Type is part of the key; at most 4096 entries.</RimLean.UI.Tip.M03>
+  <RimLean.UI.Tip.M04>Removes only the duplicate fixed LOS query in the first loop; the second matrix and cleanup are preserved.</RimLean.UI.Tip.M04>
+  <RimLean.UI.Tip.M05>Tier 2, off by default: reuses the float after the same dictionary hit; does not change the audio clock.</RimLean.UI.Tip.M05>
+  <RimLean.UI.Tip.M06>Caches the original 120-point temperature result; current base temperature/amplitude/world layer are part of the key.</RimLean.UI.Tip.M06>
+  <RimLean.UI.Tip.M07>Tier 2, off by default: inlines the original forward-order counting predicate; no extra logging is removed.</RimLean.UI.Tip.M07>
+  <RimLean.UI.Tip.M08>Text entry character-value caching; full native measurement, font, width, and control events are preserved.</RimLean.UI.Tip.M08>
+  <RimLean.UI.Tip.R06>A0, off by default: original synchronous full resource ledger with the original 204-tick scan; original scan on structure/public dictionary changes; reconcile before turning off. 8 maps, 256 groups / 32768 storage cells / 65536 item appearances / 4096 Defs per map.</RimLean.UI.Tip.R06>
+  <RimLean.UI.Tip.R22>A0, off by default: original order, callbacks, and randomness preserved for the vanilla planting coroutine type-position index; 8 Lists per type, max 65536 entries per List; position table cleared on disable.</RimLean.UI.Tip.R22>
+  <RimLean.UI.Tip.R12>A0, off by default: full RuntimeType binary pairs only for the original component query; 8192 pairs plus a recent slot; Def/component fields and loops are read live, unknown Types take the original path.</RimLean.UI.Tip.R12>
+  <RimLean.UI.Tip.R07>A2, off by default: short-term ordinary-failure waiting is handled by a dedicated cleanup sweep, at most 29 game ticks; may create fewer idle-wander Jobs, and ordinary choices/random trajectories may change; original hard events continue, and disabling restores the original scan.</RimLean.UI.Tip.R07>
+  <RimLean.UI.Tip.R15>A0, off by default: cleans up only the same batch of memory whose stability is signalled by the original GC notification, without changing the retained set; private buffer from 64 to 65536 entries, default-order backend; derived references are released on disable.</RimLean.UI.Tip.R15>
+  <RimLean.UI.Tip.R09>A0, off by default: redirects the write point to one central call in the skill tracker, changing only that single site; traits/midnight/level-up downgrades still use vanilla. Gene compatibility gate: if an external patch is detected modifying skill decay (e.g. such a gene mod is installed), the whole module yields to the original chain.</RimLean.UI.Tip.R09>
+  <RimLean.UI.Tip.R03>A0, off by default: reads the engine's authoritative dirty-cell set for the frame directly at the pathfinding main-loop entry (8 read-only prefixes; dirty cells come only from direct reads, notification points are reduced to metering and structure-change probes); collects only and publishes no delta, the vanilla full pass still runs; 8 maps; if dirty cells exceed 4096 or one-eighth of the map, the whole table is invalidated; no whole-table snapshot.</RimLean.UI.Tip.R03>
+  <RimLean.UI.Tip.P10>High-sensitivity probe (off by default): passive, read-only diagnostics — activation identity / periodic lines / immediate downgrade lines / summary, logged under Config/RimLeanLogs/; session logs keep the most recent 8, with an 8MB per-file cap; self-disables silently on its own failure, zero impact on host modules.</RimLean.UI.Tip.P10>
+  <RimLean.UI.Tip.G1>Fine-grained instrumentation, off by default: metering itself has overhead; restores original calculation when input or execution contracts fail. Durations are inclusive and cannot be summed into savings.</RimLean.UI.Tip.G1>
+  <RimLean.UI.Tip.N1>A0, off by default: thinking-tree priority sort deduplication, reusing child-node priorities already computed in the same round; local verification only inspects the instructions of the called method itself and cannot see deeper calls; no measured benefit figures.</RimLean.UI.Tip.N1>
+  <RimLean.UI.Tip.N10>A0, off by default: pure grid-kernel parallel granularity measured and reviewed by the host; zero speedup, no optimization performed — under real batch loads most parallel tiers are a net loss, so this route is judged not worth reworking.</RimLean.UI.Tip.N10>
+  <RimLean.UI.Tip.N11>A0, off by default: official parallel-section race fix; involves pathfinding, so conservative default is off. Fixes one unsynchronised read/write in official multithreaded code.</RimLean.UI.Tip.N11>
+  <RimLean.UI.Tip.N12>A0, off by default: hover-detection world-pool branch elimination; the number of pawns standing on a map cell changes constantly, so when the hit rate is low it is pure overhead.</RimLean.UI.Tip.N12>
+  <RimLean.UI.Tip.N13>A0, off by default: GPU waste detection and enablement notice; zero speedup, detection and notice only. Whether to remove a launch argument is the player's own decision; this module does not act for you.</RimLean.UI.Tip.N13>
+  <RimLean.UI.Tip.N14>A0, off by default: statistics evaluation pipeline repeated-charge measurement; zero speedup, net overhead. Measurements show the stat value changes with the light on the occupant cell, so caching is unsafe; therefore measure only, never cache.</RimLean.UI.Tip.N14>
+  <RimLean.UI.Tip.N15>A1, off by default: in-frame reuse of inspect-pane strings; until expiry it shows the previously assembled snapshot, and any mouse movement or keyboard input rebuilds immediately.</RimLean.UI.Tip.N15>
+  <RimLean.UI.Tip.N16>A0, off by default: urgent vs. regular work-table deduplication measurement; the measured conclusion is negative — the two tables are mutually exclusive, their intersection is 0, no deduplicable surface exists, zero speedup.</RimLean.UI.Tip.N16>
+  <RimLean.UI.Tip.N17>A0, off by default: save-compression time measurement (pure meter, zero hooks). In real saves only 2.0%–3.3% of bytes go through compression and serialized writing takes 72.8%–81.5%; the official parallel-compression template the proposal relied on was never instantiated in measurements (external references = 0), so the direction is abandoned; this module only reports the proportions and changes no save bytes.</RimLean.UI.Tip.N17>
+  <RimLean.UI.Tip.N2>A0, off by default: early exit for idle thinking trees; the module itself must run a precondition check, so at low hit rates it is all overhead and no gain.</RimLean.UI.Tip.N2>
+  <RimLean.UI.Tip.N3>A0, off by default: same-round reuse of the substantive logic of the need sorter; magnitude is a microsecond-to-sub-millisecond candidate, no measured figures.</RimLean.UI.Tip.N3>
+  <RimLean.UI.Tip.N4>A0, off by default: deduplication of the global fallback reachability for nearest-thing lookups; static measurement shows all call sites in the current binary carry a business callback, so the dedup table's real hit count is zero — effectively just a meter.</RimLean.UI.Tip.N4>
+  <RimLean.UI.Tip.N5>A0, off by default: early exit for idle HealthTick; measurements show 37 of 51 injury types have notify methods that do not land on these two empty methods, so the hit rate is inherently low and gains may be zero.</RimLean.UI.Tip.N5>
+  <RimLean.UI.Tip.N6>A0, off by default: merging repeated full-table lookups in CanReserve; when the reservation table is small, the table area saved is less than the added overhead, making it slower than vanilla.</RimLean.UI.Tip.N6>
+  <RimLean.UI.Tip.N7>A0, off by default: in-frame merging of message-background checks; every non-immediate window added to or removed from the stack invalidates and recomputes, so hit rate drops when windows are opened and closed frequently.</RimLean.UI.Tip.N7>
+  <RimLean.UI.Tip.N8>A0, off by default: deduplication of repeated ambient tick evaluation; costs a tiny amount of extra memory, no measured gain.</RimLean.UI.Tip.N8>
+  <RimLean.UI.Tip.N9>A0, off by default: three-stage parallel cross-referencing during load; the pipeline hook is set at 2048, so with small or medium mod lists it never takes over and degrades to a pure meter.</RimLean.UI.Tip.N9>
+  <RimLean.UI.Tip.R01>A2, off by default: replaces the fixed line that advances at most 45.45 ms per frame with a budget computed from the target frame rate — reduction only, never addition; improves interactive tail latency, and ticks that finish in one real second never increase.</RimLean.UI.Tip.R01>
+  <RimLean.UI.Tip.R02>A1, off by default: pure-display sub-segments skip at most 3 draw opportunities and force a refresh after 100 ms; selection/input/life-threatening alerts refresh immediately.</RimLean.UI.Tip.R02>
+  <RimLean.UI.Tip.R04>A0, off by default: per-cell no-recompute in the grid job + a dispatch point that removes the serial wait among K grids; if the dispatch hook cannot attach, only the per-cell path remains, and it is disabled when aliasing-freedom cannot be proven. If workers are already saturated, this parallel path yields 0.</RimLean.UI.Tip.R04>
+  <RimLean.UI.Tip.R05>Candidate, off by default: generational replacement of reachability empty-table clears and merging of repeated pure queries; vanilla's existing empty-table early exit is not double-counted.</RimLean.UI.Tip.R05>
+  <RimLean.UI.Tip.R08>A2 candidate, off by default: non-urgent pathfinding requests are delayed by at most 2 game ticks to flatten peaks; average CPU savings are theoretically 0 minus H, and TPS is not raised.</RimLean.UI.Tip.R08>
+  <RimLean.UI.Tip.R10>Candidate, off by default: shared pure subcomputations within closed domains; no clinical judgement is delayed; magnitude is a microsecond-to-sub-millisecond candidate.</RimLean.UI.Tip.R10>
+  <RimLean.UI.Tip.R13>A1, off by default: merges adjacent opaque draw submissions with identical state; only originally adjacent ones, transparent objects and unknown materials take the original path.</RimLean.UI.Tip.R13>
+  <RimLean.UI.Tip.R16>A0, off by default: changes only the presentation layer of save XML formatting, keeping every element attribute and reference ID; removes no world content; size gain pending measurement.</RimLean.UI.Tip.R16>
+  <RimLean.UI.Tip.R17>A0, off by default: caches decoded/compressed pixel results for non-DDS images, cap 512MB; verified by original image content + compression flag + engine version, validated field by field before reading with a SHA256 digest comparison; missing/truncated/verification-failed/config-changed cases fall back to the original load and destroy the half-built texture; the GPU fast-compress branch has no CPU copy and is counted only, never cached.</RimLean.UI.Tip.R17>
+  <RimLean.UI.Tip.R18>A0, off by default: read-only reuse of XPath and name lookup results, accelerating pure lookups during load; Def construction and PatchOperation keep original order; gain pending measurement.</RimLean.UI.Tip.R18>
+  <RimLean.UI.Tip.R19>Candidate, off by default: moves I/O writes to the background and requires a consistent snapshot; writes unfinished before a crash are never shown as saved successfully.</RimLean.UI.Tip.R19>
+  <RimLean.UI.Tip.R20>A0, off by default: pure-kernel scratch privatised per domain to reduce lock contention and allocations; touches no mutable game objects or Unity create/destroy; GC gain pending measurement.</RimLean.UI.Tip.R20>
+  <RimLean.UI.Tip.Default>Fine-grained instrumentation has its own overhead and is off by default; restores original calculation when input or execution contracts fail. Durations are inclusive and cannot be summed into savings.</RimLean.UI.Tip.Default>
+  <RimLean.UI.Notice.OperationFailed>Operation failed; the original configuration is kept: {0} / {1}</RimLean.UI.Notice.OperationFailed>
+  <RimLean.UI.Letter.ReadyTitle>RimLean: Exact Order Runtime is ready</RimLean.UI.Letter.ReadyTitle>
+  <RimLean.UI.Letter.ReadyBody>The Balanced preset is used by default. When input or execution contracts fail, original calculations are restored; see Mod settings for the reason. The HUD and fine-grained instrumentation are off by default.</RimLean.UI.Letter.ReadyBody>
+  <RimLean.UI.Notice.GuidedWriteFailed>Failed to write onboarding state: {0}</RimLean.UI.Notice.GuidedWriteFailed>
+  <RimLean.UI.Dialog.PresetWarnAll>Note: you chose "Enable All (with guardrails)", so experimental and high-overhead modules are attempted in addition to the default tier; conflict arbitration, IL validation, and automatic fallback on exceptions remain fully in effect.</RimLean.UI.Dialog.PresetWarnAll>
+  <RimLean.UI.Dialog.PresetConfirmHead>Preset "{0}" requests {1} modules ({2} expected active).
+Of these, {3} behavior-equivalent / safety-fallback optimization modules do not yet have runtime contracts authorized.</RimLean.UI.Dialog.PresetConfirmHead>
+  <RimLean.UI.Dialog.PresetConfirmAsk>Authorize these contracts all at once and apply this preset now?</RimLean.UI.Dialog.PresetConfirmAsk>
+  <RimLean.UI.Notice.PresetAppliedWithConsent>{0}: authorized and requested {1}, expected active {2} (actual state is read back after applying this frame).</RimLean.UI.Notice.PresetAppliedWithConsent>
+  <RimLean.UI.Notice.PresetCancelled>Preset "{0}" cancelled; the current configuration stays unchanged.</RimLean.UI.Notice.PresetCancelled>
+  <RimLean.UI.Dialog.PresetConfirmTitle>RimLean: Exact Order — Preset Enable Confirmation</RimLean.UI.Dialog.PresetConfirmTitle>
+  <RimLean.UI.Notice.PresetApplied>{0}: requested {1}, expected active {2} (actual state is read back after applying this frame).</RimLean.UI.Notice.PresetApplied>
+  <RimLean.UI.Dialog.DebugForceConfirm>Warning: enable "Developer Force Mode" for this game process only?
+
+• Protection skipped: soft conflicts and anchor/version validation failure downgrades are bypassed for ticked modules, with no fallback line whatsoever; not stable for long play.
+• Never bypassed: host generation, Harmony major version, and the kill switch.
+• In-memory only: never written to saves or config; automatically off after a game restart.</RimLean.UI.Dialog.DebugForceConfirm>
+  <RimLean.UI.Notice.DebugForceEnabled>Developer Force Mode enabled (this process only; automatically off after restart).</RimLean.UI.Notice.DebugForceEnabled>
+  <RimLean.UI.Notice.DebugForceCancelled>Cancelled; Developer Force Mode was not entered.</RimLean.UI.Notice.DebugForceCancelled>
+  <RimLean.UI.Dialog.DebugForceConfirmTitle>RimLean: Exact Order — Developer Force Mode Confirmation</RimLean.UI.Dialog.DebugForceConfirmTitle>
+  <RimLean.UI.Notice.DebugForceExited>Exited Developer Force Mode; soft-conflict/anchor modules will be downgraded and unloaded again this frame.</RimLean.UI.Notice.DebugForceExited>
+  <RimLean.UI.Notice.SettingsSaved>Settings saved; module states update in this frame's Update.</RimLean.UI.Notice.SettingsSaved>
+  <RimLean.UI.Notice.SettingsSaveFailed>Failed to save settings; original values restored: {0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.ProbeBlockedByKill>The high-sensitivity probe cannot be enabled while the kill switch is active: release the kill switch first.</RimLean.UI.Notice.ProbeBlockedByKill>
+  <RimLean.UI.Notice.ProbeOn>Capture on: global mandatory samples are now written as JSONL; see jsonl= in the diagnostics export for the path.</RimLean.UI.Notice.ProbeOn>
+  <RimLean.UI.Notice.ProbeOff>Capture off: only one static bool branch remains per frame; no file writes.</RimLean.UI.Notice.ProbeOff>
+  <RimLean.UI.Notice.ProbeSaveFailed>Failed to save capture switch; original value restored: {0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.AllOffDone>Cleared the enable list of all modules: every module is unloaded and vanilla calculations resume (the kill-switch bit is untouched; re-enable when needed).</RimLean.UI.Notice.AllOffDone>
+  <RimLean.UI.Kill.NotTriggered>Kill switch: not triggered</RimLean.UI.Kill.NotTriggered>
+  <RimLean.UI.Kill.Active>Kill switch: active (all modules unloaded)</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.IncludesBit>· bit set</RimLean.UI.Kill.IncludesBit>
+  <RimLean.UI.Kill.IncludesSentinel>· sentinel file present</RimLean.UI.Kill.IncludesSentinel>
+  <RimLean.UI.Notice.KillNotActive>Kill switch is not triggered; nothing to release.</RimLean.UI.Notice.KillNotActive>
+  <RimLean.UI.Notice.KillReleased>Kill switch released (bit cleared{0}); modules will remount this frame per the original enabled list.</RimLean.UI.Notice.KillReleased>
+  <RimLean.UI.Notice.KillReleasedSentinelRemoved>, sentinel file deleted</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleaseFailed>Failed to release kill switch: {0}</RimLean.UI.Notice.KillReleaseFailed>
+  <RimLean.UI.Notice.KillReleaseFailedSentinel>(if the sentinel file still exists, delete {0} manually)</RimLean.UI.Notice.KillReleaseFailedSentinel>
+  <RimLean.UI.Notice.ConfigExported>Configuration exported: {0}</RimLean.UI.Notice.ConfigExported>
+  <RimLean.UI.Error.ConfigMissingOrTooLarge>Configuration missing or larger than 64 KiB</RimLean.UI.Error.ConfigMissingOrTooLarge>
+  <RimLean.UI.Error.ConfigStructureMismatch>Configuration structure or version mismatch</RimLean.UI.Error.ConfigStructureMismatch>
+  <RimLean.UI.Error.InvalidOrDuplicateModuleId>Invalid or duplicate module ID</RimLean.UI.Error.InvalidOrDuplicateModuleId>
+  <RimLean.UI.Error.InvalidHudBool>Invalid HUD boolean value</RimLean.UI.Error.InvalidHudBool>
+  <RimLean.UI.Notice.DiagnosticExported>Diagnostics exported: {0}</RimLean.UI.Notice.DiagnosticExported>
+  <RimLean.UI.Logs.ApplyLabel>Apply custom directory</RimLean.UI.Logs.ApplyLabel>
+  <RimLean.UI.Logs.ApplyTip>Validate and apply the directory above; leave empty to restore the default.</RimLean.UI.Logs.ApplyTip>
+  <RimLean.UI.Logs.ClearLabel>Clear logs</RimLean.UI.Logs.ClearLabel>
+  <RimLean.UI.Logs.ClearTip>Only deletes log files generated by this mod itself (probe / capture / exception logs); other files in the directory are never touched.</RimLean.UI.Logs.ClearTip>
+  <RimLean.UI.Logs.CustomLabel>Custom log directory (leave empty for default)</RimLean.UI.Logs.CustomLabel>
+  <RimLean.UI.Logs.CustomTip>Enter an absolute path and click "Apply custom directory"; leave empty and apply to restore the default (Config\RimLeanLogs). Invalid or unwritable paths automatically fall back to the default directory.</RimLean.UI.Logs.CustomTip>
+  <RimLean.UI.Logs.FallbackNote>Custom directory unavailable; fell back to the default: {0}</RimLean.UI.Logs.FallbackNote>
+  <RimLean.UI.Logs.Header>Log directory</RimLean.UI.Logs.Header>
+  <RimLean.UI.Logs.OpenLabel>Open log directory</RimLean.UI.Logs.OpenLabel>
+  <RimLean.UI.Logs.OpenTip>Open the current log directory in your system file manager.</RimLean.UI.Logs.OpenTip>
+  <RimLean.UI.Logs.StatusLine>Current directory: {0} (using {1} MB, {2} files)</RimLean.UI.Logs.StatusLine>
+  <RimLean.UI.Notice.LogsCleared>Cleared {0} log files from this mod ({1} failed); other files in the directory were left untouched.</RimLean.UI.Notice.LogsCleared>
+  <RimLean.UI.Notice.LogsOpenFailed>Failed to open log directory: {0}</RimLean.UI.Notice.LogsOpenFailed>
+  <RimLean.UI.Notice.LogsOpened>Opened log directory: {0}</RimLean.UI.Notice.LogsOpened>
+</LanguageData>

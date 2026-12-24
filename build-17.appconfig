@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- build-17.appconfig —— csc 编译期绑定重定向。
+     工坊 net10 版 0Harmony.dll 引用 netstandard 2.0.0.0，而 RimWorld 1.7 根目录的 netstandard.dll 身份是 2.1.0.0；
+     在 /nostdlib+ 下不重定向会让 csc 回退到 Windows Framework 的 netstandard 2.0，导致 CS0012/CS0433。
+     这里把 2.0.0.0 的请求重定向到 2.1.0.0。 -->
+<configuration>
+  <runtime>
+    <assemblyBinding xmlns="urn:schemas-microsoft-com:asm.v1">
+      <dependentAssembly>
+        <assemblyIdentity name="netstandard"
+                          publicKeyToken="cc7b13ffcd2ddd51"
+                          culture="neutral" />
+        <bindingRedirect oldVersion="0.0.0.0-2.1.0.0" newVersion="2.1.0.0" />
+      </dependentAssembly>
+    </assemblyBinding>
+  </runtime>
+</configuration>

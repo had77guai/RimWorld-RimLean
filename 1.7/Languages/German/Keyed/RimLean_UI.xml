@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <RimLean.UI.Notice.Initial>Voreinstellungen ändern nur die Funktionsschalter; die automatische Blockierung hat immer Vorrang.</RimLean.UI.Notice.Initial>
+  <RimLean.UI.List.Initializing>Die Einstellungen werden initialisiert; im nächsten Frame bereit.</RimLean.UI.List.Initializing>
+  <RimLean.UI.Notice.ListRenderError>Fehler beim Zeichnen der Modulliste: {0}</RimLean.UI.Notice.ListRenderError>
+  <RimLean.UI.Filter.SearchPlaceholder>Nach Nummer / Name / Effekt suchen...</RimLean.UI.Filter.SearchPlaceholder>
+  <RimLean.UI.Filter.SearchTooltip>Nach Klassifikationsnummer (z. B. 01-G01), ID, verständlichem Titel oder Effektstichwörtern filtern (nur filtern, nie neu anordnen)</RimLean.UI.Filter.SearchTooltip>
+  <RimLean.UI.Filter.Status.Active>Aktiv</RimLean.UI.Filter.Status.Active>
+  <RimLean.UI.Filter.Status.Blocked>Blockiert</RimLean.UI.Filter.Status.Blocked>
+  <RimLean.UI.Filter.Status.Caution>Vorsicht</RimLean.UI.Filter.Status.Caution>
+  <RimLean.UI.Filter.Status.Disabled>Deaktiviert</RimLean.UI.Filter.Status.Disabled>
+  <RimLean.UI.Filter.Status.Retired>Stillgelegt</RimLean.UI.Filter.Status.Retired>
+  <RimLean.UI.Filter.AllCategories>Alle Kategorien</RimLean.UI.Filter.AllCategories>
+  <RimLean.UI.Filter.Summary>Aktuell werden {0} von {1} Modulen angezeigt (feste Sortierung: Klassifizierungscode aufsteigend → ID in natürlicher Reihenfolge; Anhaken lässt Zeilen nicht springen)</RimLean.UI.Filter.Summary>
+  <RimLean.UI.Status.Blocked>[Blockiert]</RimLean.UI.Status.Blocked>
+  <RimLean.UI.Status.WaitingConsent>[Warten auf Bestätigung]</RimLean.UI.Status.WaitingConsent>
+  <RimLean.UI.Status.Active>[Aktiv]</RimLean.UI.Status.Active>
+  <RimLean.UI.Status.Disabled>[Deaktiviert]</RimLean.UI.Status.Disabled>
+  <RimLean.UI.Detail.RawTitle>Ursprünglicher Name: {0}</RimLean.UI.Detail.RawTitle>
+  <RimLean.UI.Detail.TechnicalSummary>Technische Details: {0}</RimLean.UI.Detail.TechnicalSummary>
+  <RimLean.UI.Detail.TerminalState>Endgültiger Zustand: {0}</RimLean.UI.Detail.TerminalState>
+  <RimLean.UI.Detail.Reason>Grund für Blockierung/Herabstufung: {0}</RimLean.UI.Detail.Reason>
+  <RimLean.UI.Detail.ConsentKey>Zustimmungsschlüssel: {0}</RimLean.UI.Detail.ConsentKey>
+  <RimLean.UI.Button.DetailsExpanded>Einzelheiten ▴</RimLean.UI.Button.DetailsExpanded>
+  <RimLean.UI.Button.DetailsCollapsed>Einzelheiten ▾</RimLean.UI.Button.DetailsCollapsed>
+  <RimLean.UI.List.RowRenderError>Fehler beim Zeichnen von Zeile {0}: {1}</RimLean.UI.List.RowRenderError>
+  <RimLean.UI.Hud.ToggleLabel>Leistungs-HUD (standardmäßig aus)</RimLean.UI.Hud.ToggleLabel>
+  <RimLean.UI.Hud.ToggleTooltip>Anzeigetafel oben links auf dem Bildschirm: TPS in großer Schrift (nach Geschwindigkeit eingefärbt), Millisekunden pro Tick, Modul-Gesundheitsübersicht; technische Einzelheiten werden erst nach Klick auf „Details“ angezeigt.
+TPS wird im HUD selbst gemessen (pro Sekunde aus den Spiel-Tick-Schritten neu berechnet) und hängt nicht von G1 ab; das Ausschalten des HUD ändert die Funktionsmodule nicht.</RimLean.UI.Hud.ToggleTooltip>
+  <RimLean.UI.Probe.ToggleLabel>Hochsensitive Sonden-Erfassung (standardmäßig aus)</RimLean.UI.Probe.ToggleLabel>
+  <RimLean.UI.Probe.ToggleTooltip>Schalter zur Datenerfassung aller Module im realen System (gehört zu keinem einzelnen Modul und unterliegt nicht der Modulauswahltabelle).
+Wenn er an ist, werden die globalen Pflichtmesspunkte Frame für Frame in das Protokollverzeichnis (Standard Config\RimLeanLogs, JSONL) geschrieben: TicksThisFrame, Multiplikator (im Code als TickRateMultiplier gelesen, nicht aus den HUD-Geschwindigkeitsangaben zurückgerechnet), Frame-Millisekunden, Diskriminante für den Tick-Abschluss pro Frame und eigener Sondenaufwand (Meta-Sonde).
+Die erste Zeile enthält fest Schema-Version, Spielversion, SHA16 des DLL-Builds und Modulaufstellung; Dateien ohne Build-Hash dürfen nicht mit Daten anderer Versionen zusammengeführt werden.
+Im ausgeschalteten Zustand gibt es pro Frame nur einen statischen booleschen Zweig, keine Dateischreibungen und keine String-Zuweisungen; im eingeschalteten Zustand Schreibpuffer, höchstens einmal pro Sekunde auf die Festplatte, rotierend pro Spielrunde, Kapazitätslimit wird automatisch abgeschnitten.
+⚠ Daten sind als „eingeschränkt vertrauenswürdig“ markiert und dienen nur als Hinweis zur Fehlersuche, nicht zur Leistungsbewertung.</RimLean.UI.Probe.ToggleTooltip>
+  <RimLean.UI.List.SessionDigestHeader>── Übersicht über Herabstufungen/Weitergaben in dieser Sitzung ({0} Einträge) ──</RimLean.UI.List.SessionDigestHeader>
+  <RimLean.UI.List.SessionDigestMore>…{0} weitere; unten auf „Diagnose exportieren“ klicken, um alle zu sehen.</RimLean.UI.List.SessionDigestMore>
+  <RimLean.UI.List.FooterRenderError>Fehler beim Zeichnen der Fußzeile: {0}</RimLean.UI.List.FooterRenderError>
+  <RimLean.UI.List.SessionDigestHeaderShort>── Übersicht über Herabstufungen/Weitergaben in dieser Sitzung ──</RimLean.UI.List.SessionDigestHeaderShort>
+  <RimLean.UI.DebugForce.ActiveBanner>⚠ Der Entwickler-Zwangsmodus ist aktiv (Schutz wird umgangen, nicht lange spielen!) | Umgehungen={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.InactiveHint>Entwickler-Zwangsmodus ist aus (umgeht alle Selbstprüfungen und Rückfallebenen, nur für Entwicklungs- und Testzwecke)</RimLean.UI.DebugForce.InactiveHint>
+  <RimLean.UI.Preset.Conservative.Label>Intelligent konservativ</RimLean.UI.Preset.Conservative.Label>
+  <RimLean.UI.Preset.Conservative.Tip>Direktauswahl: nur Module mit geringem Risiko und starker Äquivalenz, ohne bekannte Konflikte und mit bestandener Prüfung.</RimLean.UI.Preset.Conservative.Tip>
+  <RimLean.UI.Preset.Balanced.Label>Intelligente Balance (empfohlen)</RimLean.UI.Preset.Balanced.Label>
+  <RimLean.UI.Preset.Balanced.Tip>Vor-Ort-Prüfung: Aufbauend auf dem konservativen Ansatz kommen eigene Absicherungen und Tier-1-Sicherheitsmaßnahmen hinzu; Abhängigkeiten und Übergaben an gleichartige Ziele werden automatisch behandelt.</RimLean.UI.Preset.Balanced.Tip>
+  <RimLean.UI.Preset.Aggressive.Label>Intelligent radikal</RimLean.UI.Preset.Aggressive.Label>
+  <RimLean.UI.Preset.Aggressive.Tip>Direktauswahl: alle Module mit Sicherheitsabsicherung; weiterhin strikt begrenzt durch Not-Aus-, Host- und Signaturprüfungen.</RimLean.UI.Preset.Aggressive.Tip>
+  <RimLean.UI.Preset.All.Label>Alle aktivieren (mit Leitplanken)</RimLean.UI.Preset.All.Label>
+  <RimLean.UI.Preset.All.Tip>Aktiviert alle verfügbaren Module (einschließlich aufwändiger und experimenteller Optionen); Konfliktbehandlung, Originalprüfung und automatisches Zurücksetzen bei Fehlern bleiben vollständig erhalten, normales Spielen bleibt möglich.</RimLean.UI.Preset.All.Tip>
+  <RimLean.UI.Action.ExportConfig.Label>Konfiguration exportieren</RimLean.UI.Action.ExportConfig.Label>
+  <RimLean.UI.Action.ExportConfig.Tip>Speichert Config/RimLean.export.xml und bewahrt die .bak-Datei der letzten Version auf.</RimLean.UI.Action.ExportConfig.Tip>
+  <RimLean.UI.Action.ImportConfig.Label>Konfiguration importieren</RimLean.UI.Action.ImportConfig.Label>
+  <RimLean.UI.Action.ImportConfig.Tip>Liest die Konfiguration der Version 1 aus demselben Pfad; bei ungültigen Eingaben bleiben die aktuellen Einstellungen unverändert.</RimLean.UI.Action.ImportConfig.Tip>
+  <RimLean.UI.Action.ExportDiagnostic.Label>Diagnose exportieren</RimLean.UI.Action.ExportDiagnostic.Label>
+  <RimLean.UI.Action.ExportDiagnostic.Tip>Exportiert Mod-Liste, Modulstatus, Voreinstellungsergebnisse, Herabstufungsübersicht und das Audit der Entwickler-Zwangsmodus-Umgehungen; enthält keine Gespräche oder Zugangsdaten.</RimLean.UI.Action.ExportDiagnostic.Tip>
+  <RimLean.UI.Action.AllOff.Label>Alle Module ausschalten</RimLean.UI.Action.AllOff.Label>
+  <RimLean.UI.Action.AllOff.Tip>Leert die Aktivierungstabellen aller Module (das Not-Aus-Bit bleibt unberührt); alle Module werden sofort entladen und die Originalberechnung wiederhergestellt.</RimLean.UI.Action.AllOff.Tip>
+  <RimLean.UI.Action.ReleaseKill.Label>Not-Aus aufheben</RimLean.UI.Action.ReleaseKill.Label>
+  <RimLean.UI.Action.ReleaseKill.Tip>Löscht das Not-Aus-Bit und die Wächterdatei, damit die Module wieder gemäß der ursprünglichen Aktivierungstabelle geladen werden. Nur anklickbar, solange das Not-Aus aktiv ist.</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.DebugForce.Exit.Label>Entwickler-Zwangsmodus beenden</RimLean.UI.DebugForce.Exit.Label>
+  <RimLean.UI.DebugForce.Enter.Label>Entwickler-Zwangsmodus aktivieren (ohne Schutz)</RimLean.UI.DebugForce.Enter.Label>
+  <RimLean.UI.DebugForce.Exit.Tip>Beendet sofort den Entwickler-Zwangsmodus und stellt Herabstufungen und Entladen gemäß den ursprünglichen Konflikt-/Ankerregeln wieder her.</RimLean.UI.DebugForce.Exit.Tip>
+  <RimLean.UI.DebugForce.Enter.Tip>Nur für Entwicklungs- und Debug-Zwecke: umgeht weiche Konflikte und den Rollback-Schutz bei fehlgeschlagener IL-Prüfung; bietet keine langfristige Spielstabilität und wird nach einem Neustart des Spiels automatisch deaktiviert.</RimLean.UI.DebugForce.Enter.Tip>
+  <RimLean.UI.Hud.Speed.Paused>Pausiert</RimLean.UI.Hud.Speed.Paused>
+  <RimLean.UI.Hud.Speed.Fast4>×4 Übergeschwindigkeit</RimLean.UI.Hud.Speed.Fast4>
+  <RimLean.UI.Hud.Problem.Degraded>{0} wurde herabgestuft: {1}</RimLean.UI.Hud.Problem.Degraded>
+  <RimLean.UI.Hud.Problem.WaitingConsent>{0} wartet auf Bestätigung (in den Einstellungen aktivieren)</RimLean.UI.Hud.Problem.WaitingConsent>
+  <RimLean.UI.Hud.Button.Collapse>Einklappen ▴</RimLean.UI.Hud.Button.Collapse>
+  <RimLean.UI.Hud.ExpandButton.Tooltip>Technische Details ausklappen (G1-Originalmessung und Liste der herabgestuften Module). Beim Einklappen wird nur die Gesundheitsübersicht angezeigt.</RimLean.UI.Hud.ExpandButton.Tooltip>
+  <RimLean.UI.Hud.MetricsLine>Pro Spiel-Tick {0} | Durchschnitt pro Frame {1} | Offizielles Tick-Timing {2} | Ticks pro Frame {3}</RimLean.UI.Hud.MetricsLine>
+  <RimLean.UI.Hud.Health.Running>Module: {0} laufen</RimLean.UI.Hud.Health.Running>
+  <RimLean.UI.Hud.Health.Waiting>· {0} wartet auf Bestätigung</RimLean.UI.Hud.Health.Waiting>
+  <RimLean.UI.Hud.Health.Blocked>· {0} wurde herabgestuft</RimLean.UI.Hud.Health.Blocked>
+  <RimLean.UI.Hud.ConflictNotice>⚠ Ein Mod-Konflikt mit RimLean wurde erkannt; siehe Einstellungen</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.MoreProblems>…{0} weitere Probleme; auf „Details“ klicken, um alle zu sehen</RimLean.UI.Hud.MoreProblems>
+  <RimLean.UI.Hud.TechHeader>──── Technische Details (zur Fehlerbehebung, kann ignoriert werden) ────</RimLean.UI.Hud.TechHeader>
+  <RimLean.UI.Tip.M01>Behält die ursprüngliche Abmelde-Semantik bei und spart bei einem Treffer einen Scan; bei Änderungen an Vergleichsschnittstellen oder Abhängigkeiten wird es automatisch deaktiviert.</RimLean.UI.Tip.M01>
+  <RimLean.UI.Tip.M02>Nur die in CompleteAll synchron wiederverwendeten Handle-Argumente; Job-Ausgaben werden nicht wiederverwendet. Obergrenze 4096.</RimLean.UI.Tip.M02>
+  <RimLean.UI.Tip.M03>17 reine Typklassifikationen. Der aktuelle Typ nimmt am Schlüssel teil, maximal 4096 Einträge.</RimLean.UI.Tip.M03>
+  <RimLean.UI.Tip.M04>In der ersten Schleife wird nur die wiederholte feste LOS-Abfrage entfernt; die zweite Matrix und die Bereinigung bleiben erhalten.</RimLean.UI.Tip.M04>
+  <RimLean.UI.Tip.M05>Tier 2, standardmäßig aus: Nach einem Treffer im selben Wörterbuch wird der Float wiederverwendet, ohne die Audio-Uhr zu ändern.</RimLean.UI.Tip.M05>
+  <RimLean.UI.Tip.M06>Zwischenspeicherung des ursprünglichen 120-Punkte-Temperaturergebnisses; aktuelle Basistemperatur/Amplitude/Welt-Ebene sind Teil des Schlüssels.</RimLean.UI.Tip.M06>
+  <RimLean.UI.Tip.M07>Tier 2, standardmäßig aus: Das ursprüngliche vorwärtszählende Prädikat wird inline gesetzt; es werden keine zusätzlichen Protokolle entfernt.</RimLean.UI.Tip.M07>
+  <RimLean.UI.Tip.M08>Cache für Zeichenwerte am Text-Eingang; vollständige native Messung, Schriftart, Breite und Steuerungsereignisse bleiben erhalten.</RimLean.UI.Tip.M08>
+  <RimLean.UI.Tip.R06>A0 standardmäßig aus: ursprüngliches synchrones vollständiges Ressourcen-Ledger mit ursprünglichem 204-Tick-Scan; bei Struktur-/Änderungen des öffentlichen Wörterbuchs ursprünglicher Scan; vor dem Ausschalten abgleichen. 8 Karten, je Karte 256 Gruppen / 32768 Speicherzellen / 65536 Objektvorkommen / 4096 Defs.</RimLean.UI.Tip.R06>
+  <RimLean.UI.Tip.R22>A0 standardmäßig aus: ursprünglicher Typ-Positionsindex der Pflanzen-Koroutine; Reihenfolge/Rückrufe/Zufall bleiben erhalten; 8 Listen pro Typ, maximal 65536 Einträge pro Liste; beim Ausschalten wird die Positionstabelle geleert.</RimLean.UI.Tip.R22>
+  <RimLean.UI.Tip.R12>A0 standardmäßig aus: Nur vollständige RuntimeType-Paare für die ursprüngliche Komponentenabfrage; 8192 Paare plus ein letzter Slot; Def-/Komponentenfelder und Schleifen werden live gelesen; unbekannte Typen nehmen den ursprünglichen Weg.</RimLean.UI.Tip.R12>
+  <RimLean.UI.Tip.R07>A2 standardmäßig aus: Das Aufräumen übernimmt nur das Warten auf kurzfristige gewöhnliche Fehler, höchstens 29 Spiel-Ticks; es können weniger Müßiggang-Jobs entstehen, normale Auswahl und zufällige Bahnen können sich ändern; ursprüngliche harte Ereignisse laufen weiter, Ausschalten stellt den ursprünglichen Scan wieder her.</RimLean.UI.Tip.R07>
+  <RimLean.UI.Tip.R15>A0 standardmäßig aus: Bereinigt nur dieselbe Speichercharge, deren Stabilität durch die ursprüngliche GC-Benachrichtigung gemeldet wurde, ohne die Retentionsmenge zu ändern; privater Puffer von 64 bis 65536 Einträgen, standardmäßig sequenzielles Backend; beim Ausschalten werden abgeleitete Referenzen freigegeben.</RimLean.UI.Tip.R15>
+  <RimLean.UI.Tip.R09>A0 standardmäßig aus: Der Schreibpunkt wird auf einen einzigen zentralen Aufruf im Skill-Tracker verschoben, nur diese eine Stelle wird geändert; Traits, Mitternacht und Upgrade-Downgrades laufen weiterhin über das Original. Gen-Kompatibilitätsgate: Wird ein externes Patch erkannt, das den Skill-Abbau verändert (z. B. wenn ein solches Gen-Mod installiert ist), gibt dieses Modul den gesamten Pfad an die Originalkette zurück.</RimLean.UI.Tip.R09>
+  <RimLean.UI.Tip.R03>A0 standardmäßig aus: Wird im Einstiegspunkt der Hauptschleife der Pfadsuche geändert, um das Engine-Frame-Authoritative-Dirty-Set direkt zu lesen (8 Nur-Lese-Prefixe, Dirty-Set kommt nur vom Direktlesen, Benachrichtigungspunkte werden auf Messung und Strukturänderungserkennung heruntergestuft), nur gesammelt, keine inkrementellen Daten veröffentlicht, Originalversion läuft vollständig weiter; 8 Karten, wenn Dirty-Set über 4096 oder über ein Achtel der gesamten Karte, wird die gesamte Tabelle ungültig, kein vollständiger Tabellen-Snapshot.</RimLean.UI.Tip.R03>
+  <RimLean.UI.Tip.P10>Hochsensitive Sonde (standardmäßig aus): begleitende Nur-Lese-Diagnose – Aktivierungsidentität, Periodenzeilen, sofortige Herabstufungszeilen und Zusammenfassung; Protokoll im Verzeichnis Config/RimLeanLogs/ ablegen; Sitzungsprotokolle behalten die letzten 8 Dateien, Obergrenze 8 MB pro Datei; bei eigenem Fehler schaltet sie sich still ab, kein Einfluss auf Hostmodule.</RimLean.UI.Tip.P10>
+  <RimLean.UI.Tip.G1>Feinkörnige Messung, standardmäßig aus: Die Messung selbst verursacht Overhead; bei ungültiger Eingabe oder Ausführung des Vertrags wird die ursprüngliche Berechnung wiederhergestellt. Die Dauer ist inklusiv und kann nicht summiert werden, um Einsparungen zu erzielen.</RimLean.UI.Tip.G1>
+  <RimLean.UI.Tip.N1>A0 standardmäßig aus: Prioritäten der Denkbäume sortieren und Duplikate entfernen, Prioritäten bereits in derselben Runde berechneter Unterknoten wiederverwenden; lokale Überprüfung betrachtet nur die Anweisungen der aufgerufenen Methode, kann die weiteren Aufrufe nicht sehen, keine tatsächlichen Nutzenzahlen.</RimLean.UI.Tip.N1>
+  <RimLean.UI.Tip.N10>A0 standardmäßig aus: Messung der Parallelisierungsgranularität des reinen Grid-Kernels und abschließende Prüfung durch den Host; null Beschleunigung, keine Optimierung – unter realer Last sind die meisten Parallelstufen ein Nettoverlust, daher wird keine Umgestaltung vorgenommen.</RimLean.UI.Tip.N10>
+  <RimLean.UI.Tip.N11>A0 standardmäßig aus: Offizieller Fix für Race Conditions in parallelen Abschnitten; betrifft die Pfadsuche, daher konservativ standardmäßig aus. Behebt eine Stelle im offiziellen Multithread-Code, an der Lesen und Schreiben nicht synchronisiert sind.</RimLean.UI.Tip.N11>
+  <RimLean.UI.Tip.N12>A0 standardmäßig aus: Eliminierung des Weltpool-Zweigs bei der Hover-Erkennung; die Anzahl der auf den Kartenzellen stehenden Pawns ändert sich ständig – bei niedriger Trefferquote nur Aufwand.</RimLean.UI.Tip.N12>
+  <RimLean.UI.Tip.N13>A0 standardmäßig aus: GPU-Verschwendungserkennung und Aktivierungshinweis; keine Beschleunigung, nur Erkennung und Hinweis. Ob Startparameter entfernt werden, entscheidet der Spieler selbst; dieses Modul tut es nicht für ihn.</RimLean.UI.Tip.N13>
+  <RimLean.UI.Tip.N14>A0 standardmäßig aus: Messung der doppelten Abrechnung in der Statistik-Auswertungspipeline; keine Beschleunigung, Nettoaufwand. Gemessene Statistikwerte ändern sich mit der Beleuchtung des jeweiligen Feldes, Caching ist unsicher, daher nur messen, nicht cachen.</RimLean.UI.Tip.N14>
+  <RimLean.UI.Tip.N15>A1 standardmäßig aus: Wiederverwendung von Zeichenketten im Inspektionsfenster innerhalb des Frames; bis zum Ablauf wird der zuletzt zusammengesetzte alte Snapshot angezeigt, bei Mausbewegung oder Tastatureingabe sofort neu aufgebaut.</RimLean.UI.Tip.N15>
+  <RimLean.UI.Tip.N16>A0 standardmäßig aus: Deduplizierungsmessung für dringende und reguläre Arbeitstabellen; das gemessene Ergebnis ist negativ – die beiden Tabellen schließen sich gegenseitig aus, der Schnitt ist 0, keine deduplizierbare Fläche vorhanden, keine Beschleunigung.</RimLean.UI.Tip.N16>
+  <RimLean.UI.Tip.N17>A0 standardmäßig aus: Messung des Aufwands für Archivkomprimierung (reines Messgerät, null Hooks). In realen Archiven werden nur 2,0%–3,3% der Bytes komprimiert, und das serielle Schreiben macht 72,8%–81,5% aus; die vom Vorschlag zugrunde gelegte offizielle parallele Komprimierungsvorlage wurde in der Praxis nie instanziiert (externe Referenzen=0), daher wird dieser Ansatz aufgegeben. Dieses Modul meldet nur die Anteile und ändert keine Archivbytes.</RimLean.UI.Tip.N17>
+  <RimLean.UI.Tip.N2>A0 standardmäßig aus: Früher Ausstieg bei Leerlauf des Denkbaums; das Modul muss selbst einmal die Vorbedingungen prüfen – bei niedriger Trefferquote nur Aufwand, kein Nutzen.</RimLean.UI.Tip.N2>
+  <RimLean.UI.Tip.N3>A0 standardmäßig aus: Wiederverwendung der eigentlichen Logik des Bedarfs-Sortierers innerhalb derselben Runde; Größenordnung im Mikrosekunden- bis Submillisekundenbereich, keine gemessenen Zahlen.</RimLean.UI.Tip.N3>
+  <RimLean.UI.Tip.N4>A0 standardmäßig aus: Deduplizierung der globalen Fallback-Erreichbarkeit für die Suche nach dem nächsten Objekt; statische Messung zeigt, dass in der aktuellen Binärdatei alle Aufrufstellen einen Spiel-Callback tragen – die Treffer der Deduplizierungstabelle sind real null, es ist also praktisch ein Messgerät.</RimLean.UI.Tip.N4>
+  <RimLean.UI.Tip.N5>A0 standardmäßig aus: Früher Ausstieg bei Leerlauf von HealthTick; gemessen haben 37 von 51 Verletzungs-/Krankheitstypen Benachrichtigungsmethoden, die nicht auf diesen beiden leeren Methoden landen – die Trefferquote ist naturgemäß niedrig, der Nutzen kann null sein.</RimLean.UI.Tip.N5>
+  <RimLean.UI.Tip.N6>A0 standardmäßig aus: Wiederholte Volltabellen-Abfragen in CanReserve werden zusammengeführt; bei wenigen Einträgen in der Reservierungstabelle ist die eingesparte Tabellenarbeit kleiner als der Zusatzaufwand – es kann langsamer als das Original sein.</RimLean.UI.Tip.N6>
+  <RimLean.UI.Tip.N7>A0 standardmäßig aus: Hintergrundprüfungen von Nachrichten werden innerhalb des Frames zusammengeführt; jedes Hinzufügen oder Entfernen eines nicht sofortigen Fensters im Fensterstapel macht die Prüfung ungültig und erzwingt Neuberechnung – bei häufigem Öffnen und Schließen von Fenstern sinkt die Trefferquote.</RimLean.UI.Tip.N7>
+  <RimLean.UI.Tip.N8>A0 standardmäßig aus: Deduplizierung wiederholter Umgebungs-Tick-Auswertungen; belegt nur sehr wenig zusätzlichen Speicher, kein messbarer Nutzen in der Praxis.</RimLean.UI.Tip.N8>
+  <RimLean.UI.Tip.N9>A0 standardmäßig aus: Querverweise werden beim Laden in drei Abschnitten parallel verarbeitet; die Pipeline-Anbindung ist auf 2048 gesetzt – bei kleinen und mittleren Mod-Listen übernimmt sie nie und degeneriert zum reinen Messgerät.</RimLean.UI.Tip.N9>
+  <RimLean.UI.Tip.R01>A2 standardmäßig aus: Die feste Obergrenze von höchstens 45,45 Millisekunden pro Frame wird durch ein aus der Zielbildrate berechnetes Budget ersetzt – nur kürzen, nie verlängern; verbessert die interaktive Tail-Latenz, Ticks, die in einer realen Sekunde abgeschlossen werden, werden nur reduziert, nie erhöht.</RimLean.UI.Tip.R01>
+  <RimLean.UI.Tip.R02>A1 standardmäßig aus: Reine Anzeige-Untersegmente überspringen höchstens 3 Zeichen-Durchläufe und erzwingen nach 100 Millisekunden eine Aktualisierung; bei Auswahl/Eingabe/lebensbedrohlichen Warnungen sofortige Aktualisierung.</RimLean.UI.Tip.R02>
+  <RimLean.UI.Tip.R04>A0 standardmäßig aus: Pro Rasterzelle keine Neuberechnung im Raster-Job + eine Verteilstelle, die die serielle Wartezeit zwischen K Rastern entfernt; kann der Verteilungs-Hook nicht angehängt werden, bleibt nur der Zelle-für-Zelle-Pfad, und das Modul wird deaktiviert, wenn Alias-Freiheit nicht nachgewiesen werden kann. Sind die Worker bereits ausgelastet, bringt dieser parallele Pfad 0.</RimLean.UI.Tip.R04>
+  <RimLean.UI.Tip.R05>Kandidat, standardmäßig aus: Generationenwechsel beim Leeren der Erreichbarkeits-Tabelle und Zusammenführung wiederholter reiner Abfragen; der bereits in der Originalversion vorhandene Leer-Tabellen-Frühaustieg wird nicht doppelt gezählt.</RimLean.UI.Tip.R05>
+  <RimLean.UI.Tip.R08>A2 Testvorhersage standardmäßig aus: Nicht dringende Pfadsuchanfragen können höchstens um 2 Spielticks verschoben werden, um die Spitzenbelastung zu glätten; die durchschnittliche CPU-Ersparnis beträgt theoretisch 0 minus H, TPS wird nicht erwähnt.</RimLean.UI.Tip.R08>
+  <RimLean.UI.Tip.R10>Kandidat, standardmäßig aus: Gemeinsame reine Teilberechnungen innerhalb geschlossener Domänen; keine Verzögerung bei klinischen Entscheidungen; Größenordnung im Mikrosekunden- bis Submillisekundenbereich.</RimLean.UI.Tip.R10>
+  <RimLean.UI.Tip.R13>A1 Standardmäßig aus: Zusammenführen von benachbarten und vollständig übereinstimmenden undurchsichtigen Zeichnungs-Submits; nur in ursprünglicher Reihenfolge benachbart, transparente Objekte und Materialien unbekannter Art gehen den ursprünglichen Weg.</RimLean.UI.Tip.R13>
+  <RimLean.UI.Tip.R16>A0 standardmäßig aus: Ändert nur die XML-Layout-Darstellung der gespeicherten Datei, behält alle Elementeigenschaften und Referenz-IDs bei; löscht keine Inhalte der Welt, der Speicherplatzgewinn ist noch zu testen.</RimLean.UI.Tip.R16>
+  <RimLean.UI.Tip.R17>A0 standardmäßig aus: Zwischenspeicherung der dekodierten/komprimierten Pixelergebnisse für Nicht-DDS-Bilder, Obergrenze 512 MB; je nach Originalbildinhalt, Komprimierungsschalter und Engine-Version verifizieren, vor dem Lesen feldweise prüfen und SHA256-Digest vergleichen; bei Fehlendem/Abgeschnittenem/Prüfungsfehler/Konfigurationsänderung immer das Original laden und die halbfertige Textur verwerfen; der GPU-Schnellkomprimierungszweig hat keine CPU-Kopie, wird nur gezählt, nie zwischengespeichert.</RimLean.UI.Tip.R17>
+  <RimLean.UI.Tip.R18>A0 standardmäßig aus: Wiederverwendung von Nur-Lese-XPath- und Namenssuche-Ergebnissen, Beschleunigung reiner Suchvorgänge beim Laden; Def-Konstruktion und PatchOperation behalten die ursprüngliche Reihenfolge, Nutzen noch zu messen.</RimLean.UI.Tip.R18>
+  <RimLean.UI.Tip.R19>Standardmäßig bei Testkandidaten geschlossen: I/O-Schreibvorgänge werden in den Hintergrund verschoben, ein konsistenter Snapshot ist erforderlich; vor einem Absturz nicht abgeschlossene Schreibvorgänge werden nicht als erfolgreich gespeichert angezeigt.</RimLean.UI.Tip.R19>
+  <RimLean.UI.Tip.R20>A0 standardmäßig aus: Scratch des reinen Kernels wird pro Domäne privatisiert, um Sperrkonflikte und Allokationen zu reduzieren; berührt keine veränderbaren Spielobjekte und kein Erstellen/Zerstören von Unity-Objekten; GC-Vorteil noch zu messen.</RimLean.UI.Tip.R20>
+  <RimLean.UI.Tip.Default>Feinkörnige Messung hat Eigenverbrauch, standardmäßig aus; bei ungültiger Eingabe oder Ausführung des Vertrags wird die ursprüngliche Berechnung wiederhergestellt. Die Dauer ist inklusiv und kann nicht summiert werden, um Einsparungen zu erzielen.</RimLean.UI.Tip.Default>
+  <RimLean.UI.Notice.OperationFailed>Operation fehlgeschlagen, ursprüngliche Konfiguration bleibt erhalten: {0} / {1}</RimLean.UI.Notice.OperationFailed>
+  <RimLean.UI.Letter.ReadyTitle>RimLean ist bereit</RimLean.UI.Letter.ReadyTitle>
+  <RimLean.UI.Letter.ReadyBody>Standardmäßig wird die ausgewogene Voreinstellung verwendet. Bei Eingabe oder Ausführung eines ungültigen Vertrags wird die ursprüngliche Berechnung wiederhergestellt; der Grund kann in den Mod-Einstellungen eingesehen werden. HUD und feinkörnige Messung sind standardmäßig deaktiviert.</RimLean.UI.Letter.ReadyBody>
+  <RimLean.UI.Notice.GuidedWriteFailed>Fehler beim Schreiben des Onboarding-Zustands: {0}</RimLean.UI.Notice.GuidedWriteFailed>
+  <RimLean.UI.Dialog.PresetWarnAll>Hinweis: Sie haben „Alle aktivieren (mit Leitplanken)“ gewählt. Neben den Standardoptionen werden auch experimentelle Funktionen und ressourcenintensive Module aktiviert. Konfliktbehandlung, IL-Überprüfung und automatischer Rollback-Schutz bleiben vollständig wirksam.</RimLean.UI.Dialog.PresetWarnAll>
+  <RimLean.UI.Dialog.PresetConfirmHead>Das Preset „{0}“ fordert {1} Module an (voraussichtlich aktiv: {2}).
+Davon sind {3} Laufzeitverträge für Module mit äquivalentem oder sicherem Fallback-Verhalten noch nicht autorisiert.</RimLean.UI.Dialog.PresetConfirmHead>
+  <RimLean.UI.Dialog.PresetConfirmAsk>Sollen diese Verträge auf einmal autorisiert und diese Voreinstellung sofort angewendet werden?</RimLean.UI.Dialog.PresetConfirmAsk>
+  <RimLean.UI.Notice.PresetAppliedWithConsent>{0}: autorisiert und angefordert {1}, voraussichtlich aktiv {2} (nach Anwendung in diesem Frame wird der tatsächliche Status zurückgelesen).</RimLean.UI.Notice.PresetAppliedWithConsent>
+  <RimLean.UI.Notice.PresetCancelled>Die Voreinstellung „{0}“ wurde abgebrochen; die aktuelle Konfiguration bleibt unverändert.</RimLean.UI.Notice.PresetCancelled>
+  <RimLean.UI.Dialog.PresetConfirmTitle>RimLean: Originalreihenfolge – Bestätigung der Voreinstellung</RimLean.UI.Dialog.PresetConfirmTitle>
+  <RimLean.UI.Notice.PresetApplied>{0}: {1} wurde angefordert, voraussichtlich wirksam ab {2} (nach Anwendung in diesem Frame wird der tatsächliche Zustand zurückgelesen).</RimLean.UI.Notice.PresetApplied>
+  <RimLean.UI.Dialog.DebugForceConfirm>Warnung: Soll der „Entwickler-Zwangsmodus“ nur für diesen Spielprozess aktiviert werden?
+
+• Schutz übersprungen: Herabstufungen wegen weicher Konflikte und wegen fehlgeschlagener Anker-/Versionsprüfung werden für angehakte Module umgangen, ohne jede Rückfallebene; nicht für langes Spielen geeignet.
+• Nie umgangen: Host-Generation, Harmony-Hauptversion und Not-Aus-Schalter.
+• Nur im Speicher: wird niemals in Spielstände oder Konfigurationen geschrieben; nach einem Neustart des Spiels automatisch aus.</RimLean.UI.Dialog.DebugForceConfirm>
+  <RimLean.UI.Notice.DebugForceEnabled>Entwickler-Zwangsmodus aktiviert (nur für diesen Prozess; nach Neustart automatisch aus).</RimLean.UI.Notice.DebugForceEnabled>
+  <RimLean.UI.Notice.DebugForceCancelled>Abgebrochen; der Entwickler-Zwangsmodus wurde nicht aktiviert.</RimLean.UI.Notice.DebugForceCancelled>
+  <RimLean.UI.Dialog.DebugForceConfirmTitle>RimLean: Originalreihenfolge – Bestätigung des Entwickler-Zwangsmodus</RimLean.UI.Dialog.DebugForceConfirmTitle>
+  <RimLean.UI.Notice.DebugForceExited>Entwickler-Zwangsmodus beendet; Module mit weichen Konflikten/Anker werden in diesem Frame erneut herabgestuft und entladen.</RimLean.UI.Notice.DebugForceExited>
+  <RimLean.UI.Notice.SettingsSaved>Einstellungen gespeichert; der Modulstatus wird im aktuellen Frame-Update aktualisiert.</RimLean.UI.Notice.SettingsSaved>
+  <RimLean.UI.Notice.SettingsSaveFailed>Speichern der Einstellungen fehlgeschlagen; ursprünglicher Wert wiederhergestellt: {0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.ProbeBlockedByKill>Während das Not-Aus aktiv ist, kann die hochsensitive Sonde nicht eingeschaltet werden: Bitte zuerst das Not-Aus aufheben.</RimLean.UI.Notice.ProbeBlockedByKill>
+  <RimLean.UI.Notice.ProbeOn>Erfassung ein: Die globalen Pflichtmesspunkte werden ab jetzt als JSONL geschrieben; den Pfad siehe jsonl= in der Diagnoseausgabe.</RimLean.UI.Notice.ProbeOn>
+  <RimLean.UI.Notice.ProbeOff>Erfassung aus: Pro Frame bleibt nur ein statischer boolescher Zweig, keine Dateischreibungen.</RimLean.UI.Notice.ProbeOff>
+  <RimLean.UI.Notice.ProbeSaveFailed>Speichern des Erfassungsschalters fehlgeschlagen; ursprünglicher Wert wiederhergestellt: {0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.AllOffDone>Aktivierungstabellen aller Module geleert: alle Module entladen und auf Originalberechnung zurückgesetzt (das Not-Aus-Bit wurde nicht verändert und kann bei Bedarf wieder aufgehoben werden).</RimLean.UI.Notice.AllOffDone>
+  <RimLean.UI.Kill.NotTriggered>Not-Aus: Nicht ausgelöst</RimLean.UI.Kill.NotTriggered>
+  <RimLean.UI.Kill.Active>Not-Aus: Aktiviert (alle Module wurden entladen)</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.IncludesBit>· Bit gesetzt</RimLean.UI.Kill.IncludesBit>
+  <RimLean.UI.Kill.IncludesSentinel>· Wächterdatei vorhanden</RimLean.UI.Kill.IncludesSentinel>
+  <RimLean.UI.Notice.KillNotActive>Not-Aus ist nicht ausgelöst; nichts aufzuheben.</RimLean.UI.Notice.KillNotActive>
+  <RimLean.UI.Notice.KillReleased>Not-Aus wurde aufgehoben (Bit gelöscht {0}); das Modul wird in diesem Zyklus gemäß der ursprünglichen Aktivierungstabelle wieder geladen.</RimLean.UI.Notice.KillReleased>
+  <RimLean.UI.Notice.KillReleasedSentinelRemoved>, die Wächterdatei wurde gelöscht</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleaseFailed>Not-Aus-Aufhebung fehlgeschlagen: {0}</RimLean.UI.Notice.KillReleaseFailed>
+  <RimLean.UI.Notice.KillReleaseFailedSentinel>(Wenn die Wächterdatei noch vorhanden ist, bitte {0} manuell löschen)</RimLean.UI.Notice.KillReleaseFailedSentinel>
+  <RimLean.UI.Notice.ConfigExported>Konfiguration exportiert: {0}</RimLean.UI.Notice.ConfigExported>
+  <RimLean.UI.Error.ConfigMissingOrTooLarge>Konfiguration fehlt oder überschreitet 64 KiB</RimLean.UI.Error.ConfigMissingOrTooLarge>
+  <RimLean.UI.Error.ConfigStructureMismatch>Konfigurationsstruktur oder Version stimmt nicht überein</RimLean.UI.Error.ConfigStructureMismatch>
+  <RimLean.UI.Error.InvalidOrDuplicateModuleId>Illegale oder doppelte Modul-ID</RimLean.UI.Error.InvalidOrDuplicateModuleId>
+  <RimLean.UI.Error.InvalidHudBool>HUD-Boolescher Wert ungültig</RimLean.UI.Error.InvalidHudBool>
+  <RimLean.UI.Notice.DiagnosticExported>Diagnose exportiert: {0}</RimLean.UI.Notice.DiagnosticExported>
+  <RimLean.UI.Logs.ApplyLabel>Eigenes Verzeichnis anwenden</RimLean.UI.Logs.ApplyLabel>
+  <RimLean.UI.Logs.ApplyTip>Prüft und wendet das oben angegebene Verzeichnis an; leer lassen stellt den Standard wieder her.</RimLean.UI.Logs.ApplyTip>
+  <RimLean.UI.Logs.ClearLabel>Protokolle mit einem Klick löschen</RimLean.UI.Logs.ClearLabel>
+  <RimLean.UI.Logs.ClearTip>Löscht nur die von diesem Mod selbst erzeugten Protokolldateien (Sonden-/Erfassungs-/Ausnahmenprotokolle); andere Dateien im Verzeichnis werden niemals berührt.</RimLean.UI.Logs.ClearTip>
+  <RimLean.UI.Logs.CustomLabel>Eigenes Protokollverzeichnis (leer = Standard)</RimLean.UI.Logs.CustomLabel>
+  <RimLean.UI.Logs.CustomTip>Absoluten Pfad eingeben und auf „Eigenes Verzeichnis anwenden“ klicken; leer lassen und anwenden stellt den Standard wieder her (Config\RimLeanLogs). Ungültige oder nicht beschreibbare Pfade fallen automatisch auf das Standardverzeichnis zurück.</RimLean.UI.Logs.CustomTip>
+  <RimLean.UI.Logs.FallbackNote>Eigenes Verzeichnis nicht verfügbar, Standard wird verwendet: {0}</RimLean.UI.Logs.FallbackNote>
+  <RimLean.UI.Logs.Header>Protokollverzeichnis</RimLean.UI.Logs.Header>
+  <RimLean.UI.Logs.OpenLabel>Protokollverzeichnis öffnen</RimLean.UI.Logs.OpenLabel>
+  <RimLean.UI.Logs.OpenTip>Öffnet das aktuelle Protokollverzeichnis im Dateimanager des Systems.</RimLean.UI.Logs.OpenTip>
+  <RimLean.UI.Logs.StatusLine>Aktuelles Verzeichnis: {0} (Belegung {1} MB, {2} Dateien)</RimLean.UI.Logs.StatusLine>
+  <RimLean.UI.Notice.LogsCleared>{0} Protokolldateien dieses Mods gelöscht (fehlgeschlagen: {1}); andere Dateien im Verzeichnis wurden nicht berührt.</RimLean.UI.Notice.LogsCleared>
+  <RimLean.UI.Notice.LogsOpenFailed>Protokollverzeichnis konnte nicht geöffnet werden: {0}</RimLean.UI.Notice.LogsOpenFailed>
+  <RimLean.UI.Notice.LogsOpened>Protokollverzeichnis geöffnet: {0}</RimLean.UI.Notice.LogsOpened>
+</LanguageData>

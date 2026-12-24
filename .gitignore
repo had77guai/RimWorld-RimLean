@@ -1,0 +1,33 @@
+# Build outputs & local rsp
+*.dll
+*.exe
+*.pdb
+*.rsp
+build/
+bin/
+obj/
+out/
+
+# Python / scripts cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Backups, temp & OS files
+*.bak
+*.bak*
+*.tmp
+*.log
+*.swp
+Thumbs.db
+.DS_Store
+
+# Internal docs / local workshop state (never commit)
+Docs/
+probe/
+About/PublishedFileId.txt
+
+# IDE
+.vs/
+.vscode/
+.idea/

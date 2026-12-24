@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>RimLean: Exact Order Runtime</name>
+  <author>had77guai</author>
+  <packageId>astra.rimlean</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modVersion>0.7.0</modVersion>
+  <url>https://github.com/had77guai/RimWorld-RimLean</url>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+      <downloadUrl>https://github.com/pardeike/Harmony/releases/latest</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>Ludeon.RimWorld</li>
+    <li>brrainz.harmony</li>
+  </loadAfter>
+  <description>RimLean: Exact Order Runtime — 面向 RimWorld 1.7 的严格等价性能优化 Mod（905 个独立模块）。
+
+【核心特点】
+- 严格机器等价：不删减模拟、不降采样、不改变游戏玩法与随机结果，只在底层消除重复计算与无效分配。
+- 存档友好：静态审计 0 自定义存档节点，支持中途加入与移出（切换前仍建议备份存档）。
+- 安全可控：内置冲突检测弹窗与设置页模块状态面板、诊断导出，界面提供 8 种语言（简中 / 繁中 / EN / 日本語 / 한국어 / FR / DE / RU）。
+- 已知兼容：与 Combat Extended 共存；检测到互斥的第三方性能优化 Mod 会弹出提示。
+
+---
+RimLean: Exact Order Runtime — Strict behavior-preserving performance optimization mod for RimWorld 1.7 (905 modular patches).
+
+- Zero gameplay changes: eliminates redundant work and allocations without throttling simulation or altering RNG semantics.
+- Save-safe: zero custom save data nodes in static audit; safe to add or remove mid-save (backing up your save is always recommended).
+- Transparent diagnostics: conflict detection dialog, per-module status UI, diagnostic export, and 8 built-in languages.
+- Compatibility: compatible with Combat Extended; warns on known incompatible performance mods.
+
+具体实测数据、FAQ、贡献指南与源码（MIT License）：https://github.com/had77guai/RimWorld-RimLean</description>
+</ModMetaData>

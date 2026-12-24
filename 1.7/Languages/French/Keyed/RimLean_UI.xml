@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <RimLean.UI.Notice.Initial>Les préréglages ne changent que les interrupteurs de fonctionnalités ; le blocage automatique reste toujours prioritaire.</RimLean.UI.Notice.Initial>
+  <RimLean.UI.List.Initializing>Les paramètres sont en cours d'initialisation ; prêts à la prochaine image.</RimLean.UI.List.Initializing>
+  <RimLean.UI.Notice.ListRenderError>Erreur de rendu de la liste des modules : {0}</RimLean.UI.Notice.ListRenderError>
+  <RimLean.UI.Filter.SearchPlaceholder>Rechercher par code / nom / effet...</RimLean.UI.Filter.SearchPlaceholder>
+  <RimLean.UI.Filter.SearchTooltip>Filtrer par code de catégorie (p. ex. 01-G01), ID, titre en langage clair ou mot-clé d'effet (filtre uniquement, l'ordre ne change jamais)</RimLean.UI.Filter.SearchTooltip>
+  <RimLean.UI.Filter.Status.Active>Actif</RimLean.UI.Filter.Status.Active>
+  <RimLean.UI.Filter.Status.Blocked>Bloqué</RimLean.UI.Filter.Status.Blocked>
+  <RimLean.UI.Filter.Status.Caution>Prudence</RimLean.UI.Filter.Status.Caution>
+  <RimLean.UI.Filter.Status.Disabled>Désactivé</RimLean.UI.Filter.Status.Disabled>
+  <RimLean.UI.Filter.Status.Retired>Retiré</RimLean.UI.Filter.Status.Retired>
+  <RimLean.UI.Filter.AllCategories>Toutes les catégories</RimLean.UI.Filter.AllCategories>
+  <RimLean.UI.Filter.Summary>Affichage : {0} / {1} modules (ordre fixe : code de catégorie croissant → ID en ordre naturel croissant ; cocher ne réordonne jamais les lignes)</RimLean.UI.Filter.Summary>
+  <RimLean.UI.Status.Blocked>[Bloqué]</RimLean.UI.Status.Blocked>
+  <RimLean.UI.Status.WaitingConsent>[En attente de confirmation]</RimLean.UI.Status.WaitingConsent>
+  <RimLean.UI.Status.Active>[Actif]</RimLean.UI.Status.Active>
+  <RimLean.UI.Status.Disabled>[Désactivé]</RimLean.UI.Status.Disabled>
+  <RimLean.UI.Detail.RawTitle>Nom original : {0}</RimLean.UI.Detail.RawTitle>
+  <RimLean.UI.Detail.TechnicalSummary>Détails techniques : {0}</RimLean.UI.Detail.TechnicalSummary>
+  <RimLean.UI.Detail.TerminalState>État final : {0}</RimLean.UI.Detail.TerminalState>
+  <RimLean.UI.Detail.Reason>Raison du blocage/de la rétrogradation : {0}</RimLean.UI.Detail.Reason>
+  <RimLean.UI.Detail.ConsentKey>Clé d'autorisation : {0}</RimLean.UI.Detail.ConsentKey>
+  <RimLean.UI.Button.DetailsExpanded>Détails ▴</RimLean.UI.Button.DetailsExpanded>
+  <RimLean.UI.Button.DetailsCollapsed>Détails ▾</RimLean.UI.Button.DetailsCollapsed>
+  <RimLean.UI.List.RowRenderError>Erreur de rendu à la ligne {0} : {1}</RimLean.UI.List.RowRenderError>
+  <RimLean.UI.Hud.ToggleLabel>HUD de performance (désactivé par défaut)</RimLean.UI.Hud.ToggleLabel>
+  <RimLean.UI.Hud.ToggleTooltip>Tableau de bord en haut à gauche de l'écran : TPS en gros caractères (coloré selon la vitesse), ms par tick et résumé de l'état des modules ; cliquez sur « Détails » pour afficher les détails techniques. 
+Le TPS est mesuré par le HUD lui-même (recalculé chaque seconde à partir des deltas de ticks du jeu) ; il ne dépend pas de G1. Désactiver le HUD ne change rien aux modules de fonctionnalités.</RimLean.UI.Hud.ToggleTooltip>
+  <RimLean.UI.Probe.ToggleLabel>Capture par sonde ultra-sensible (désactivée par défaut)</RimLean.UI.Probe.ToggleLabel>
+  <RimLean.UI.Probe.ToggleTooltip>Interrupteur de capture de données en direct pour tous les modules (lié à aucun module individuel, non soumis à la liste d'activation des modules). 
+Lorsqu'il est activé, les échantillons obligatoires globaux sont écrits à chaque image dans le dossier des journaux (par défaut Config\RimLeanLogs, JSONL) : TicksThisFrame, multiplicateur (lu dans le code via TickRateMultiplier, non déduit du libellé de vitesse du HUD), ms par image, indicateur d'achèvement du tick par image, surcharge propre de la sonde (méta-sonde).
+La première ligne contient toujours la version du schéma, la version du jeu, le sha16 du build de cette DLL et la liste des modules ; les fichiers sans hash de build ne doivent pas être combinés avec des données d'autres versions.
+Lorsque l'interrupteur est désactivé, chaque image ne coûte qu'une branche booléenne statique, sans écriture de fichier ni allocation de chaîne ; lorsqu'il est activé, les écritures sont tamponnées, vidées au plus une fois par seconde, avec rotation par sauvegarde et troncature automatique à la taille maximale.
+⚠ Données marquées « confiance limitée » : elles ne servent qu'à orienter le diagnostic, jamais à conclure sur les performances.</RimLean.UI.Probe.ToggleTooltip>
+  <RimLean.UI.List.SessionDigestHeader>── Résumé des rétrogradations/cessions de la session ({0} entrées) ──</RimLean.UI.List.SessionDigestHeader>
+  <RimLean.UI.List.SessionDigestMore>…{0} de plus ; cliquez sur « Exporter le diagnostic » en bas de la fenêtre pour tout voir.</RimLean.UI.List.SessionDigestMore>
+  <RimLean.UI.List.FooterRenderError>Erreur de rendu des informations du pied de page : {0}</RimLean.UI.List.FooterRenderError>
+  <RimLean.UI.List.SessionDigestHeaderShort>── Résumé des rétrogradations/cessions de la session ──</RimLean.UI.List.SessionDigestHeaderShort>
+  <RimLean.UI.DebugForce.ActiveBanner>⚠ Le mode développeur forcé est actif (protection contournée, ne jouez pas longtemps !) | contournements={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.InactiveHint>Mode développeur forcé désactivé (contourne tous les contrôles automatiques de repli ; réservé aux tests de développement)</RimLean.UI.DebugForce.InactiveHint>
+  <RimLean.UI.Preset.Conservative.Label>Conservateur intelligent</RimLean.UI.Preset.Conservative.Label>
+  <RimLean.UI.Preset.Conservative.Tip>Filtrage à la volée : seuls les modules à faible risque, à équivalence forte, sans conflit connu et ayant passé la validation.</RimLean.UI.Preset.Conservative.Tip>
+  <RimLean.UI.Preset.Balanced.Label>Équilibré intelligent (recommandé)</RimLean.UI.Preset.Balanced.Label>
+  <RimLean.UI.Preset.Balanced.Tip>Filtrage à la volée : en plus du mode conservateur, ajoute l'auto-repli et les éléments de sécurité Tier 1, et gère automatiquement les dépendances et les cessions de cibles identiques.</RimLean.UI.Preset.Balanced.Tip>
+  <RimLean.UI.Preset.Aggressive.Label>Agressif intelligent</RimLean.UI.Preset.Aggressive.Label>
+  <RimLean.UI.Preset.Aggressive.Tip>Filtrage à la volée : inclut tous les modules disposant d'un repli de sécurité ; reste strictement limité par les contrôles de l'arrêt d'urgence / de l'hôte / de signature.</RimLean.UI.Preset.Aggressive.Tip>
+  <RimLean.UI.Preset.All.Label>Tout activer (avec garde-fous)</RimLean.UI.Preset.All.Label>
+  <RimLean.UI.Preset.All.Tip>Demande l'activation de tous les modules disponibles (y compris les coûteux et les expérimentaux) ; le blocage des conflits, la validation vanilla et le repli automatique en cas d'exception restent pleinement actifs, pour que le jeu reste jouable.</RimLean.UI.Preset.All.Tip>
+  <RimLean.UI.Action.ExportConfig.Label>Exporter la configuration</RimLean.UI.Action.ExportConfig.Label>
+  <RimLean.UI.Action.ExportConfig.Tip>Enregistre Config/RimLean.export.xml et conserve la version précédente dans un fichier .bak.</RimLean.UI.Action.ExportConfig.Tip>
+  <RimLean.UI.Action.ImportConfig.Label>Importer la configuration</RimLean.UI.Action.ImportConfig.Label>
+  <RimLean.UI.Action.ImportConfig.Tip>Lit une configuration de version 1 au même emplacement ; toute entrée invalide laisse les paramètres actuels intacts.</RimLean.UI.Action.ImportConfig.Tip>
+  <RimLean.UI.Action.ExportDiagnostic.Label>Exporter le diagnostic</RimLean.UI.Action.ExportDiagnostic.Label>
+  <RimLean.UI.Action.ExportDiagnostic.Tip>Exporte la liste des mods, l'état des modules, les résultats des préréglages, le résumé des rétrogradations et l'audit des contournements du mode développeur forcé ; ne contient ni conversations ni identifiants.</RimLean.UI.Action.ExportDiagnostic.Tip>
+  <RimLean.UI.Action.AllOff.Label>Tout désactiver</RimLean.UI.Action.AllOff.Label>
+  <RimLean.UI.Action.AllOff.Tip>Vide la liste d'activation de tous les modules (sans toucher au bit d'arrêt d'urgence) ; tous les modules sont immédiatement déchargés et les calculs vanilla reprennent.</RimLean.UI.Action.AllOff.Tip>
+  <RimLean.UI.Action.ReleaseKill.Label>Lever l'arrêt d'urgence</RimLean.UI.Action.ReleaseKill.Label>
+  <RimLean.UI.Action.ReleaseKill.Tip>Efface le bit d'arrêt d'urgence et supprime le fichier sentinelle, pour que les modules se remontent selon la liste d'activation d'origine. Cliquable uniquement lorsque l'arrêt d'urgence est actif.</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.DebugForce.Exit.Label>Quitter le mode développeur forcé</RimLean.UI.DebugForce.Exit.Label>
+  <RimLean.UI.DebugForce.Enter.Label>Mode développeur forcé (sans protection)</RimLean.UI.DebugForce.Enter.Label>
+  <RimLean.UI.DebugForce.Exit.Tip>Quitte immédiatement le mode développeur forcé et rétablit les rétrogradations et déchargements selon les règles d'origine de conflit/ancrage.</RimLean.UI.DebugForce.Exit.Tip>
+  <RimLean.UI.DebugForce.Enter.Tip>Réservé au développement et au débogage : contourne les conflits logiciels et la protection de repli de la validation IL ; ne garantit pas la stabilité sur une longue partie et se désactive automatiquement au redémarrage du jeu.</RimLean.UI.DebugForce.Enter.Tip>
+  <RimLean.UI.Hud.Speed.Paused>En pause</RimLean.UI.Hud.Speed.Paused>
+  <RimLean.UI.Hud.Speed.Fast4>×4 survitesse</RimLean.UI.Hud.Speed.Fast4>
+  <RimLean.UI.Hud.Problem.Degraded>{0} a été rétrogradé : {1}</RimLean.UI.Hud.Problem.Degraded>
+  <RimLean.UI.Hud.Problem.WaitingConsent>{0} en attente de confirmation (à activer dans les paramètres)</RimLean.UI.Hud.Problem.WaitingConsent>
+  <RimLean.UI.Hud.Button.Collapse>Réduire ▴</RimLean.UI.Hud.Button.Collapse>
+  <RimLean.UI.Hud.ExpandButton.Tooltip>Développe les détails techniques (métriques brutes G1 et liste des modules rétrogradés). Replié, seul le résumé de l'état de santé est affiché.</RimLean.UI.Hud.ExpandButton.Tooltip>
+  <RimLean.UI.Hud.MetricsLine>Par tick de jeu {0}  |  moyenne par image {1}  |  temps de tick officiel {2}  |  ticks par image {3}</RimLean.UI.Hud.MetricsLine>
+  <RimLean.UI.Hud.Health.Running>Modules : {0} en cours d'exécution</RimLean.UI.Hud.Health.Running>
+  <RimLean.UI.Hud.Health.Waiting>· {0} en attente de confirmation</RimLean.UI.Hud.Health.Waiting>
+  <RimLean.UI.Hud.Health.Blocked>· {0} rétrogradés</RimLean.UI.Hud.Health.Blocked>
+  <RimLean.UI.Hud.ConflictNotice>⚠ Un mod en conflit avec RimLean a été détecté ; voir les paramètres</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.MoreProblems>…{0} de plus ; cliquez sur « Détails » pour tout voir</RimLean.UI.Hud.MoreProblems>
+  <RimLean.UI.Hud.TechHeader>──── Détails techniques (pour le débogage, lecture facultative) ────</RimLean.UI.Hud.TechHeader>
+  <RimLean.UI.Tip.M01>Conserve la sémantique de désenregistrement d'origine et économise un scan à chaque activation. Se désactive automatiquement si les interfaces de comparaison ou les dépendances changent.</RimLean.UI.Tip.M01>
+  <RimLean.UI.Tip.M02>Réutiliser uniquement les arguments de poignée synchrones de CompleteAll ; ne pas récupérer la sortie des tâches. Limite de 4096.</RimLean.UI.Tip.M02>
+  <RimLean.UI.Tip.M03>17 classifications de type pur. Le Type actuel fait partie de la clé ; au plus 4096 entrées.</RimLean.UI.Tip.M03>
+  <RimLean.UI.Tip.M04>Supprime uniquement la requête LOS fixe en double dans la première boucle ; la seconde matrice et le nettoyage sont conservés.</RimLean.UI.Tip.M04>
+  <RimLean.UI.Tip.M05>Tier 2, désactivé par défaut : réutilise le float après une même correspondance de dictionnaire ; ne change pas l'horloge audio.</RimLean.UI.Tip.M05>
+  <RimLean.UI.Tip.M06>Met en cache le résultat de température d'origine à 120 points ; la température de base, l'amplitude et la couche mondiale actuelles font partie de la clé.</RimLean.UI.Tip.M06>
+  <RimLean.UI.Tip.M07>Tier 2, désactivé par défaut : intègre le prédicat de comptage d'origine en ordre direct ; aucun journal supplémentaire n'est supprimé.</RimLean.UI.Tip.M07>
+  <RimLean.UI.Tip.M08>Mise en cache des valeurs de caractères à la saisie de texte ; les mesures natives, polices, largeurs et événements de contrôle sont intégralement conservés.</RimLean.UI.Tip.M08>
+  <RimLean.UI.Tip.R06>A0, désactivé par défaut : registre complet synchrone des ressources d'origine avec le balayage d'origine de 204 ticks ; balayage d'origine lors des changements de structure/dictionnaire public ; réconcilier avant de désactiver. 8 cartes, 256 groupes / 32768 cellules / 65536 apparitions d'objets / 4096 Def par carte.</RimLean.UI.Tip.R06>
+  <RimLean.UI.Tip.R22>A0, désactivé par défaut : index de position par type de la coroutine de plantation d'origine ; ordre, callbacks et aléatoire d'origine conservés ; 8 listes par type, 65536 entrées maximum par liste ; table des positions vidée à la désactivation.</RimLean.UI.Tip.R22>
+  <RimLean.UI.Tip.R12>A0, désactivé par défaut : paires binaires RuntimeType complètes uniquement pour la requête de composants d'origine ; 8192 paires plus un slot récent ; les champs de Def/composants et les boucles sont lus en direct ; les Types inconnus passent par le chemin d'origine.</RimLean.UI.Tip.R12>
+  <RimLean.UI.Tip.R07>A2, désactivé par défaut : l'attente des échecs ordinaires à court terme passe par un balayage de nettoyage dédié, au plus 29 ticks de jeu ; peut créer moins de Jobs d'errance, et les choix/trajectoires aléatoires ordinaires peuvent changer ; les événements matériels d'origine continuent ; la désactivation restaure le balayage d'origine.</RimLean.UI.Tip.R07>
+  <RimLean.UI.Tip.R15>A0, désactivé par défaut : nettoie uniquement le même lot de mémoire dont la stabilité est signalée par la notification GC d'origine, sans modifier l'ensemble retenu ; tampon privé de 64 à 65536 entrées, backend en ordre par défaut ; les références dérivées sont libérées à la désactivation.</RimLean.UI.Tip.R15>
+  <RimLean.UI.Tip.R09>A0, désactivé par défaut : redirige le point d'écriture vers un appel centralisé unique du suivi des compétences, en ne modifiant que cet endroit unique ; traits/minuit/montées de niveau/rétrogradations restent d'origine. Compatibilité génétique : si un patch externe modifie la décroissance des compétences (comme avec ce type de gène), ce module cède entièrement la place et restitue la chaîne d'origine.</RimLean.UI.Tip.R09>
+  <RimLean.UI.Tip.R03>A0, désactivé par défaut : à l'entrée de la boucle principale de pathfinding, lit directement l'ensemble autoritaire des cases sales de l'image fourni par le moteur (8 préfixes en lecture seule ; les cases sales ne proviennent que des lectures directes ; les points de notification sont réduits à la mesure et à la détection des changements structurels) ; collecte uniquement, ne publie aucun delta, la passe complète d'origine continue de tourner ; 8 cartes ; si les cases sales dépassent 4096 ou un huitième de la carte, toute la table est invalidée ; pas d'instantané complet.</RimLean.UI.Tip.R03>
+  <RimLean.UI.Tip.P10>Sonde ultra-sensible (désactivée par défaut) : diagnostic passif en lecture seule - identité d'activation / lignes périodiques / lignes de rétrogradation immédiate / résumé, journalisé sous Config/RimLeanLogs/ ; les journaux de session conservent les 8 fichiers les plus récents, taille maximale par fichier 8 Mo ; s'auto-désactive silencieusement en cas d'échec, impact nul sur les modules hôtes.</RimLean.UI.Tip.P10>
+  <RimLean.UI.Tip.G1>Instrumentation fine, désactivée par défaut : la mesure elle-même a un coût ; si l'entrée ou l'exécution du contrat échoue, le calcul d'origine est restauré. Les durées sont inclusives et ne peuvent pas être additionnées pour en déduire une économie.</RimLean.UI.Tip.G1>
+  <RimLean.UI.Tip.N1>A0, désactivé par défaut : déduplication du tri par priorité de l'arbre de raisonnement, en réutilisant la priorité des sous-nœuds déjà calculée dans le même tour ; la vérification locale n'inspecte que les instructions de la méthode appelée, elle ne peut pas voir les appels plus profonds ; aucun chiffre de gain mesuré.</RimLean.UI.Tip.N1>
+  <RimLean.UI.Tip.N10>A0, désactivé par défaut : granularité de parallélisation du noyau en grille pur mesurée et examinée par l'hôte ; aucune accélération, aucune optimisation - dans une charge réelle, la plupart des niveaux de parallélisme sont une perte nette ; cette voie est jugée sans intérêt à retravailler.</RimLean.UI.Tip.N10>
+  <RimLean.UI.Tip.N11>A0, désactivé par défaut : correction officielle de course sur sections parallèles ; touche au pathfinding, donc désactivé par prudence par défaut. Corrige une lecture/écriture non synchronisée dans le code multithread officiel.</RimLean.UI.Tip.N11>
+  <RimLean.UI.Tip.N12>A0, désactivé par défaut : élimination de la branche secondaire du pool mondial de détection de survol ; le nombre de pions sur une cellule change à tout instant, donc à faible taux de réussite ce n'est qu'une surcharge.</RimLean.UI.Tip.N12>
+  <RimLean.UI.Tip.N13>A0 par défaut désactivé : détection du gaspillage de calcul GPU et notification de l'activation ; aucune accélération, uniquement détection et notification. Il revient au joueur de décider de supprimer le paramètre de démarrage, ce module ne s’en charge pas.</RimLean.UI.Tip.N13>
+  <RimLean.UI.Tip.N14>A0, désactivé par défaut : mesure de facturation répétée du pipeline d'évaluation statistique ; accélération nulle, surcharge nette. Les valeurs statistiques mesurées changent avec l'éclairage de la cellule occupée, la mise en cache n'est donc pas sûre ; on se contente de mesurer, sans jamais mettre en cache.</RimLean.UI.Tip.N14>
+  <RimLean.UI.Tip.N15>A1, désactivé par défaut : réutilisation, dans la même image, des chaînes du panneau d'inspection ; avant expiration, il affiche l'instantané précédemment assemblé et se réassemble immédiatement au moindre mouvement de souris ou à toute entrée clavier/souris.</RimLean.UI.Tip.N15>
+  <RimLean.UI.Tip.N16>A0, désactivé par défaut : mesure de déduplication entre la table de travail urgente et la normale ; la conclusion mesurée est négative - les deux tables s'excluent mutuellement, leur intersection est 0, aucune surface déduplicable n'existe, aucune accélération.</RimLean.UI.Tip.N16>
+  <RimLean.UI.Tip.N17>A0 désactivé par défaut : mesure du temps de compression des sauvegardes (simple mesure, sans montage). Les tests réels montrent que seulement 2,0 % à 3,3 % des octets des sauvegardes sont compressés, et que l'écriture par sérialisation représente 72,8 % à 81,5 % ; le modèle de compression parallèle officiel sur lequel repose le plan n'a jamais été instancié dans les tests (références externes = 0), d'où la décision d'abandonner cette voie. Ce module ne fait que rapporter les données de proportion, sans modifier les octets des sauvegardes.</RimLean.UI.Tip.N17>
+  <RimLean.UI.Tip.N2>A0, désactivé par défaut : sortie anticipée quand l'arbre de raisonnement est inactif ; le module doit lui-même exécuter une vérification de précondition, donc à faible taux de réussite il n'y a que le coût, sans gain.</RimLean.UI.Tip.N2>
+  <RimLean.UI.Tip.N3>A0, désactivé par défaut : réutilisation dans le même tour de la logique réelle du trieur de besoins ; ordre de grandeur : des microsecondes à moins d'une milliseconde par candidat, sans chiffre mesuré.</RimLean.UI.Tip.N3>
+  <RimLean.UI.Tip.N4>A0, désactivé par défaut : déduplication du repli global d'accessibilité pour la recherche de l'objet le plus proche ; la mesure statique montre que, dans le binaire actuel, tous les points d'appel portent un rappel métier, et la table de déduplication est en fait toujours vide - ce n'est qu'un compteur.</RimLean.UI.Tip.N4>
+  <RimLean.UI.Tip.N5>A0, désactivé par défaut : sortie anticipée quand HealthTick est inactif ; les mesures réelles sur 51 types de blessures et maladies montrent que 37 méthodes de notification ne passent pas par ces deux méthodes vides, le taux de réussite est donc naturellement faible et le gain peut être nul.</RimLean.UI.Tip.N5>
+  <RimLean.UI.Tip.N6>A0, désactivé par défaut : fusionne les recherches répétées de table complète dans CanReserve ; quand la table des réservations est petite, la surface de table économisée est inférieure à la surcharge ajoutée - ce sera plus lent que la version d'origine.</RimLean.UI.Tip.N6>
+  <RimLean.UI.Tip.N7>A0, désactivé par défaut : fusion, dans l'image, des vérifications d'arrière-plan des messages ; chaque ajout ou retrait d'une fenêtre non immédiate dans la pile invalide et force un recalcul, donc le taux de réussite baisse quand les fenêtres s'ouvrent et se ferment souvent.</RimLean.UI.Tip.N7>
+  <RimLean.UI.Tip.N8>A0, désactivé par défaut : déduplication de l'évaluation répétée du tick ambiant ; coûte un peu de mémoire supplémentaire, sans gain mesuré.</RimLean.UI.Tip.N8>
+  <RimLean.UI.Tip.N9>A0, désactivé par défaut : références croisées en trois étages parallèles au chargement ; le crochet de pipeline est réglé à 2048 - avec des listes de mods petites ou moyennes il ne s'active jamais et dégénère en simple compteur.</RimLean.UI.Tip.N9>
+  <RimLean.UI.Tip.R01>A2, désactivé par défaut : remplace la ligne fixe qui avance d'au plus 45,45 millisecondes par image par un budget calculé selon la fréquence d'images cible - uniquement en réduction, jamais en augmentation ; améliore la latence de fin d'interaction ; les ticks qui s'achèvent en une seconde réelle ne font que diminuer, jamais augmenter.</RimLean.UI.Tip.R01>
+  <RimLean.UI.Tip.R02>A1, désactivé par défaut : les sous-segments purement visuels peuvent sauter au plus 3 occasions de rendu, avec rafraîchissement forcé après 100 millisecondes ; rafraîchissement immédiat en cas de sélection/saisie/alerte de danger vital.</RimLean.UI.Tip.R02>
+  <RimLean.UI.Tip.R04>A0, désactivé par défaut : pas de recalcul par cellule dans le job de grille + un point de répartition qui supprime l'attente en série entre K grilles ; si le crochet de répartition ne peut pas être attaché, seul le chemin par cellule subsiste, et il est désactivé si l'absence d'alias ne peut être prouvée. Si les workers sont déjà saturés, le gain de cette voie parallèle est nul.</RimLean.UI.Tip.R04>
+  <RimLean.UI.Tip.R05>Candidat, désactivé par défaut : remplacement générationnel des vidages de tables vides d'accessibilité et fusion des requêtes pures répétées ; la sortie anticipée sur table vide déjà présente dans la version d'origine n'est pas comptée deux fois.</RimLean.UI.Tip.R05>
+  <RimLean.UI.Tip.R08>A2 candidat, désactivé par défaut : les requêtes de pathfinding non urgentes sont retardées d'au plus 2 ticks de jeu pour lisser les pics ; l'économie moyenne de CPU est théoriquement de 0 moins H, et le TPS n'est pas augmenté.</RimLean.UI.Tip.R08>
+  <RimLean.UI.Tip.R10>Candidat, désactivé par défaut : partage de sous-calculs purs dans des domaines fermés ; ne retarde aucune décision critique ; ordre de grandeur : des microsecondes à moins d'une milliseconde par candidat.</RimLean.UI.Tip.R10>
+  <RimLean.UI.Tip.R13>A1, désactivé par défaut : fusionne les soumissions de rendu opaques adjacentes à l'état strictement identique ; uniquement les adjacentes dans l'ordre d'origine ; les objets transparents et les matériaux inconnus suivent le chemin d'origine.</RimLean.UI.Tip.R13>
+  <RimLean.UI.Tip.R16>A0 par défaut désactivé : ne modifie que la couche de présentation du formatage XML de la sauvegarde, conserve tous les attributs d'élément et les ID de référence ; ne supprime aucun contenu du monde, les gains de volume restent à mesurer.</RimLean.UI.Tip.R16>
+  <RimLean.UI.Tip.R17>A0, désactivé par défaut : met en cache le résultat des pixels d'images non DDS après décodage et compression, limite à 512 Mo ; vérifié par le contenu d'origine de l'image + l'indicateur de compression + la version du moteur, validé champ par champ avant lecture avec comparaison du résumé SHA256 ; en cas d'absence/troncature/échec de vérification/changement de configuration, retour au chargement d'origine et destruction de la texture à moitié construite ; la branche de compression rapide GPU ne produit aucune copie CPU, elle est seulement comptée, jamais mise en cache.</RimLean.UI.Tip.R17>
+  <RimLean.UI.Tip.R18>A0, désactivé par défaut : réutilisation en lecture seule des résultats de recherche XPath et par nom, accélérant les recherches pures au chargement ; la construction Def et PatchOperation conserve l'ordre d'origine ; gain à mesurer.</RimLean.UI.Tip.R18>
+  <RimLean.UI.Tip.R19>Candidat, désactivé par défaut : déplace les écritures I/O en arrière-plan, nécessite un instantané cohérent ; les écritures non terminées avant un crash ne sont jamais présentées comme réussies.</RimLean.UI.Tip.R19>
+  <RimLean.UI.Tip.R20>A0, désactivé par défaut : le scratch pur du noyau est privatisé par domaine pour réduire la contention de verrous et les allocations ; ne touche ni aux objets de jeu mutables ni à la création/destruction Unity ; gain GC à mesurer.</RimLean.UI.Tip.R20>
+  <RimLean.UI.Tip.Default>L'instrumentation fine a sa propre surcharge et est désactivée par défaut ; en cas d'échec d'entrée ou d'exécution du contrat, le calcul d'origine est restauré. Les durées sont inclusives et ne peuvent pas être additionnées pour en déduire une économie.</RimLean.UI.Tip.Default>
+  <RimLean.UI.Notice.OperationFailed>Échec de l'opération, configuration originale conservée : {0} / {1}</RimLean.UI.Notice.OperationFailed>
+  <RimLean.UI.Letter.ReadyTitle>RimLean : le moteur d'ordre exact est prêt</RimLean.UI.Letter.ReadyTitle>
+  <RimLean.UI.Letter.ReadyBody>Le préréglage « Équilibré intelligent » est utilisé par défaut. En cas d'échec d'entrée ou d'exécution du contrat, le calcul d'origine est restauré ; la raison est consultable dans les paramètres du mod. Le HUD et l'instrumentation fine sont désactivés par défaut.</RimLean.UI.Letter.ReadyBody>
+  <RimLean.UI.Notice.GuidedWriteFailed>Échec de l'écriture de l'état de démarrage guidé : {0}</RimLean.UI.Notice.GuidedWriteFailed>
+  <RimLean.UI.Dialog.PresetWarnAll>Remarque : vous avez choisi « Tout activer (avec garde-fous) », ce qui tentera d'activer, en plus du niveau par défaut, les options expérimentales et les modules à forte charge ; le blocage des conflits, la validation IL et la protection de repli automatique en cas d'exception restent pleinement effectifs.</RimLean.UI.Dialog.PresetWarnAll>
+  <RimLean.UI.Dialog.PresetConfirmHead>Le préréglage « {0} » demande {1} modules ({2} attendus actifs). Parmi eux, {3} contrats d'exécution de modules d'optimisation à équivalence de comportement / repli sûr ne sont pas encore autorisés.</RimLean.UI.Dialog.PresetConfirmHead>
+  <RimLean.UI.Dialog.PresetConfirmAsk>Faut-il autoriser ces contrats en une seule fois et appliquer immédiatement ce préréglage ?</RimLean.UI.Dialog.PresetConfirmAsk>
+  <RimLean.UI.Notice.PresetAppliedWithConsent>{0} : autorisé et demandé {1}, actifs attendus {2} (l'état réel est relu après application dans cette image).</RimLean.UI.Notice.PresetAppliedWithConsent>
+  <RimLean.UI.Notice.PresetCancelled>Le préréglage «{0}» a été annulé, la configuration actuelle reste inchangée.</RimLean.UI.Notice.PresetCancelled>
+  <RimLean.UI.Dialog.PresetConfirmTitle>RimLean : ordre exact - confirmation d'activation du préréglage</RimLean.UI.Dialog.PresetConfirmTitle>
+  <RimLean.UI.Notice.PresetApplied>{0} : {1} demandé, actifs attendus {2} (l'état réel est relu après application dans cette image).</RimLean.UI.Notice.PresetApplied>
+  <RimLean.UI.Dialog.DebugForceConfirm>Avertissement : activer le « mode développeur forcé » pour ce processus de jeu uniquement ?
+
+• Protection contournée : la rétrogradation pour « conflits logiciels » et « échec de validation des ancrages/version » des modules cochés est ignorée, aucune protection de repli, pas de stabilité sur une longue partie.
+• Jamais contourné : la génération de l'hôte, la version majeure de Harmony et l'arrêt d'urgence.
+• En mémoire uniquement : rien n'est écrit dans la sauvegarde ni la configuration ; se désactive automatiquement au redémarrage du jeu.</RimLean.UI.Dialog.DebugForceConfirm>
+  <RimLean.UI.Notice.DebugForceEnabled>Le mode développeur forcé est activé (valable uniquement pour ce processus, se désactivera automatiquement au redémarrage).</RimLean.UI.Notice.DebugForceEnabled>
+  <RimLean.UI.Notice.DebugForceCancelled>Annulé : le mode développeur forcé n'a pas été activé.</RimLean.UI.Notice.DebugForceCancelled>
+  <RimLean.UI.Dialog.DebugForceConfirmTitle>RimLean : ordre exact - confirmation du mode développeur forcé</RimLean.UI.Dialog.DebugForceConfirmTitle>
+  <RimLean.UI.Notice.DebugForceExited>Le mode développeur forcé a été quitté ; les modules en conflit logiciel/ancrage seront rétrogradés et déchargés dans cette image.</RimLean.UI.Notice.DebugForceExited>
+  <RimLean.UI.Notice.SettingsSaved>Paramètres enregistrés ; l'état des modules sera mis à jour lors de l'Update de cette image.</RimLean.UI.Notice.SettingsSaved>
+  <RimLean.UI.Notice.SettingsSaveFailed>Échec de la sauvegarde des paramètres, les valeurs originales ont été rétablies : {0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.ProbeBlockedByKill>Impossible d'activer la capture de la sonde ultra-sensible pendant l'arrêt d'urgence : levez d'abord l'arrêt d'urgence.</RimLean.UI.Notice.ProbeBlockedByKill>
+  <RimLean.UI.Notice.ProbeOn>Capture activée : les échantillons obligatoires globaux sont désormais écrits en JSONL ; le chemin figure dans l'export de diagnostic (jsonl=).</RimLean.UI.Notice.ProbeOn>
+  <RimLean.UI.Notice.ProbeOff>Capture désactivée : il ne reste qu'une branche booléenne statique par image, aucune écriture de fichier.</RimLean.UI.Notice.ProbeOff>
+  <RimLean.UI.Notice.ProbeSaveFailed>Échec de la sauvegarde de l'interrupteur de collecte, la valeur d'origine a été restaurée : {0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.AllOffDone>La liste d'activation de tous les modules a été vidée : tous les modules sont déchargés et les calculs d'origine reprennent (le bit d'arrêt d'urgence est intact ; réactivez si nécessaire).</RimLean.UI.Notice.AllOffDone>
+  <RimLean.UI.Kill.NotTriggered>Arrêt d'urgence : non déclenché</RimLean.UI.Kill.NotTriggered>
+  <RimLean.UI.Kill.Active>Arrêt d'urgence : actif (tous les modules sont déchargés)</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.IncludesBit>· bit positionné</RimLean.UI.Kill.IncludesBit>
+  <RimLean.UI.Kill.IncludesSentinel>· fichier sentinelle présent</RimLean.UI.Kill.IncludesSentinel>
+  <RimLean.UI.Notice.KillNotActive>Arrêt d'urgence non déclenché, aucune libération nécessaire.</RimLean.UI.Notice.KillNotActive>
+  <RimLean.UI.Notice.KillReleased>Arrêt d'urgence levé (bit effacé {0}) ; les modules seront remontés dans cette image selon la liste d'activation d'origine.</RimLean.UI.Notice.KillReleased>
+  <RimLean.UI.Notice.KillReleasedSentinelRemoved>, fichier sentinelle supprimé</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleaseFailed>Échec de la levée de l'arrêt d'urgence : {0}</RimLean.UI.Notice.KillReleaseFailed>
+  <RimLean.UI.Notice.KillReleaseFailedSentinel>(Si le fichier sentinelle existe encore, supprimez-le manuellement : {0})</RimLean.UI.Notice.KillReleaseFailedSentinel>
+  <RimLean.UI.Notice.ConfigExported>Configuration exportée : {0}</RimLean.UI.Notice.ConfigExported>
+  <RimLean.UI.Error.ConfigMissingOrTooLarge>Configuration manquante ou dépassant 64 KiB</RimLean.UI.Error.ConfigMissingOrTooLarge>
+  <RimLean.UI.Error.ConfigStructureMismatch>La structure de configuration ou la version ne correspond pas</RimLean.UI.Error.ConfigStructureMismatch>
+  <RimLean.UI.Error.InvalidOrDuplicateModuleId>ID de module invalide ou en double</RimLean.UI.Error.InvalidOrDuplicateModuleId>
+  <RimLean.UI.Error.InvalidHudBool>Valeur booléenne HUD invalide</RimLean.UI.Error.InvalidHudBool>
+  <RimLean.UI.Notice.DiagnosticExported>Le diagnostic a été exporté : {0}</RimLean.UI.Notice.DiagnosticExported>
+  <RimLean.UI.Logs.ApplyLabel>Appliquer le répertoire personnalisé</RimLean.UI.Logs.ApplyLabel>
+  <RimLean.UI.Logs.ApplyTip>Valide puis applique le répertoire ci-dessus ; le laisser vide restaure la valeur par défaut.</RimLean.UI.Logs.ApplyTip>
+  <RimLean.UI.Logs.ClearLabel>Vider les journaux en un clic</RimLean.UI.Logs.ClearLabel>
+  <RimLean.UI.Logs.ClearTip>Ne supprime que les fichiers journaux générés par ce mod (sonde/capture/exceptions) ; les autres fichiers du dossier ne sont jamais touchés.</RimLean.UI.Logs.ClearTip>
+  <RimLean.UI.Logs.CustomLabel>Dossier des journaux personnalisé (vide = défaut)</RimLean.UI.Logs.CustomLabel>
+  <RimLean.UI.Logs.CustomTip>Saisissez un chemin absolu, puis cliquez sur « Appliquer le répertoire personnalisé » ; le laisser vide puis appliquer restaure la valeur par défaut (Config\RimLeanLogs). Un chemin invalide ou non inscriptible retombe automatiquement sur le répertoire par défaut.</RimLean.UI.Logs.CustomTip>
+  <RimLean.UI.Logs.FallbackNote>Répertoire personnalisé indisponible, retour au répertoire par défaut : {0}</RimLean.UI.Logs.FallbackNote>
+  <RimLean.UI.Logs.Header>Dossier des journaux</RimLean.UI.Logs.Header>
+  <RimLean.UI.Logs.OpenLabel>Ouvrir le dossier des journaux</RimLean.UI.Logs.OpenLabel>
+  <RimLean.UI.Logs.OpenTip>Ouvre le dossier des journaux actuel dans l'explorateur de fichiers du système.</RimLean.UI.Logs.OpenTip>
+  <RimLean.UI.Logs.StatusLine>Répertoire actuel : {0} (occupation {1} Mo, {2} fichiers)</RimLean.UI.Logs.StatusLine>
+  <RimLean.UI.Notice.LogsCleared>{0} fichiers journaux de ce mod supprimés ({1} échecs) ; les autres fichiers du dossier sont intacts.</RimLean.UI.Notice.LogsCleared>
+  <RimLean.UI.Notice.LogsOpenFailed>Impossible d'ouvrir le dossier des journaux : {0}</RimLean.UI.Notice.LogsOpenFailed>
+  <RimLean.UI.Notice.LogsOpened>Dossier des journaux ouvert : {0}</RimLean.UI.Notice.LogsOpened>
+</LanguageData>
