@@ -108,13 +108,7 @@ namespace RimLean
         public const string ContractId = "G8077.D7.6.genepack-complexity-generation-cache.v1";
 
         public const string ContractDescription =
-            "安全阀：仅在 1.7 实测形态（MaxComplexity codeSize=94/实例 int/指令首 1C 末 2A/ret×1/call×5/callvirt×3/ldsfld×1/ldfld×1/IL=7E/IL=17/IL=15/IL=28；" +
-            "FailOn(Toil,Func<Toil,bool>) codeSize=50/静态/指令首 73 末 2A/ret×1/callvirt×1/ldfld×2/stfld×2/newobj×2；均在 Assembly-CSharp.dll；" +
-            "负对照不存在）逐字成立时安装；Validate 只做锚点静态校验、绝不引用运行时 State。运行时降级（State 非 Active/Blocked/反射缺失/异常）" +
-            "只在 Prefix/Transpiler/助手里，助手先回退原版 GetStatValue、重试失败原样上抛最初异常（不以 0f 冒充）、catch 绝不跳过原版语义。" +
-            "消除的成本：MaxComplexity 逐设施 GetStatValue(GeneticComplexityIncrease) 完整 stat 求值。" +
-            "机制=代际键失效结果缓存：键=(设施 Thing,StatDef,def)，窗口=状态变化之间（>=每 tick 周期），状态一变/清表即失效；" +
-            "缓存 float 值、非集合引用（规避 G8004/G8012/G8016/G8022/G8023）。不含任何收益百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：基因复杂度属性值按代际缓存，异常时交回原版。与 G8032 目标重复，现行同类处理由 G8032 承担。";
 
         private const int CodeMax = 94;
         private const int CodeFail = 50;

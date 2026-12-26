@@ -227,8 +227,9 @@ namespace RimLean
                 list[swapAt].operand = fast;
                 return list;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                Probe.ReportException(Slot, "G9191", e);
                 return IL.Copy(instructions);
             }
         }

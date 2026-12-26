@@ -437,13 +437,13 @@ namespace RimLean
 
             // 锚点 3：指令数
             if (body.Count != PredicateInstrs)
-                return "G1858 谓词指令数=" + body.Count + "，要求" + PredicateInstrs + "（1.7 实测 21）";
+                return "G1858 谓词指令数=" + body.Count + "，要求" + PredicateInstrs + "（1.7 实测 10）";
 
             // 锚点 4：codeSize
             byte[] raw = m.GetMethodBody() == null ? null : m.GetMethodBody().GetILAsByteArray();
             if (raw == null || raw.Length != PredicateCodeSize)
                 return "G1858 谓词 codeSize=" + (raw == null ? -1 : raw.Length)
-                     + "，要求" + PredicateCodeSize + "（1.7 实测 87）";
+                     + "，要求" + PredicateCodeSize + "（1.7 实测 23）";
 
             // 锚点 5：负锚点 —— 谓词体内**零处写操作**（记忆化恒等的前提）
             int writes = 0;

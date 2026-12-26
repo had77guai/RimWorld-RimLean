@@ -7,6 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
+using System.Globalization;
 using System.Threading;
 using XmlDocument = XmlCore::System.Xml.XmlDocument;
 using XmlNode = XmlCore::System.Xml.XmlNode;
@@ -73,11 +74,38 @@ namespace RimLean
         public Action Clear;
         public Harmony Harmony;
         public long Hits, Misses;
+        // T12-A · P0-01 窗口 A/B 共存状态（全部只由 Gate 写；PresetEngine/SettingsUI 只读）。
+        public string BlockCode = "";                 // 结构化阻断码（COEXIST_BLOCK / COEXIST_YIELD / BLOCK_* / ALLOW_*）
+        public CoexistVerdict LastCoexist;            // 最近一次 ④ 级裁决（诊断用）
+        public BaselineSnapshot Baseline;             // 窗口 A 原子快照（null = 未捕获）
+        public int CoexistAllowCount;                // 本轮 ④ 级 Allow 次数
+        public int CoexistBlockCount;                 // 本轮 ④ 级 Block 次数
         public void RefreshLabel()
         {
             Label = Id + " " + Name + "：" + (Blocked ? "已禁用：" + Reason :
                 WaitingConsent ? "等待该能力的明确启用" : Active ? "运行中" : "未启用");
         }
+    }
+
+    // T12-A · DESIGN §5.3 窗口 A 原子基线快照。整方法模块窗口 B 只比快照；局部锚点模块
+    // （T12-B 注册表灌入后）窗口 B 只对当前合成后 IL 做局部窗口匹配。
+    public sealed class BaselineSnapshot
+    {
+        public string ModuleId;
+        public long CapturedUtcTicks;
+        public bool PristineFromDisk;             // true=磁盘原体；false=进程内窗口 A 兜底
+        public int PrunedRuleCount;               // 该模块在 GetProtectedTargetBaselines 的规则数
+        public List<MethodBaseline> Methods;      // 每个被检方法一条
+    }
+
+    public sealed class MethodBaseline
+    {
+        public string MethodKey;                  // 模块版本ID:MetadataToken|全名
+        public int CodeSize;
+        public string NormSha16;
+        public bool WholeMethodRequired;          // true=整方法核证（窗口 B 只比快照）
+        public bool VerifiedInWindowA;            // 窗口 A 原体锚点复核通过标记（R2 MEMO #3）
+        public LocalAnchor[] Anchors;             // 局部锚点（空 = 无局部降格；T12-A 注册表为空表）
     }
     public sealed class LeanSettings : ModSettings
     {
@@ -91,6 +119,8 @@ namespace RimLean
         
         // SettingsUI 统一注入（本文件不拥有 SettingsUI）。
         public bool CeCoexistence = true;
+        // T12-A · ④ 级智能共存裁决总开关（默认 true）；关闭时 InspectEffects 全量回退旧行为。
+        public bool CoexistAdjudication = true;
         // ===== 急停开关（急停是"粘"的，故必须在设置页显形，见 SettingsUI）=====
         // 通道①：Scribe 持久化 bit。人已在游戏里时用 UI 一键急停，重启后仍保持。
         public bool KillSwitch;
@@ -120,6 +150,7 @@ namespace RimLean
             Scribe_Values.Look(ref Hud, "hud", false);
             Scribe_Values.Look(ref Guided, "guided", false);
             Scribe_Values.Look(ref CeCoexistence, "ceCoexistence", true);
+            Scribe_Values.Look(ref CoexistAdjudication, "coexistAdjudication", true);
             Scribe_Values.Look(ref ProbeCollect, "probeCollect", false);
             Scribe_Values.Look(ref KillSwitch, "killSwitch", false);
             if (EnabledIds == null) EnabledIds = "M01,M03,M05,M06,M09,N3,N5,N6,N9,F01,R02,R04,R07,R13,R15,R16,R18,R20,R22,R27,R35";
@@ -247,6 +278,25 @@ namespace RimLean
     {
         public static int ContractPolicyVersion { get { return 4; } }
         public const string OwnerRoot = "astra.rimlean.";
+
+        // T12-A · 画像解码故障计数（SafeIlReader / OriginalIlSource 经 Interlocked 写入；只计不判）。
+        internal static class Stats
+        {
+            public static int ProfileDecodeFailures;
+            public static string FirstProfileDecodeFailure;
+            public static void Reset() { ProfileDecodeFailures = 0; FirstProfileDecodeFailure = null; }
+        }
+
+        // ④ 级智能共存裁决总开关（null-safe）：配置缺失时默认开启。
+        internal static bool CoexistAdjudication
+        {
+            get { return RimLeanMod.Config == null || RimLeanMod.Config.CoexistAdjudication; }
+        }
+
+        // 私有握手通道占位：公开仓草稿保持空串剥离态，三层同源；私有握手名单接入后由部署侧补齐。
+        // 注意：本文件不读取任何私有 Prompt 目录内容；此处两桩恒返回 false，不构成放行后门。
+        internal static bool IsHandshakeSuiteRowHash(string rowHash) { return false; }
+        internal static bool IsHandshakeSuitePatch(Patch patch) { return false; }
         // 第一阶段 1.6 支持已按 WS3 移除；以下仅保留 1.7 代际与运行核心库认证指纹。
         public const string CoreLibHash17 = "85a829a37ef80f53f6c5226562ccc5236273af8620cd01d64f0893e19bf95d2e";
         public const string UnityStubsHash17 = "773e05ef86d20b1c34ab11489fd16a73cc7c188be32fe9dbb1e03cf2fcd52d3a";
@@ -475,6 +525,12 @@ namespace RimLean
         public static int ContractRevision { get { return Volatile.Read(ref revision); } }
         [ThreadStatic] private static bool internalWrite;
         private static bool initialized, initializingComplete, shuttingDown, auditing, lastAppliedDebugForce;
+        // T12-A · P1-07：Initialize 各主要阶段耗时（毫秒，诊断只读）。
+        private static long GetTypesMs, ValidateMs, ConflictMs, AuditMs, PatchInstallMs, SelfCheckMs;
+        // T12-A · 弹窗轮询状态：界面就绪前每秒重试，超限记日志跳过；整会话只弹一次。
+        private static bool noticePopupShown;
+        private static int noticePopupRetries;
+        private const int NoticePopupMaxRetries = 120;
         public static Action<string, string> TestLetterSink;
         public static string DebugForceLogDirectoryOverride;
         public static readonly List<string> DebugBypassRecords = new List<string>();
@@ -484,7 +540,7 @@ namespace RimLean
         private static long bypassBytesWritten;
         private static Game lastGame;
         private static MethodInfo wrapper;
-        private static readonly object Sync = new object();
+        internal static readonly object Sync = new object();
         private static readonly Harmony Watcher = new Harmony(OwnerRoot + "watch");
         private static float nextAudit;
         public static bool MainThread
@@ -516,29 +572,367 @@ namespace RimLean
         }
         public static bool Own(string owner)
         { return owner != null && owner.StartsWith(OwnerRoot, StringComparison.Ordinal); }
+
+        // T12-A · P0-02：自有动态发码程序集识别。
+        // 仅当程序集确为动态（IsDynamic 或无盘面 Location）且命名属 RimLean.* 归属时放行；
+        // ⛔ 严禁「无 Location 一律放行」——伪造第三方动态程序集必须返回 false（fail-closed）。
+        internal static bool OwnsGeneratedAssembly(Assembly asm, string owner)
+        {
+            if (asm == null) return false;
+            bool dynamic;
+            try { dynamic = asm.IsDynamic || string.IsNullOrEmpty(asm.Location); }
+            catch { return false; }
+            if (!dynamic) return false;
+            string asmName;
+            try
+            {
+                AssemblyName an = asm.GetName();
+                asmName = an != null ? an.Name : "";
+            }
+            catch { return false; }
+            if (string.IsNullOrEmpty(asmName)) return false;
+            // owner 缺失或不属本 Mod ⇒ fail-closed（不得因 owner==null 跳过归属校验）。
+            if (owner == null || !Own(owner)) return false;
+            string ownerId = owner.Substring(OwnerRoot.Length);
+            if (string.IsNullOrEmpty(ownerId)) return false;
+            for (int i = 0; i < ownerId.Length; i++)
+            {
+                char c = ownerId[i];
+                bool okChar = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+                if (!okChar) return false;
+            }
+            string expectedAsmName = "RimLean." + ownerId + ".Generated";
+            if (!string.Equals(asmName, expectedAsmName, StringComparison.Ordinal)) return false;
+            try { if (asm.GetType("RimLean." + ownerId + ".GeneratedPatches", false) == null) return false; }
+            catch { return false; }
+            return true;
+        }
+
+        // 自有补丁：本 Mod 主程序集，或本 Mod 名下的自有动态发码程序集（P0-02）。
         private static bool OurPatch(Patch patch)
-        { return Own(patch.owner) && patch.PatchMethod != null && patch.PatchMethod.DeclaringType != null &&
-            patch.PatchMethod.DeclaringType.Assembly == typeof(Gate).Assembly; }
+        {
+            if (patch == null || !Own(patch.owner) || patch.PatchMethod == null || patch.PatchMethod.DeclaringType == null) return false;
+            Assembly asm = patch.PatchMethod.DeclaringType.Assembly;
+            return asm == typeof(Gate).Assembly || OwnsGeneratedAssembly(asm, patch.owner);
+        }
+
+        // 窗口 B 只读检测：目标方法上存在非本 Mod owner 的 Transpiler 补丁即视为有第三方 Transpiler。
+        internal static bool HasForeignTranspiler(MethodBase target)
+        {
+            if (target == null) return false;
+            Patches info;
+            try { info = Harmony.GetPatchInfo(target); }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e))
+            {
+                // 保守方向（fail-closed）：PatchInfo 不可读时按"存在第三方 Transpiler"处理。
+                SafeCatch.Note(e, "HasForeignTranspiler");
+                return true;
+            }
+            if (info == null || info.Transpilers == null) return false;
+            foreach (Patch p in info.Transpilers)
+            {
+                if (p == null) continue;
+                if (!Own(p.owner)) return true;
+            }
+            return false;
+        }
+        // 反射调用模块静态 Validate()，返回失败原因字符串；窗口 A 专用入口（Invoke 隔离在门卫层）。
+        internal static string InvokeModuleValidate(ModuleState s)
+        {
+            if (s == null || s.PatchClass == null) return null;
+            MethodInfo validation;
+            try { validation = s.PatchClass.GetMethod("Validate"); }
+            catch (Exception e) { return "Validate 反射失败：" + Gate.Desc(e); }
+            if (validation == null) return null;
+            try
+            {
+                object res = validation.Invoke(null, null);
+                return res as string;
+            }
+            catch (TargetInvocationException tie) { return tie.InnerException != null ? tie.InnerException.Message : tie.Message; }
+            catch (Exception e) { return e.Message; }
+        }
+
+        // 窗口 A：Initialize 选靶/校验阶段调用一次。模块 Validate → 原体快照 → 原版锚点复核。
         private static void Validate(ModuleState s)
         {
             if (s.Blocked) return;
             try
             {
-                MethodInfo validation = s.PatchClass.GetMethod("Validate");
-                if (validation != null)
+                string failure = InvokeModuleValidate(s);
+                if (failure != null)
                 {
-                    string failure = (string)validation.Invoke(null, null);
-                    if (failure != null)
-                    {
-                        BlockWithKind(s, failure, BlockKind.Soft);
-                        return;
-                    }
+                    RecordValidateProbe(s, failure);
+                    BlockWithKind(s, failure, BlockKind.Soft);
+                    return;
                 }
-                // 模块级归一化 IL 基线保护：仅关闭目标发生变化的具体模块，不连坐其它模块
-                string baselineFailure = VerifyModuleProtectedBaselines(s.Id);
-                if (baselineFailure != null) BlockWithKind(s, baselineFailure, BlockKind.Soft);
+                string snapErr = CaptureBaselineSnapshot(s);
+                if (snapErr != null) { BlockWithKind(s, snapErr, BlockKind.Soft); return; }
+                string anchorErr = VerifyModuleProtectedBaselinesWindowA(s.Id);
+                if (anchorErr != null) BlockWithKind(s, anchorErr, BlockKind.Soft);
             }
             catch (Exception e) { BlockWithKind(s, "输入域核证失败：" + Gate.Desc(e), BlockKind.Soft); }
+        }
+
+        // 窗口 B：AuditAll(true) 重验。⛔ 严禁再调模块 Validate()、严禁用现内存 IL 对比原版常量；
+        // 只走快照完整性 + 无第三方 Transpiler + local-window match when降格条件满足。
+        private static void Revalidate(ModuleState s)
+        {
+            if (s.Blocked) return;
+            string err = VerifySnapshotAndAnchorsWindowB(s);
+            if (err != null) BlockWithCode(s, "COEXIST_BLOCK", "共存复核未通过：" + err, BlockKind.Soft);
+        }
+
+        // 窗口 A 原体快照：优先磁盘 PE 原体（OriginalIlSource），不可得回落进程内窗口 A 兜底（PristineFromDisk=false）。
+        private static string CaptureBaselineSnapshot(ModuleState s)
+        {
+            if (s == null) return "快照缺失：模块状态为空";
+            CoexistPolicyRegistryData.PopulateRegistry();
+            MethodBase[] targets = s.Targets;
+            if (targets == null || targets.Length == 0) targets = s.Dependencies;
+            var methods = new List<MethodBaseline>();
+            bool anyDisk = false, anyFallback = false;
+            var swTotal = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                if (targets != null)
+                {
+                    foreach (MethodBase m in targets)
+                    {
+                        if (m == null) continue;
+                        string methodKey;
+                        try { methodKey = s.Id + ":" + m.MetadataToken.ToString("X8", CultureInfo.InvariantCulture) + "|" +
+                            (m.DeclaringType != null ? m.DeclaringType.FullName : "?") + "::" + m.Name; }
+                        catch { methodKey = s.Id + "|" + m.Name; }
+                        var mb = new MethodBaseline { MethodKey = methodKey, WholeMethodRequired = true, Anchors = new LocalAnchor[0] };
+                        LocalAnchor[] matchedAnchors = ResolveMethodLocalAnchors(s, m, methodKey);
+                        if (matchedAnchors != null && matchedAnchors.Length > 0)
+                        {
+                            mb.WholeMethodRequired = false;
+                            mb.Anchors = matchedAnchors;
+                        }
+                        bool disk = false;
+                        var swPristine = System.Diagnostics.Stopwatch.StartNew();
+                        IlBody body; string err;
+                        if (OriginalIlSource.TryReadPristine(m, out body, out err))
+                        {
+                            disk = true;
+                            mb.CodeSize = body.CodeSize;
+                            mb.NormSha16 = SafeIlReader.NormalizeIlSha16(body);
+                            CoexistStats.Increment(ref CoexistStats.PristineFromDisk);
+                        }
+                        else
+                        {
+                            int codeSize; string sha; string ilErr;
+                            if (TryComputeNormalizedIlSha16(m, out codeSize, out sha, out ilErr) && sha != null)
+                            {
+                                mb.CodeSize = codeSize;
+                                mb.NormSha16 = sha;
+                                CoexistStats.Increment(ref CoexistStats.PristineFallbackInProc);
+                            }
+                            else
+                            {
+                                CoexistStats.Increment(ref CoexistStats.PristineMismatch);
+                                swPristine.Stop(); CoexistStats.AddPristineMs(swPristine.ElapsedMilliseconds);
+                                return "原体快照失败：" + methodKey + "（" + (err ?? ilErr ?? "IL 不可读") + "）";
+                            }
+                        }
+                        swPristine.Stop(); CoexistStats.AddPristineMs(swPristine.ElapsedMilliseconds);
+                        if (disk) anyDisk = true; else anyFallback = true;
+                        methods.Add(mb);
+                    }
+                }
+                s.Baseline = new BaselineSnapshot
+                {
+                    ModuleId = s.Id,
+                    CapturedUtcTicks = DateTime.UtcNow.Ticks,
+                    PristineFromDisk = anyDisk && !anyFallback,
+                    PrunedRuleCount = CountProtectedRules(s.Id),
+                    Methods = methods
+                };
+                return null;
+            }
+            finally
+            {
+                swTotal.Stop();
+                CoexistStats.AddBaselineMs(swTotal.ElapsedMilliseconds);
+            }
+        }
+
+        private static int CountProtectedRules(string moduleId)
+        {
+            TargetBaselineRule[] rules = GetProtectedTargetBaselines();
+            int n = 0;
+            if (rules == null) return 0;
+            for (int i = 0; i < rules.Length; i++)
+                if (string.Equals(rules[i].ModuleId, moduleId, StringComparison.Ordinal)) n++;
+            return n;
+        }
+
+        private static LocalAnchor[] ResolveMethodLocalAnchors(ModuleState s, MethodBase m, string methodKey)
+        {
+            if (s == null || methodKey == null) return new LocalAnchor[0];
+            CoexistProfile prof = CoexistPolicy.GetProfile(s);
+            if (prof == null || (prof.Flags & CoexistFlags.AcceptNonOverlappingTranspiler) == 0)
+                return new LocalAnchor[0];
+            LocalAnchor[] allAnchors;
+            if (!CoexistPolicyLocalAnchorData.Entries.TryGetValue(s.Id, out allAnchors) || allAnchors == null || allAnchors.Length == 0)
+                return new LocalAnchor[0];
+            var matched = new List<LocalAnchor>();
+            for (int i = 0; i < allAnchors.Length; i++)
+            {
+                LocalAnchor a = allAnchors[i];
+                if (a == null) continue;
+                if (a.NormalizedPattern == null || a.NormalizedPattern.Length == 0) continue;
+                if (!string.Equals(a.ModuleId, s.Id, StringComparison.Ordinal)) continue;
+                if (!string.Equals(a.MethodKey, methodKey, StringComparison.Ordinal)) continue;
+                matched.Add(a);
+            }
+            return matched.ToArray();
+        }
+
+        private static bool TryParseMethodKeyTypeName(string methodKey, out string typeName, out string methodName)
+        {
+            typeName = null; methodName = null;
+            if (methodKey == null) return false;
+            int sep = methodKey.IndexOf(':');
+            if (sep < 0 || methodKey.Length < sep + 10) return false;
+            if (methodKey[sep + 9] != '|') return false;
+            string rest = methodKey.Substring(sep + 10);
+            int dd = rest.IndexOf("::", StringComparison.Ordinal);
+            if (dd < 0) return false;
+            typeName = rest.Substring(0, dd);
+            methodName = rest.Substring(dd + 2);
+            return methodName.Length > 0;
+        }
+
+        private static bool VerifyLocalAnchorSet(MethodBase m, LocalAnchor[] anchors, string detailKey, out string failCode, out string failDetail)
+        {
+            failCode = null; failDetail = null;
+            if (m == null || anchors == null || anchors.Length == 0)
+            {
+                failCode = "LOCAL_ANCHOR_MISSING";
+                failDetail = detailKey;
+                return false;
+            }
+            IlBody curBody;
+            if (!SafeIlReader.TryDecode(m, new IlWorkBudget(), out curBody) || curBody == null)
+            {
+                failCode = "LOCAL_ANCHOR_DECODE_FAIL";
+                failDetail = detailKey;
+                return false;
+            }
+            for (int i = 0; i < anchors.Length; i++)
+            {
+                LocalAnchor anchor = anchors[i];
+                AnchorMatchResult res = SafeIlReader.MatchLocalAnchor(curBody, anchor);
+                if (!res.Matched || res.MatchCount != 1)
+                {
+                    failCode = "LOCAL_ANCHOR_BROKEN";
+                    string aid = anchor != null ? (anchor.AnchorId ?? "?") : "?";
+                    string reason = res.FailReason ?? "";
+                    failDetail = aid + (reason.Length > 0 ? "(" + reason + ")" : "");
+                    return false;
+                }
+            }
+            CoexistStats.Increment(ref CoexistStats.LocalAnchorVerified);
+            return true;
+        }
+
+        private static bool VerifyConditionalAnchorInPlace(ModuleState s, MethodBase original, out string failCode, out string failDetail)
+        {
+            failCode = null; failDetail = null;
+            MethodBaseline found = null;
+            if (s != null && original != null && s.Baseline != null && s.Baseline.Methods != null)
+            {
+                string expectedKey = null;
+                try
+                {
+                    expectedKey = s.Id + ":" + original.MetadataToken.ToString("X8", CultureInfo.InvariantCulture) + "|" +
+                        (original.DeclaringType != null ? original.DeclaringType.FullName : "?") + "::" + original.Name;
+                }
+                catch { expectedKey = null; }
+                for (int i = 0; i < s.Baseline.Methods.Count; i++)
+                {
+                    MethodBaseline mb = s.Baseline.Methods[i];
+                    if (mb == null) continue;
+                    string tn, mn;
+                    if (!TryParseMethodKeyTypeName(mb.MethodKey, out tn, out mn)) continue;
+                    if (!string.Equals(tn, original.DeclaringType != null ? original.DeclaringType.FullName : null, StringComparison.Ordinal)) continue;
+                    if (!string.Equals(mn, original.Name, StringComparison.Ordinal)) continue;
+                    if (expectedKey != null && string.Equals(mb.MethodKey, expectedKey, StringComparison.Ordinal)) { found = mb; break; }
+                }
+            }
+            if (found == null || found.WholeMethodRequired || found.Anchors == null || found.Anchors.Length == 0)
+            {
+                failCode = "LOCAL_ANCHOR_MISSING";
+                failDetail = "目标方法改动位置无法确认安全，已保守停用";
+                return false;
+            }
+            CoexistProfile prof = CoexistPolicy.GetProfile(s);
+            if (prof == null || (prof.Flags & CoexistFlags.AcceptNonOverlappingTranspiler) == 0)
+            {
+                failCode = "BLOCK_TRANSPILER_ANCHOR";
+                failDetail = "目标方法改动位置无法确认安全，已保守停用";
+                return false;
+            }
+            string fc, fd;
+            if (!VerifyLocalAnchorSet(original, found.Anchors, found.MethodKey, out fc, out fd))
+            {
+                failCode = fc;
+                failDetail = "目标方法改动位置无法确认安全，已保守停用";
+                return false;
+            }
+            return true;
+        }
+
+        // Window B recheck: snapshot present + foreign-transpiler gate + local-window match when downgrade applies.
+        private static string VerifySnapshotAndAnchorsWindowB(ModuleState s)
+        {
+            if (s == null || s.Baseline == null || s.Baseline.Methods == null) return "SNAPSHOT_MISSING";
+            CoexistPolicyRegistryData.PopulateRegistry();
+            Dictionary<int, MethodBase> byToken = null;
+            MethodBase[] resolutionPool = (s.Targets != null && s.Targets.Length > 0) ? s.Targets : s.Dependencies;
+            if (resolutionPool != null)
+            {
+                byToken = new Dictionary<int, MethodBase>();
+                foreach (MethodBase m in resolutionPool)
+                    if (m != null) byToken[m.MetadataToken] = m;
+            }
+            foreach (MethodBaseline mb in s.Baseline.Methods)
+            {
+                if (mb == null) continue;
+                MethodBase m = null;
+                int token = 0;
+                int sep = mb.MethodKey != null ? mb.MethodKey.IndexOf(':') : -1;
+                bool tokenOk = mb.MethodKey != null && sep >= 0 && mb.MethodKey.Length >= sep + 10 && mb.MethodKey[sep + 9] == '|' &&
+                    int.TryParse(mb.MethodKey.Substring(sep + 1, 8), System.Globalization.NumberStyles.HexNumber,
+                        CultureInfo.InvariantCulture, out token);
+                if (tokenOk && byToken != null) byToken.TryGetValue(token, out m);
+                string keyType, keyName;
+                if (!tokenOk || m == null || !TryParseMethodKeyTypeName(mb.MethodKey, out keyType, out keyName) ||
+                    !string.Equals(keyType, m.DeclaringType != null ? m.DeclaringType.FullName : null, StringComparison.Ordinal) ||
+                    !string.Equals(keyName, m.Name, StringComparison.Ordinal) ||
+                    m.MetadataToken != token)
+                    return "SNAPSHOT_TARGET_UNRESOLVED:" + mb.MethodKey;
+                if (HasForeignTranspiler(m))
+                {
+                    CoexistProfile prof = CoexistPolicy.GetProfile(s);
+                    bool downgradeOk = !mb.WholeMethodRequired && mb.Anchors != null && mb.Anchors.Length > 0 &&
+                        prof != null && (prof.Flags & CoexistFlags.AcceptNonOverlappingTranspiler) != 0;
+                    if (!downgradeOk) return "FOREIGN_TRANSPILER_PRESENT";
+                    string fc, fd;
+                    if (!VerifyLocalAnchorSet(m, mb.Anchors, mb.MethodKey, out fc, out fd))
+                        return fc + ":" + fd;
+                }
+            }
+            return null;
+        }
+
+        // 窗口 A 原版锚点复核入口（保留既有 :5081 主体作为窗口 A 工具路径，窗口 B 不再调用）。
+        private static string VerifyModuleProtectedBaselinesWindowA(string moduleId)
+        {
+            return VerifyModuleProtectedBaselines(moduleId);
         }
         // S1-⑤：安装前【跨模块目标冲突扫描】。
         // 现状（实测）：Gate.Initialize 是唯一安装点；Targets() 经反射在运行时可得；
@@ -941,15 +1335,19 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
         {
             if (initialized) return;
             initialized = true; MainId = Thread.CurrentThread.ManagedThreadId;
+            CoexistPolicyRegistryData.PopulateRegistry();
             // ★ S2-2·B1：计量轴就位闩。ModuleProbe 的静态构造跑完 SelfCheck 才把
             //   Probe.S2SlotsReady 置 true；各模块补丁体**只读这个闩**、不触达 ModuleProbe。
             //   ⚠ 正因为补丁体不触达，闩必须在这里**显式触发一次**：否则第一次触达 ModuleProbe
             //   的就是某个补丁体，而它读到的闩恒 false ⇒ 全批 entered/four-slot 恒 0，
             
             //   失败（自检抛）时闩保持 false ⇒ 计量轴静默停摆、补丁行为与 B1 之前逐字一致。
+            var swSelfCheck = System.Diagnostics.Stopwatch.StartNew();
             if (!Probe.S2SlotsReady) { try { ModuleProbe.EnsureChecked(); } catch { Probe.S2SlotsReady = false; } }
+            swSelfCheck.Stop(); SelfCheckMs = swSelfCheck.ElapsedMilliseconds;
             if (RimLeanMod.Config == null) RimLeanMod.Config = new LeanSettings();
             Type[] moduleTypes;
+            var swTypes = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 moduleTypes = typeof(Gate).Assembly.GetTypes();
@@ -964,6 +1362,8 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 StopAll("程序集类型枚举失败：" + Gate.Desc(e));
                 moduleTypes = Type.EmptyTypes;
             }
+            swTypes.Stop(); GetTypesMs = swTypes.ElapsedMilliseconds;
+            var swValidate = System.Diagnostics.Stopwatch.StartNew();
             foreach (Type type in moduleTypes.OrderBy(InitPriorityRank).ThenBy(t => t.FullName))
             {
                 var a = (LeanModuleAttribute)Attribute.GetCustomAttribute(type, typeof(LeanModuleAttribute));
@@ -1000,13 +1400,17 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                     Validate(s);
                     if (!s.Blocked)
                     {
+                        var swConflict = System.Diagnostics.Stopwatch.StartNew();
                         string conflict = CrossModuleConflict(s, Modules);
+                        swConflict.Stop(); ConflictMs += swConflict.ElapsedMilliseconds;
                         if (conflict != null) BlockWithKind(s, conflict, BlockKind.Soft);
                     }
                 }
                 catch (Exception e) { BlockWithKind(s, "初始化签名失败：" + Gate.Desc(e), BlockKind.Hard); }
                 s.RefreshLabel();
             }
+            swValidate.Stop(); ValidateMs = swValidate.ElapsedMilliseconds;
+            var swInstall = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 if (HostGeneration == HostGen.None) StopAll("游戏二进制版本未认证（指纹不在已登记代际内）");
@@ -1019,29 +1423,59 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             }
             catch (Exception e) { StopAll("执行链观察器不可用：" + Gate.Desc(e)); }
             finally { internalWrite = false; }
+            swInstall.Stop(); PatchInstallMs = swInstall.ElapsedMilliseconds;
             RefreshPerformanceNotice();
-            
-            // 每次启动只弹一次（Initialize 本身只跑一次）；关闭黑名单 mod 后自然不再弹。
-            if (PerformanceNotice.Length != 0)
-            {
-                try
-                {
-                    LongEventHandler.ExecuteWhenFinished(delegate
-                    {
-                        if (Find.WindowStack != null)
-                            Find.WindowStack.Add(new Dialog_MessageBox(
-                                "检测到与边缘性能冲突的mod\n\n" + PerformanceNotice +
-                                "\n\n拒绝混用提示：本方不提供与上述性能mod叠加运行的合同。请关闭上述mod后重开游戏再使用边缘性能；点“知道了”继续游玩即视为手动忽略放行，由此对存档或游戏造成的任何问题，边缘性能不承担责任。",
-                                "知道了"));
-                    });
-                }
-                catch { }
-            }
             AppDomain.CurrentDomain.AssemblyLoad += AssemblyArrived;
             auditedRevision = ContractRevision;
+            var swAudit = System.Diagnostics.Stopwatch.StartNew();
             try { ApplyConfiguration(); }
             catch (Exception e) { StopAll("配置应用失败：" + Gate.Desc(e)); }
+            swAudit.Stop(); AuditMs = swAudit.ElapsedMilliseconds;
             initializingComplete = true;
+            // P1-07：启动耗时汇总（含共存画像/快照/基线/裁决四桶），一行 INFO 进 Player.log。
+            try
+            {
+                Log.Message("[RimLean] INFO 启动耗时(ms) SelfCheck=" + SelfCheckMs + " GetTypes=" + GetTypesMs +
+                    " Validate=" + ValidateMs + " Conflict=" + ConflictMs + " PatchInstall=" + PatchInstallMs +
+                    " Audit=" + AuditMs + " | Coexist Pristine=" + CoexistStats.PristineMs +
+                    " Baseline=" + CoexistStats.BaselineMs + " Profile=" + CoexistStats.ProfileMs +
+                    " Adjudicate=" + CoexistStats.AdjudicateMs);
+            }
+            catch { }
+        }
+
+        // T11-A §5-D：冲突提示弹窗改由 Pump 轮询，等 Find.WindowStack 就绪后弹一次；
+        // 不再在 Initialize 内一次性嵌套 ExecuteWhenFinished。带重试上限与就绪/跳过/超时日志。
+        private static void TryShowPerformanceNotice()
+        {
+            if (noticePopupShown || PerformanceNotice.Length == 0) return;
+            bool stackReady;
+            try { stackReady = Find.WindowStack != null; }
+            catch { stackReady = false; }
+            if (!stackReady)
+            {
+                noticePopupRetries++;
+                if (noticePopupRetries >= NoticePopupMaxRetries)
+                {
+                    noticePopupShown = true;
+                    try { Log.Message("[RimLean] 冲突提示弹窗超时跳过：界面栈未就绪（重试 " + noticePopupRetries + " 次）。"); } catch { }
+                }
+                return;
+            }
+            try
+            {
+                Find.WindowStack.Add(new Dialog_MessageBox(
+                    "检测到与边缘性能冲突的mod\n\n" + PerformanceNotice +
+                    "\n\n拒绝混用提示：本方不提供与上述性能mod叠加运行的合同。请关闭上述mod后重开游戏再使用边缘性能；点“知道了”继续游玩即视为手动忽略放行，由此对存档或游戏造成的任何问题，边缘性能不承担责任。",
+                    "知道了"));
+                noticePopupShown = true;
+                try { Log.Message("[RimLean] 冲突提示弹窗已弹出（重试 " + noticePopupRetries + " 次）。"); } catch { }
+            }
+            catch (Exception e)
+            {
+                noticePopupShown = true;
+                try { Log.Warning("[RimLean] 冲突提示弹窗弹出失败：" + Gate.Desc(e)); } catch { }
+            }
         }
         private static void RefreshPerformanceNotice()
         {
@@ -1056,9 +1490,8 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 // 物品 ID，非 PackageId 本身；此处登记的是其 PackageId 形态 `Dreadarm.RimPerf`，
                 // 若与其实物 PackageId 不一致，第2/3层（Harmony 画像 + 元数据打分）仍可兜底点名，不依赖这一条独活。
                 "Dreadarm.RimPerf",
-                // 静态扫描补充：未登记的性能/GC 清理类 Mod（RuntimeGC fork），
-                // 登记为排斥对象；玩法/速度/显示类 Mod 不在此列。
-                "louize.runtimegc.fork",
+                // RuntimeGC fork 已从硬排斥名单移出，降级为设置页/诊断内的中性手动清理提示（T11-A §5-D）；
+                // 若后续 fork 接线 Launch/DoDetour 自动注册，则恢复此处硬排斥。玩法/速度/显示类 Mod 不在此列。
                 
                 
                 // ⛔ 不编造 PackageId。改以 PackageId 片段命中（PerfPackageFragmentHit）+ 元数据打分 + Harmony 画像兜底。
@@ -1413,6 +1846,12 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
         private static void AssemblyArrived(object sender, AssemblyLoadEventArgs e)
         { if (!internalWrite && !shuttingDown) Interlocked.Increment(ref revision); }
         public static void Block(ModuleState s, string reason) { BlockWithKind(s, reason, BlockKind.Hard); }
+        // 结构化阻断码入口：先复用既有 BlockWithKind，再覆写 BlockCode（普通阻断 BlockCode 留空）。
+        internal static void BlockWithCode(ModuleState s, string code, string reason, BlockKind kind)
+        {
+            BlockWithKind(s, reason, kind);
+            if (s != null) s.BlockCode = code ?? "";
+        }
         internal static void BlockWithKind(ModuleState s, string reason, BlockKind kind)
         {
             if (s == null) return;
@@ -1430,6 +1869,8 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                     }
                     return;
                 }
+                // R10-S2-B02：同轮 Adjudicate 已落的共存类别码不得被通用 Block 收口误清（INV-P6/P10）。
+                if (s.BlockCode != "COEXIST_BLOCK" && s.BlockCode != "COEXIST_YIELD") s.BlockCode = "";
                 s.BlockSeverity = kind;
                 if (kind == BlockKind.Soft) s.SoftBlockReason = reason ?? "";
                 
@@ -1594,7 +2035,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             "System.Math::Abs", "System.Math::Max", "System.Math::Min", "System.Math::Round",
         };
         // 只读判定（本体与下钻共用）：读取器/运算符前缀，或钉定停靠表命中。
-        private static bool ReadOnlyTarget(MemberInfo mi2)
+        internal static bool ReadOnlyTarget(MemberInfo mi2)
         {
             if (mi2 == null) return false;
             string nm = mi2.Name;
@@ -2549,7 +2990,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
         }
         
         
-        private static bool CalleeWriteFree(MethodBase callee, int depth, HashSet<string> seen, int[] budget)
+        internal static bool CalleeWriteFree(MethodBase callee, int depth, HashSet<string> seen, int[] budget)
         {
             if (callee == null || depth > CalleeMaxDepth) return false;
             if (budget == null || budget[0] <= 0) return false;
@@ -2780,7 +3221,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             "a9769947a48e7c1f9198ac9d8ebca1ad6ac2519998032dc136758be5bab37a5e",  // ilyvion.LoadingProgress.dll 1.7
             "8bad9c2eb1cb7d2735aef9ddfb209f422c257da14a4740a0f99f9ef7363386d7"   // HugsLib.dll 1.7
         };
-        private static readonly System.Collections.Generic.Dictionary<string, string> HostHashCache = new System.Collections.Generic.Dictionary<string, string>();
+        internal static readonly System.Collections.Generic.Dictionary<string, string> HostHashCache = new System.Collections.Generic.Dictionary<string, string>();
         private static readonly System.Collections.Generic.Dictionary<string, bool> ApprovedCache = new System.Collections.Generic.Dictionary<string, bool>();
         private static bool Approved(MethodBase original, Patch patch)
         {
@@ -3982,6 +4423,8 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 if (!string.Equals(row.ModuleId, s.Id, StringComparison.Ordinal)) continue;
                 if (!string.Equals(row.ForeignPatchClass, pm.DeclaringType.FullName, StringComparison.Ordinal)) continue;
                 if (!chain.StartsWith(row.PatchKind, StringComparison.OrdinalIgnoreCase)) continue;
+                // 私有握手行哈希通道（占位桩恒 false；私有名单由部署侧补齐）。
+                if (IsHandshakeSuiteRowHash(row.ForeignHostSha256)) { RememberYield(s, i); return true; }
                 bool hashMatch = string.Equals(row.ForeignHostSha256, hostHash, StringComparison.Ordinal)
                     || HostHashEraAliasMatch(row.ForeignHostSha256, hostHash);   // 代际别名：旧哈希与新代哈希成对放行（向后兼容）
                 if (!hashMatch) continue;  // 行内哈希与代际别名均不命中 → 该行不生效（fail-closed）
@@ -4129,6 +4572,119 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
         //      （N15 诊断写 Prefixes 而登记表是 postfixes=1；N3 诊断写 Transpilers 而登记表是 prefixes=1）。
         //      原 reason 只有 field.Name + patchMethod.ToString()，既不带补丁类声明类型、也不带程序集，
         //      定位不到具体补丁类，因而无法判断是诊断写错还是登记表写错。
+        // ④ 级智能共存裁决唯一门卫入口：画像 → 策略裁决 → 计数/打点/落码；异常 fail-closed 收口。
+        // 返回裁决供 InspectEffects 决定是否计入 failures；画像/裁决异常一律 BLOCK_PROFILER_THROW。
+        // R17-B01：§8.2 放行日志会话级去重表（风格同 ObservationLogged）。
+        private static readonly HashSet<string> CoexistAllowLogged = new HashSet<string>();
+
+        private static string CoexistFeatureSummary(ForeignPatchProfile p)
+        {
+            if (p == null) return "无";
+            var parts = new List<string>();
+            if (p.WritesOwnState) parts.Add("WritesOwnState");
+            if (p.ReadsTargetFields) parts.Add("ReadsTargetFields");
+            if (p.ReadsTargetInstanceOrArgs) parts.Add("ReadsTargetInstanceOrArgs");
+            if (p.CallsVanillaDiagnostics) parts.Add("CallsVanillaDiagnostics");
+            if (p.CapturesVanillaReference) parts.Add("CapturesVanillaReference");
+            return parts.Count == 0 ? "无" : string.Join(",", parts.ToArray());
+        }
+
+        // R17-B01：§8.2 放行日志（每模块/目标/补丁/码一次；Verse.Log 不可用时静默跳过）。特征标签避内部审计词汇（§8.2 词汇净化）。
+        private static void LogCoexistAllow(ModuleState s, MethodBase original, ForeignPatchProfile p, CoexistVerdict v, bool cacheHit)
+        {
+            if (s == null || v == null) return;
+            string target = original != null ? ((original.DeclaringType != null ? original.DeclaringType.FullName : "?") + "::" + original.Name) : "?";
+            string patchDesc = p != null ? (p.PatchClassFullName ?? "?") + "::" + CoexistPolicy.ShortMethodName(p.PatchMethodFullName ?? "?") : "?"; // R18-NB01：方法取短名避免类名重复（PatchMethodFullName 本身含类名）
+            string key = (s.Id ?? "?") + "|" + target + "|" + patchDesc + "|" + (v.ReasonCode ?? "?");
+            lock (Sync)
+            {
+                if (!CoexistAllowLogged.Add(key)) return;
+                try
+                {
+                    Log.Message("[RimLean] 共存放行: " + (s.Id ?? "?") + " " + target + " [" + CoexistPolicy.ChannelCn(p != null ? p.Channel : PatchChannel.Unknown) + "] ← " + patchDesc + "｜策略=COEXIST_ALLOW:" + (v.ReasonCode ?? "?") + "｜特征=" + CoexistFeatureSummary(p) + "｜缓存=" + (cacheHit ? "hit" : "miss"));
+                }
+                catch { }
+            }
+        }
+
+        internal static CoexistVerdict AdjudicateForeignPatch(ModuleState s, MethodBase original, Patch patch,
+            PatchChannel ch, ForeignPatchProfile p, bool isWatchOnly)
+        {
+            var fallback = new CoexistVerdict
+            {
+                Kind = CoexistDecisionKind.Block,
+                ReasonCode = CoexistCodes.BLOCK_PROFILER_THROW,
+                ChineseDetail = "共存裁决时第三方补丁分析失败：已按保守策略拦截（未改动游戏行为）"
+            };
+            try
+            {
+                CoexistPolicyRegistryData.PopulateRegistry();
+                MethodInfo pm = patch != null ? patch.PatchMethod : null;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                int cacheHitsBefore = CoexistStats.ProfileCacheHits; // R17-B01：放行日志缓存 hit/miss 判定
+                bool profileFetched = false;
+                if (p == null)
+                {
+                    try { p = ForeignPatchProfiler.GetProfile(pm, ch); profileFetched = true; } // R17-B01
+                    catch (Exception e) when (SafeCatch.IsRecoverable(e))
+                    {
+                        SafeCatch.Note(e, "AdjudicateForeignPatch.GetProfile");
+                        if (s != null) { s.LastCoexist = fallback; s.BlockCode = "COEXIST_BLOCK"; s.CoexistBlockCount++; Probe.NoteCoexistBlock(fallback.ReasonCode); } // R10-S2-B02 + R12-N1：与外层 catch 同口径落码+计数
+                        return fallback;
+                    }
+                }
+                CoexistVerdict v = CoexistPolicy.Adjudicate(s, original, patch, ch, p, isWatchOnly);
+                sw.Stop();
+                CoexistStats.AddAdjudicateMs(sw.ElapsedMilliseconds);
+                if (s != null)
+                {
+                    s.LastCoexist = v;
+                    if (v.Kind == CoexistDecisionKind.Allow)
+                    {
+                        s.CoexistAllowCount++;
+                        Probe.NoteCoexistAllow(v.ReasonCode);
+                        LogCoexistAllow(s, original, p, v, profileFetched && CoexistStats.ProfileCacheHits > cacheHitsBefore); // R17-B01：§8.2 放行日志（去重一次）
+                        if (s.BlockCode == null || !s.BlockCode.StartsWith("COEXIST_", System.StringComparison.Ordinal)) s.BlockCode = ""; // R15-N01：同轮已落 COEXIST_* 码不得被 Allow 静默清零
+                    }
+                    else if (v.Kind == CoexistDecisionKind.Yield)
+                    {
+                        s.BlockCode = "COEXIST_YIELD";
+                        // R17-B01：§8.2 Yield 提示（会话级一次，沿用 YieldLetterPending 的 YieldLetteredModules 闩）。
+                        lock (Sync)
+                        {
+                            if (s.Id != NoYieldLetterModule && YieldLetteredModules.Add(s.Id))
+                            {
+                                s.YieldLetterPending = true;
+                                string behPhrase = CoexistPolicy.FirstBehaviorPhrase(p, v); // R18-NB02：模板行为短语括注（与 BuildBlockReason 同源）
+                                if (behPhrase.StartsWith("的", StringComparison.Ordinal)) behPhrase = behPhrase.Substring(1);
+                                try { Log.Message("本模块已主动让路：检测到 " + (p != null && !string.IsNullOrEmpty(p.PatchClassFullName) ? p.PatchClassFullName : "第三方") + " 的补丁（" + behPhrase + "），其行为已覆盖本模块的作用，本模块保持关闭。"); } catch { }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        s.CoexistBlockCount++;
+                        Probe.NoteCoexistBlock(v.ReasonCode);
+                        // 类别码落 BlockCode（INV-P10 / DESIGN §8.1 步骤 4）；规则子码保留在 LastCoexist.ReasonCode。
+                        s.BlockCode = "COEXIST_BLOCK";
+                    }
+                }
+                return v;
+            }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e))
+            {
+                SafeCatch.Note(e, "AdjudicateForeignPatch");
+                if (s != null) { s.LastCoexist = fallback; s.BlockCode = "COEXIST_BLOCK"; s.CoexistBlockCount++; Probe.NoteCoexistBlock(fallback.ReasonCode); } // R12-N1：与正常 Block 同口径计数+打点
+                return fallback;
+            }
+            catch (Exception e)
+            {
+                // 非可恢复（OOM / 栈不足 / 线程中止等）必重抛，不吞资源异常（DESIGN §2.4 / MEMORY C2）。
+                SafeCatch.NoteFatal(e);
+                throw;
+            }
+        }
+
         private static List<string> InspectEffects(ModuleState s, MethodBase original, object info)
         {
             if (info == null) return null;
@@ -4140,19 +4696,45 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 foreach (object item in items)
                 {
                     Patch patch = item as Patch;
+                    // ① 自有补丁 / 既有批准合同：跳过。
                     if (patch == null || OurPatch(patch) || Approved(original, patch)) continue;
-                    // 已点名第三方性能 owner 的补丁不在此静默计入 failures，
-                    // 不再触发 BeforeWrapper/Audit 的 Block 让 本 Mod 模块自废退让；改由 PerformanceNotice
-                    // 点名拒绝混用，玩家点启动弹窗“知道了”即既有手动忽略放行通道。⛔ 不动对方补丁（不 Unpatch 其 owner）。
-                    // F04：IsFlaggedPerfPatch 对强画像单独返回 false，此处不豁免，合同 Block 照常生效。
+                    // ② 私有握手通道占位（公开仓草稿恒 false；私有名单由部署侧补齐，见 IsHandshakeSuitePatch 注释）。
+                    if (IsHandshakeSuitePatch(patch)) continue;
+                    // ③ 既有快径（人工特例点名 / 计量豁免 / 被动观测 / CE 让渡 / watch 让渡 / 观测后缀），原语义一字未改。
                     if (IsFlaggedPerfPatch(patch)) continue;
-                    if (MeterExemptSkip(s, patch)) continue;   
+                    if (MeterExemptSkip(s, patch)) continue;
                     bool isWatchOnly = s.Targets != null && Array.IndexOf(s.Targets, original) < 0;
-                    if (!Passive(patch.PatchMethod, field.Name) &&
-                        !CeYieldSkip(s, original, patch, field.Name, CeYieldRows) &&   
-                        !WatchYieldSkip(s, original, patch) &&   
-                        !(isWatchOnly && WatchYieldModules.Contains(s.Id) && (field.Name.Equals("finalizers", StringComparison.OrdinalIgnoreCase) || field.Name.Equals("postfixes", StringComparison.OrdinalIgnoreCase))) &&
-                        !ObservationPostfix(s, patch.PatchMethod, field.Name, HostHashOf(patch)))   
+                    if (Passive(patch.PatchMethod, field.Name)) continue;
+                    if (CeYieldSkip(s, original, patch, field.Name, CeYieldRows)) continue;
+                    if (WatchYieldSkip(s, original, patch)) continue;
+                    if (isWatchOnly && WatchYieldModules.Contains(s.Id) &&
+                        (field.Name.Equals("finalizers", StringComparison.OrdinalIgnoreCase) ||
+                         field.Name.Equals("postfixes", StringComparison.OrdinalIgnoreCase)))
+                        continue;
+                    if (ObservationPostfix(s, patch.PatchMethod, field.Name, HostHashOf(patch))) continue;
+
+                    // ④ 级智能共存裁决（总开关关闭时全量回退旧行为：计入 failures）。
+                    if (CoexistAdjudication)
+                    {
+                        PatchChannel ch = ForeignPatchProfiler.FromFieldName(field.Name);
+                        CoexistVerdict v = AdjudicateForeignPatch(s, original, patch, ch, null, isWatchOnly);
+                        string condFailCode = null, condFailDetail = null;
+                        bool condFailed = false;
+                        if (v.Kind == CoexistDecisionKind.Allow && v.Conditional)
+                        {
+                            condFailed = !VerifyConditionalAnchorInPlace(s, original, out condFailCode, out condFailDetail);
+                        }
+                        if (v.Kind != CoexistDecisionKind.Allow || condFailed)
+                        {
+                            if (failures == null) failures = new List<string>();
+                            ForeignPatchProfile profBlock = null; // R17-B01：失败串补 §8.2 中文行为句（④ 级裁决已画像，命中缓存无重复扫描）
+                            try { profBlock = ForeignPatchProfiler.GetProfile(patch.PatchMethod, ch); }
+                            catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "InspectEffects.block_reason_profile"); }
+                            failures.Add(DescribeUncleared(original, field.Name, patch) +
+                                " ｜共存码=" + (condFailed ? (condFailCode ?? "?") : (v.ReasonCode ?? "?")) + " ｜" + (condFailed ? (condFailDetail ?? "") : CoexistPolicy.BuildBlockReason(s, profBlock, v)));
+                        }
+                    }
+                    else
                     {
                         if (failures == null) failures = new List<string>();
                         failures.Add(DescribeUncleared(original, field.Name, patch));
@@ -4161,7 +4743,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             }
             return failures;
         }
-        
+
         private static string DescribeUncleared(MethodBase original, string kind, Patch patch)
         {
             MethodInfo pm = patch.PatchMethod;
@@ -4171,11 +4753,22 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             {
                 if (pm != null && pm.DeclaringType != null && pm.DeclaringType.Assembly != null)
                 {
-                    string loc = pm.DeclaringType.Assembly.Location;
-                    asm = string.IsNullOrEmpty(loc) ? "<内存程序集>" : System.IO.Path.GetFileName(loc);
-                    string h;
-                    if (!HostHashCache.TryGetValue(loc, out h)) { try { h = Hash(loc); } catch { h = null; } if (h != null) HostHashCache[loc] = h; }
-                    hash = h != null && h.Length >= 16 ? h.Substring(0, 16) : (h ?? "<无哈希>");
+                    Assembly asm0 = pm.DeclaringType.Assembly;
+                    string loc = asm0.Location;
+                    if (string.IsNullOrEmpty(loc))
+                    {
+                        string an;
+                        try { an = asm0.GetName() != null ? asm0.GetName().Name : null; } catch { an = null; }
+                        asm = "<动态:" + (string.IsNullOrEmpty(an) ? "无程序集名" : an) + ">";
+                        hash = "<动态无盘面哈希>";
+                    }
+                    else
+                    {
+                        asm = System.IO.Path.GetFileName(loc);
+                        string h;
+                        if (!HostHashCache.TryGetValue(loc, out h)) { try { h = Hash(loc); } catch { h = null; } if (h != null) HostHashCache[loc] = h; }
+                        hash = h != null && h.Length >= 16 ? h.Substring(0, 16) : (h ?? "<无哈希>");
+                    }
                 }
             }
             catch { }
@@ -4243,13 +4836,27 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             if (auditing) return;
             auditing = true;
             int start = ContractRevision;
-            try { foreach (ModuleState s in Modules) { if (typesChanged) Validate(s); Audit(s); } }
+            try { foreach (ModuleState s in Modules) { if (typesChanged && !initializingComplete) Validate(s); else if (typesChanged) Revalidate(s); Audit(s); } }
             finally { auditedRevision = start; auditing = false; }
         }
-        /// <summary>当前 Harmony 文件的 SHA256 是否在历史快照清单内（仅作诊断）。</summary>
+        // P1-08：Harmony 认证哈希缓存，键=(Location, Length, LastWriteTimeUtc)；文件时间/大小变即失效重算。
+        private static string harmonyHashCacheKey;
+        private static bool harmonyHashCached, harmonyHashCertified;
+        /// <summary>当前 Harmony 文件的 SHA256 是否在历史快照清单内（仅作诊断；带文件指纹缓存）。</summary>
         public static bool IsCertifiedHarmonyHash()
         {
-            try { return Array.IndexOf(KnownHarmonyHashes, Hash(typeof(Harmony).Assembly.Location)) >= 0; }
+            try
+            {
+                string loc = typeof(Harmony).Assembly.Location;
+                var fi = new FileInfo(loc);
+                string key = loc + "|" + fi.Length + "|" + fi.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture);
+                if (harmonyHashCached && string.Equals(harmonyHashCacheKey, key, StringComparison.Ordinal))
+                    return harmonyHashCertified;
+                harmonyHashCertified = Array.IndexOf(KnownHarmonyHashes, Hash(loc)) >= 0;
+                harmonyHashCacheKey = key;
+                harmonyHashCached = true;
+                return harmonyHashCertified;
+            }
             catch { return false; }
         }
         /// <summary>按主版本号与关键补丁包装器可用性判定 Harmony 是否适配 1.7，避免工坊小更新引发误停。</summary>
@@ -4392,6 +4999,161 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 if (RimLeanMod.Config != null) RimLeanMod.Config.DebugBypassLogFailed++;
             }
         }
+        // T12-A · D01 只读探针：Validate 失败分支 append-only JSONL；有界（500 行 / 2 MB），探针自身异常吞入不影响启动。
+        private static string validateProbePath;
+        private static int validateProbeLines;
+        private const int ValidateProbeMaxLines = 500;
+        private const long ValidateProbeMaxBytes = 2L * 1024 * 1024;
+        private static readonly Guid validateProbeRunId = Guid.NewGuid();
+
+        private static void RecordValidateProbe(ModuleState s, string failure)
+        {
+            string probeError = null;
+            try
+            {
+                if (s == null) return;
+                string dir;
+                try { dir = Path.Combine(GenFilePaths.ConfigFolderPath, "RimLeanLogs"); Directory.CreateDirectory(dir); }
+                catch (Exception e) { probeError = "dir:" + Gate.Desc(e); return; }
+                if (validateProbePath == null)
+                    validateProbePath = Path.Combine(dir, "rimlean-validateprobe-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".jsonl");
+                try
+                {
+                    var fi = new FileInfo(validateProbePath);
+                    if (fi.Exists && fi.Length >= ValidateProbeMaxBytes) return;
+                }
+                catch { }
+                if (validateProbeLines >= ValidateProbeMaxLines) return;
+
+                var targetsJson = new System.Text.StringBuilder();
+                MethodBase[] targets = s.Dependencies ?? s.Targets;
+                if (targets != null)
+                {
+                    bool first = true;
+                    foreach (MethodBase m in targets)
+                    {
+                        if (m == null) continue;
+                        if (!first) targetsJson.Append(',');
+                        first = false;
+                        targetsJson.Append(ProbeTargetJson(m));
+                    }
+                }
+                int ticks = 0;
+                try { if (Current.ProgramState == ProgramState.Playing) ticks = Find.TickManager.TicksGame; } catch { }
+                string line = "{\"probe_schema_version\":1"
+                    + ",\"run_id\":\"" + validateProbeRunId.ToString("N", CultureInfo.InvariantCulture) + "\""
+                    + ",\"utc_ts\":\"" + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture) + "\""
+                    + ",\"tick_or_frame\":" + ticks.ToString(CultureInfo.InvariantCulture)
+                    + ",\"phase\":\"Boot\""
+                    + ",\"module_id\":\"" + JsonEsc(s.Id) + "\""
+                    + ",\"module_requested\":" + (RimLeanMod.Config != null && RimLeanMod.Config.Wants(s.Id) ? "true" : "false")
+                    + ",\"module_applied_before_probe\":" + (s.Patched ? "true" : "false")
+                    + ",\"probe_error\":null"
+                    + ",\"validate_failure\":\"" + JsonEsc(failure ?? "") + "\""
+                    + ",\"targets\":[" + targetsJson + "]}";
+                File.AppendAllText(validateProbePath, line + "\n", new System.Text.UTF8Encoding(false));
+                validateProbeLines++;
+            }
+            catch (Exception e)
+            {
+                probeError = Gate.Desc(e);
+            }
+            if (probeError != null)
+            {
+                try { Log.Message("[RimLean] D01 探针记录失败：" + probeError); } catch { }
+            }
+        }
+
+        private static string ProbeTargetJson(MethodBase m)
+        {
+            var patches = new List<string>();
+            bool hasInfo = false;
+            string patchInfoJson = "[]";
+            try
+            {
+                Patches info = Harmony.GetPatchInfo(m);
+                if (info != null)
+                {
+                    AppendProbePatches(patches, info.Prefixes, "prefix");
+                    AppendProbePatches(patches, info.Postfixes, "postfix");
+                    AppendProbePatches(patches, info.Transpilers, "transpiler");
+                    AppendProbePatches(patches, info.Finalizers, "finalizer");
+                    hasInfo = patches.Count > 0;
+                    patchInfoJson = "[" + string.Join(",", patches.ToArray()) + "]";
+                }
+            }
+            catch (Exception e)
+            {
+                return "{\"method_full_name\":\"" + JsonEsc(m.DeclaringType != null ? m.DeclaringType.FullName + "::" + m.Name : m.Name) +
+                    "\",\"probe_error\":\"" + JsonEsc(Gate.Desc(e)) + "\"}";
+            }
+
+            string bodySha = "", bodyFirst8 = "", bodyLast8 = "", asmLoc = "", asmLen = "null", asmMtime = "null";
+            int measuredCodeSize = -1;
+            try
+            {
+                MethodBody body = m.GetMethodBody();
+                byte[] il = body != null ? body.GetILAsByteArray() : null;
+                if (il != null && il.Length > 0)
+                {
+                    measuredCodeSize = il.Length;
+                    using (var sha = SHA256.Create())
+                    {
+                        byte[] h = sha.ComputeHash(il);
+                        bodySha = BitConverter.ToString(h).Replace("-", "").ToLowerInvariant().Substring(0, 16);
+                    }
+                    bodyFirst8 = BitConverter.ToString(il.Take(Math.Min(8, il.Length)).ToArray()).Replace("-", "").ToLowerInvariant();
+                    bodyLast8 = BitConverter.ToString(il.Skip(Math.Max(0, il.Length - 8)).Take(8).ToArray()).Replace("-", "").ToLowerInvariant();
+                }
+                Assembly asm = m.DeclaringType != null ? m.DeclaringType.Assembly : null;
+                if (asm != null)
+                {
+                    asmLoc = asm.Location ?? "";
+                    try { var fi = new FileInfo(asmLoc); asmLen = fi.Length.ToString(CultureInfo.InvariantCulture); asmMtime = fi.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture); } catch { }
+                }
+            }
+            catch (Exception e) { bodySha = "probe_error:" + Gate.Desc(e); }
+
+            var ps = new List<string>();
+            ParameterInfo[] psArr;
+            try { psArr = m.GetParameters(); } catch { psArr = new ParameterInfo[0]; }
+            foreach (ParameterInfo p in psArr) ps.Add(JsonEsc(p.ParameterType != null ? p.ParameterType.FullName : "?"));
+
+            return "{\"method_full_name\":\"" + JsonEsc(m.DeclaringType != null ? m.DeclaringType.FullName + "::" + m.Name : m.Name) + "\""
+                + ",\"method_token\":\"0x" + m.MetadataToken.ToString("X8", CultureInfo.InvariantCulture) + "\""
+                + ",\"declaring_assembly_full_name\":\"" + JsonEsc(m.DeclaringType != null ? m.DeclaringType.Assembly.GetName().Name : "?") + "\""
+                + ",\"declaring_assembly_location\":\"" + JsonEsc(asmLoc) + "\""
+                + ",\"is_static\":" + (m.IsStatic ? "true" : "false")
+                + ",\"param_signature\":\"" + JsonEsc(string.Join(",", ps.ToArray())) + "\""
+                + ",\"measured_code_size\":" + measuredCodeSize.ToString(CultureInfo.InvariantCulture)
+                + ",\"harmony_patchinfo_present\":" + (hasInfo ? "true" : "false")
+                + ",\"patches\":" + patchInfoJson
+                + ",\"body_sha256_16\":\"" + bodySha + "\""
+                + ",\"body_first8_hex\":\"" + bodyFirst8 + "\""
+                + ",\"body_last8_hex\":\"" + bodyLast8 + "\""
+                + ",\"loaded_assembly_location\":\"" + JsonEsc(asmLoc) + "\""
+                + ",\"location_file_length\":" + asmLen
+                + ",\"location_file_mtime_utc_ticks\":" + asmMtime + "}";
+        }
+
+        private static void AppendProbePatches(List<string> pl, IEnumerable<Patch> patches, string kind)
+        {
+            if (patches == null) return;
+            int idx = 0;
+            foreach (Patch p in patches)
+            {
+                if (p == null) { idx++; continue; }
+                MethodInfo pm = p.PatchMethod;
+                pl.Add("{\"owner\":\"" + JsonEsc(p.owner ?? "") + "\""
+                    + ",\"patch_method_declaring_type\":\"" + JsonEsc(pm != null && pm.DeclaringType != null ? pm.DeclaringType.FullName : "") + "\""
+                    + ",\"patch_method_name\":\"" + JsonEsc(pm != null ? pm.Name : "") + "\""
+                    + ",\"patch_method_token\":\"" + (pm != null ? "0x" + pm.MetadataToken.ToString("X8", CultureInfo.InvariantCulture) : "") + "\""
+                    + ",\"kind\":\"" + kind + "\""
+                    + ",\"index_in_list\":" + idx.ToString(CultureInfo.InvariantCulture) + "}");
+                idx++;
+            }
+        }
+
         public static void ApplyConfiguration()
         {
             if (initializingComplete) DowngradeDigest.ResetForNewAction();
@@ -4411,7 +5173,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                     bool shouldRestoreBlock = !s.Blocked;
                     if (shouldRestoreBlock)
                     {
-                        Validate(s);
+                        Revalidate(s);
                         if (!s.Blocked)
                         {
                             string conflict = CrossModuleConflict(s, Modules);
@@ -4491,6 +5253,10 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 s.RefreshLabel();
             }
             lastAppliedDebugForce = debugForceNow;
+            // T12-A：配置应用后清空共存画像/原体快照/基线缓存（既有同名 ResetCache 逻辑不受影响）。
+            CoexistPolicy.ResetCache();
+            ForeignPatchProfiler.ResetCache();
+            OriginalIlSource.ResetCache();
         }
         private static bool HasOwnerPatch(MethodBase method, string owner)
         {
@@ -4536,6 +5302,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 if (clean)
                 {
                     s.Patched = false;
+                    s.BlockCode = "";
                     if (s.Clear != null) s.Clear();
                 }
                 else
@@ -4570,7 +5337,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 finally { s.ConsentDialog = false; }
             }, delegate
             {
-                s.ConsentDialog = false; s.WaitingConsent = false; s.Wanted = false;
+                s.ConsentDialog = false; s.WaitingConsent = false; s.Wanted = false; s.BlockCode = "";
                 RimLeanMod.Config.EnabledIds = string.Join(",", RimLeanMod.Config.EnabledIds.Split(',').Where(x => x != s.Id).ToArray());
                 try { RimLeanMod.Instance.WriteSettings(); }
                 catch { Block(s, "取消启用的设置保存失败"); }
@@ -4583,6 +5350,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             if (ContractRevision != auditedRevision) AuditAll(true);
             if (UiUpdate != null) UiUpdate();
             if (ApplyPending) { ApplyPending = false; ApplyConfiguration(); }
+            TryShowPerformanceNotice();
             if (!ReferenceEquals(lastGame, Current.Game))
             { lastGame = Current.Game; Probe.NoteGameChanged(); foreach (ModuleState s in Modules) if (s.Clear != null) s.Clear(); }
             if (Time.realtimeSinceStartup >= nextAudit)
@@ -4597,6 +5365,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             {
                 if (s.ReleasePending) Release(s);
                 Consent(s);
+                if (!s.Blocked) s.BlockCode = "";   // 阻断解除后清残码，避免 PresetEngine 读到旧码
             }
             DowngradeDigest.Flush(
                 Modules,

@@ -26,7 +26,7 @@ namespace RimLean
 
         public const string ContractId = "M10.D13.5.allsubclasses-hash-reduction.v1";
         // 人话四段式：改什么 / 好处 / 代价 / 安全网（\n 是转义字符，禁止真实换行）
-        public const string ContractDescription = "改什么：查子类列表命中缓存时，原版先判字典有没有这个键、再用索引器取一次值（两次哈希）；本模块命中时用一次 TryGetValue 直接返回同一个列表引用，未命中一律交回原版真算。\n好处：命中路径少两次字典哈希。\n代价：与 NS00868 优化同一目标且读同一个字典，值恒相同；本模块以低优先级让位，只在它未启用或已降级时才生效。\n安全网：缓存字段按名精确解析、唯一性与类型断言不过即不挂载；参数缺失或任何异常一律放行原版。";
+        public const string ContractDescription = "已停用，不生效。开启也不会生效，本模块不提供优化。原计划：子类列表缓存命中时少两次字典查找。与 NS00868 目标重复，现行同类处理由 NS00868 承担。";
 
         private static bool ready;
         private static string prepareError = "";

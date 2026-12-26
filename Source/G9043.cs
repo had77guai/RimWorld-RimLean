@@ -175,43 +175,45 @@ namespace RimLean
             if (il.Length != TargetCodeSize)
                 return "G9043锚点：方法体长度=" + il.Length + "，1.7 实测 " + TargetCodeSize + " 字节（宿主换代或改版则本模块不自证）";
 
-            Module module = t.Module;
-            string e = ExpectCall(il, module, IlRoomQuery, "Verse.RegionAndRoomQuery:GetRoom");
+            IlBody body;
+            if (!SafeIlReader.TryDecode(t, null, out body) || body == null || body.Instructions == null)
+                return "G9043锚点：IL 解码失败";
+            string e = ExpectCall(body, IlRoomQuery, "Verse.RegionAndRoomQuery:GetRoom");
             if (e != null) return "G9043锚点：" + e;
-            e = ExpectCall(il, module, IlIsPrisonCell, "Verse.Room:get_IsPrisonCell");
+            e = ExpectCall(body, IlIsPrisonCell, "Verse.Room:get_IsPrisonCell");
             if (e != null) return "G9043锚点：" + e;
-            e = ExpectField(il, module, IlTmpDoorsClear, "RimWorld.PrisonBreakUtility:tmpDoors");
+            e = ExpectField(body, IlTmpDoorsClear, "RimWorld.PrisonBreakUtility:tmpDoors");
             if (e != null) return "G9043锚点：" + e;
-            e = ExpectField(il, module, IlTmpDoorsCount, "RimWorld.PrisonBreakUtility:tmpDoors");
+            e = ExpectField(body, IlTmpDoorsCount, "RimWorld.PrisonBreakUtility:tmpDoors");
             if (e != null) return "G9043锚点：" + e;
-            e = ExpectCall(il, module, IlAnomalyDoorBlock, "Verse.ModsConfig:get_AnomalyActive");
+            e = ExpectCall(body, IlAnomalyDoorBlock, "Verse.ModsConfig:get_AnomalyActive");
             if (e != null) return "G9043锚点：" + e;
-            e = ExpectCall(il, module, IlAnomalyHediffBlock, "Verse.ModsConfig:get_AnomalyActive");
+            e = ExpectCall(body, IlAnomalyHediffBlock, "Verse.ModsConfig:get_AnomalyActive");
             if (e != null) return "G9043锚点：" + e;
-            e = ExpectCall(il, module, IlHasHediff, "Verse.HediffSet:HasHediff");
+            e = ExpectCall(body, IlHasHediff, "Verse.HediffSet:HasHediff");
             if (e != null) return "G9043锚点：" + e;
-            e = ExpectField(il, module, IlGuestField, "Verse.Pawn:guest");
+            e = ExpectField(body, IlGuestField, "Verse.Pawn:guest");
             if (e != null) return "G9043锚点：" + e;
-            e = ExpectCall(il, module, IlTicksGame, "Verse.Find:get_TickManager");
+            e = ExpectCall(body, IlTicksGame, "Verse.Find:get_TickManager");
             if (e != null) return "G9043锚点：" + e;
-            e = ExpectField(il, module, IlCurveField, "RimWorld.PrisonBreakUtility:PrisonBreakMTBFactorForDaysSincePrisonBreak");
+            e = ExpectField(body, IlCurveField, "RimWorld.PrisonBreakUtility:PrisonBreakMTBFactorForDaysSincePrisonBreak");
             if (e != null) return "G9043锚点：" + e;
 
             
-            int guestRefs = CountFieldRefs(il, module, "Verse.Pawn:guest");
+            int guestRefs = CountFieldRefs(body, "Verse.Pawn:guest");
             if (guestRefs != 2)
                 return "G9043锚点：Verse.Pawn:guest 字段引用数=" + guestRefs + "，1.7 实测 2（语义锚点，不依赖偏移）";
-            int doorRefs = CountFieldRefs(il, module, "RimWorld.PrisonBreakUtility:tmpDoors");
+            int doorRefs = CountFieldRefs(body, "RimWorld.PrisonBreakUtility:tmpDoors");
             if (doorRefs != 4)
                 return "G9043锚点：tmpDoors 字段引用数=" + doorRefs + "，1.7 实测 4（语义锚点，不依赖偏移）";
 
-            string f = ExpectFloat(il, IlMovementMin, MovementMin);
+            string f = ExpectFloat(body, IlMovementMin, MovementMin);
             if (f != null) return "G9043锚点：" + f;
-            f = ExpectFloat(il, IlSecurityDoorFactor, SecurityDoorFactor);
+            f = ExpectFloat(body, IlSecurityDoorFactor, SecurityDoorFactor);
             if (f != null) return "G9043锚点：" + f;
-            f = ExpectFloat(il, IlLobotomyFactor, LobotomyFactor);
+            f = ExpectFloat(body, IlLobotomyFactor, LobotomyFactor);
             if (f != null) return "G9043锚点：" + f;
-            f = ExpectFloat(il, IlTicksPerDay, TicksPerDay);
+            f = ExpectFloat(body, IlTicksPerDay, TicksPerDay);
             if (f != null) return "G9043锚点：" + f;
 
             FieldInfo doorsField = tmpDoorsField;
@@ -236,7 +238,7 @@ namespace RimLean
                 return "G9043负对照失守：编造方法竟然存在（判据空转）";
             if (AccessTools.Field(typeof(PrisonBreakUtility), "tmpDoorsX") != null)
                 return "G9043负对照失守：编造字段 tmpDoorsX 竟然存在（判据空转）";
-            if (CallAt(il, module, 0x0000) != null)
+            if (CallAt(body, 0x0000) != null)
                 return "G9043负对照失守：IL 竟然解析出调用（判据空转）";
             return null;
         }
@@ -251,77 +253,85 @@ namespace RimLean
             catch (Exception e) { Probe.ReportException(Slot, "G9043", e); return null; }
         }
 
-        private static int TokenAt(byte[] il, int offset)
+        private static bool TryInstrAt(IlBody body, int offset, out IlInstruction ins)
         {
-            return il[offset + 1] | (il[offset + 2] << 8) | (il[offset + 3] << 16) | (il[offset + 4] << 24);
-        }
-
-        private static string CallAt(byte[] il, Module module, int offset)
-        {
-            if (il == null || module == null || offset < 0 || offset + 4 >= il.Length) return null;
-            byte op = il[offset];
-            if (op != 0x28 && op != 0x6F && op != 0x73) return null;
-            try
+            ins = default(IlInstruction);
+            if (body == null || body.Instructions == null || offset < 0) return false;
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                MethodBase called = module.ResolveMethod(TokenAt(il, offset));
-                if (called == null || called.DeclaringType == null) return null;
-                return called.DeclaringType.FullName + ":" + called.Name;
+                if (body.Instructions[i].Offset == offset)
+                {
+                    ins = body.Instructions[i];
+                    return true;
+                }
             }
-            catch (Exception e) { Probe.ReportException(Slot, "G9043", e); return null; }
+            return false;
         }
 
-        private static string FieldAt(byte[] il, Module module, int offset)
+        private static string CallAt(IlBody body, int offset)
         {
-            if (il == null || module == null || offset < 0 || offset + 4 >= il.Length) return null;
-            byte op = il[offset];
-            if (op != 0x7B && op != 0x7E) return null;
-            try
-            {
-                FieldInfo fld = module.ResolveField(TokenAt(il, offset));
-                if (fld == null || fld.DeclaringType == null) return null;
-                return fld.DeclaringType.FullName + ":" + fld.Name;
-            }
-            catch (Exception e) { Probe.ReportException(Slot, "G9043", e); return null; }
+            IlInstruction ins;
+            if (!TryInstrAt(body, offset, out ins)) return null;
+            if (ins.OpCode != 0x28 && ins.OpCode != 0x6F && ins.OpCode != 0x73) return null;
+            MemberInfo member;
+            string error;
+            if (!SafeIlReader.TryResolveToken(body, ins, null, null, out member, out error)) return null;
+            MethodBase called = member as MethodBase;
+            if (called == null || called.DeclaringType == null) return null;
+            return called.DeclaringType.FullName + ":" + called.Name;
         }
 
-        private static int CountFieldRefs(byte[] il, Module module, string want)
+        private static string FieldAt(IlBody body, int offset)
+        {
+            IlInstruction ins;
+            if (!TryInstrAt(body, offset, out ins)) return null;
+            if (ins.OpCode != 0x7B && ins.OpCode != 0x7E) return null;
+            MemberInfo member;
+            string error;
+            if (!SafeIlReader.TryResolveToken(body, ins, null, null, out member, out error)) return null;
+            FieldInfo fld = member as FieldInfo;
+            if (fld == null || fld.DeclaringType == null) return null;
+            return fld.DeclaringType.FullName + ":" + fld.Name;
+        }
+
+        private static int CountFieldRefs(IlBody body, string want)
         {
             int n = 0;
-            if (il == null || module == null) return 0;
-            for (int i = 0; i + 4 < il.Length; i++)
+            if (body == null || body.Instructions == null) return 0;
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                byte op = il[i];
-                if (op != 0x7B && op != 0x7E) continue;          
-                try
-                {
-                    FieldInfo fld = module.ResolveField(TokenAt(il, i));
-                    if (fld != null && fld.DeclaringType != null &&
-                        fld.DeclaringType.FullName + ":" + fld.Name == want) n++;
-                }
-                catch (Exception e) { Probe.ReportException(Slot, "G9043", e); }
+                IlInstruction ins = body.Instructions[i];
+                if (ins.OpCode != 0x7B && ins.OpCode != 0x7E) continue;
+                MemberInfo member;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, null, null, out member, out error)) continue;
+                FieldInfo fld = member as FieldInfo;
+                if (fld != null && fld.DeclaringType != null &&
+                    fld.DeclaringType.FullName + ":" + fld.Name == want) n++;
             }
             return n;
         }
 
-        private static string ExpectCall(byte[] il, Module module, int offset, string want)
+        private static string ExpectCall(IlBody body, int offset, string want)
         {
-            string got = CallAt(il, module, offset);
+            string got = CallAt(body, offset);
             if (got == want) return null;
             return "偏移 IL_" + offset.ToString("x4") + " 期望调用 " + want + "，实测 " + (got == null ? "(非 call/callvirt 或解析失败)" : got);
         }
 
-        private static string ExpectField(byte[] il, Module module, int offset, string want)
+        private static string ExpectField(IlBody body, int offset, string want)
         {
-            string got = FieldAt(il, module, offset);
+            string got = FieldAt(body, offset);
             if (got == want) return null;
             return "偏移 IL_" + offset.ToString("x4") + " 期望字段 " + want + "，实测 " + (got == null ? "(非 ldfld/ldsfld 或解析失败)" : got);
         }
 
-        private static string ExpectFloat(byte[] il, int offset, float want)
+        private static string ExpectFloat(IlBody body, int offset, float want)
         {
-            if (il == null || offset < 0 || offset + 4 >= il.Length) return "偏移 IL_" + offset.ToString("x4") + " 越界";
-            if (il[offset] != 0x22) return "偏移 IL_" + offset.ToString("x4") + " 不是 ldc.r4（opcode=0x" + il[offset].ToString("x2") + "）";
-            float got = BitConverter.ToSingle(il, offset + 1);
+            IlInstruction ins;
+            if (!TryInstrAt(body, offset, out ins)) return "偏移 IL_" + offset.ToString("x4") + " 越界";
+            if (ins.OpCode != 0x22) return "偏移 IL_" + offset.ToString("x4") + " 不是 ldc.r4（opcode=0x" + ((ins.OpCode >= 0xFE00 ? 0xFE : ins.OpCode).ToString("x2")) + "）";
+            float got = (float)ins.FloatValue;
             if (got == want) return null;
             return "偏移 IL_" + offset.ToString("x4") + " 常量=" + got.ToString("R") + "，1.7 实测 " + want.ToString("R");
         }

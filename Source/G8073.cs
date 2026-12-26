@@ -78,18 +78,7 @@ namespace RimLean
         // 任一锚点漂移/State.Blocked/解析失败/形态不符/异常 ⇒ 两个 transpiler 一律返回原始 codes（NOP 降级），
         // 绝不产出坏 IL、绝不抛。Validate 只做锚点静态校验、绝不引用运行时 State。
         public const string ContractDescription =
-            "安全阀：仅当 1.7 实测形态逐字成立（Execute codeSize=226/实例 void(int32)/Assembly-CSharp.dll/" +
-            "get_IsCreated/IsValidQuery/Interlocked.Increment 均由 transpiler 形态定位；IsValidQuery 私有实例 " +
-            "bool(TileQueryParams&,CachedTileData&)/codeSize=144/首末字节+同程序集 MethodDef 字节锚；" +
-            "countNormal/maximum int、closest bool、closestResults NativeArray 字段；负对照）才改写；" +
-            "锚点漂移/State.Blocked/解析失败/形态不符/异常一律 NOP 降级返回原始 codes，绝不产出坏 IL、绝不抛。" +
-            "Validate 只做锚点静态校验、绝不引用运行时 State。" +
-            "消除被点名的成本主体：结果数组上限 50 饱和后，" +
-            "early-out 门因 closestResults.IsCreated 恒真而永不开启，全层瓦片仍完整执行 IsValidQuery 与原子递增。" +
-            "机制=ExecTranspiler 把 ldflda closestResults+call get_IsCreated 改为 ldfld closest 恢复早退门，" +
-            "ValidTranspiler 在 IsValidQuery 入口插 O(1) 门 countNormal>maximum && !closest ⇒ return false；" +
-            "closest=true 最近查询完整保留。非缓存（规避 G8004/G8012/G8022）。2 个方法全部挂载（2/2）。" +
-            "不含任何预计提升百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。与 G8041 目标重复，现行同类处理由 G8041 承担。";
 
         private const int ExecCodeSize = 226;
         private const int ValidCodeSize = 144;

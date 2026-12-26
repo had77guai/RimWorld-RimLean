@@ -91,15 +91,7 @@ namespace RimLean
         
         // Validate 只做锚点静态校验、绝不引用运行时 State。
         public const string ContractDescription =
-            "安全阀：仅当 1.7 实测形态逐字成立（SampleOneShotManagerUpdate codeSize=262/实例 void/Assembly-CSharp.dll/" +
-            "首 0x16 末 0x2a/newobj1 call4 callvirt15 ldfld17 ret18 pop1 blt2 blt.s1 ldftn1/" +
-            "samples token×5/cleanupList token×3/尾部相对字节形/负对照不存在）才改写；" +
-            "漂移/匹配失败/异常一律原始 IL（NOP 降级）。Validate 只做锚点静态校验、绝不检查 State。" +
-            "消除目标成本主体：方法体尾部 samples.RemoveAll(s => cleanupList.Contains(s)) " +
-            "的 Func 委托分配+O(n·m) Contains。机制=transpiler 把 [ldarg.0/ldfld samples/ldarg.0/ldftn b__11_0/" +
-            "newobj Func/callvirt RemoveAll/pop] 尾段原地改为 [ldarg.0/ldfld samples/ldarg.0/ldfld cleanupList/call Compact/nop/nop]，" +
-            "helper 用引用身份 HashSet 双指针原地压缩（O(n+m)、0 委托、稳定保序）。成本主体 1/1 全挂。非缓存。" +
-            "不含任何预计提升百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：一次性音效更新的删除改为双指针压缩列表。与 G2167 目标重复，现行同类处理由 G2167 承担。";
 
         private const int CodeSizeCheck = 262;
         

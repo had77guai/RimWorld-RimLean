@@ -236,8 +236,9 @@ namespace RimLean
                 rewrites += siteIdx.Count + 1;
                 return list;
             }
-            catch
+            catch (Exception ex)
             {
+                Gate.Block(State, "G9316.Transpiler失败/" + Gate.Desc(ex));
                 // Fail-safe：交还未改动的 snapshot，绝不交还原可能已被部分改写的 list；
                 //   snapshot 都建不出时回退入参本身，此时入参同样未被触碰。
                 return snapshot ?? instructions;

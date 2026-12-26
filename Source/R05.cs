@@ -92,41 +92,27 @@ namespace RimLean
         private static bool CallsCount(MethodBase method, MethodBase target)
         {
             if (method == null || target == null) return false;
-            byte[] code;
-            try
-            {
-                MethodBody body = method.GetMethodBody();
-                code = body == null ? null : body.GetILAsByteArray();
-            }
-            catch (Exception) { return false; }
-            if (code == null) return false;
-            Module module = method.Module;
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = method.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (method.IsGenericMethod) _methodArgs = method.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(method, null, out _body) || _body == null || _body.Instructions == null) return false;
             int token = target.MetadataToken;
-            for (int i = 0; i < code.Length; i++)
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                byte op = code[i];
-                if (op == 0x28 || op == 0x6F || op == 0x73)
-                {
-                    if (i + 4 >= code.Length) break;
-                    int raw = code[i + 1] | (code[i + 2] << 8) | (code[i + 3] << 16) | (code[i + 4] << 24);
-                    MethodBase callee;
-                    try { callee = module.ResolveMethod(raw); }
-                    catch (Exception) { continue; }
-                    if (callee != null && callee.MetadataToken == token) return true;
-                }
-                else if (op == 0xFE)
-                {
-                    if (i + 5 >= code.Length) break;
-                    int raw = code[i + 2] | (code[i + 3] << 8) | (code[i + 4] << 16) | (code[i + 5] << 24);
-                    MethodBase callee;
-                    try { callee = module.ResolveMethod(raw); }
-                    catch (Exception) { continue; }
-                    if (callee != null && callee.MetadataToken == token) return true;
-                }
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x28 && _ins.OpCode != 0x6F && _ins.OpCode != 0x73
+                    && _ins.OpCode != 0xFE06 && _ins.OpCode != 0xFE07) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                MethodBase callee = _member as MethodBase;
+                if (callee != null && callee.MetadataToken == token) return true;
             }
             return false;
         }
-
         public static string Validate()
         {
             Resolve();

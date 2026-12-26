@@ -86,16 +86,7 @@ namespace RimLean
         // 安全阀：只把全局相位常量替换为按图错相的同值域相位；每图仍每 120 tick 均化一次，
         // 不改房间集合/温度算法；漂移即 Block，异常一律原样 IL / 回退相位 7，catch 绝不 return false。
         public static string ContractDescription =
-            "安全阀：只把 MapTemperatureTick 内全局相位常量 7（ldc.i4.7 / 0x1D）替换为 " +
-            "(7 + Gen.HashOffset(map.uniqueID)%120)%120，每图仍每 120 tick 恰好均化一次，仅相位偏移，" +
-            "不改均化算法/房间集合/玩家可见状态；Validate 形态/codeSize/真实 IL 字节锚/相位常量唯一性/" +
-            "负对照任一漂移 ⇒ 非 null ⇒ Gate Block；transpiler 与助手任何异常一律原样 IL / 回退相位 7 " +
-            "(fail-open)，catch 绝不 return false，Blocked 仅在运行时路径守卫，Validate 绝不引用 State。" +
-            "消除点名的成本主体：TicksGame%120==7 把 N 张地图的全房间 " +
-            "EqualizeTemperature 钉死在同一 tick 叠加成尖峰；门/通风口已用 HashOffset 错相而房间均化未做。" +
-            "1.7 直读 MapTemperatureTick void codeSize=101，相位常量 ldc.i4.7(0x1D) 仅 1 处；" +
-            "Gen.HashOffset(int) Public Static int32(int32) codeSize=12。transpiler 改那一处为 PhaseFor 调用，" +
-            "PhaseFor 真实调用点名的 HashOffset；两方法全挂全完整覆盖（2/2）。不含任何预计提升百分比数字。";
+            "已停用，不生效。开启也不会生效，本模块不提供优化。与 G8016 目标重复，同类处理由 G8016 承担（以当前启用状态为准）。";
 
         private const int TargetCodeMT = 101;
         private const int TargetCodeHash = 12;

@@ -392,33 +392,31 @@ namespace RimLean
         // 统计方法体内解析到 (owner, member) 的 token 数。
         
         private static int CountRefs(MethodBase host, Type owner, string member)
+    {
+        if (host == null || owner == null) return -1;
+        IlBody decoded;
+        if (!SafeIlReader.TryDecode(host, new IlWorkBudget(), out decoded) || decoded == null || decoded.Instructions == null) return -1;
+            Type[] typeArgs = null;
+            if (host.DeclaringType != null && host.DeclaringType.IsGenericType) typeArgs = host.DeclaringType.GetGenericArguments();
+            Type[] methodArgs = null;
+            MethodInfo gmi = host as MethodInfo;
+            if (gmi != null && gmi.IsGenericMethod) methodArgs = gmi.GetGenericArguments();
+        int n = 0;
+        for (int i = 0; i < decoded.Instructions.Length; i++)
         {
-            if (host == null || owner == null) return -1;
-            byte[] il = IlBytes(host);
-            if (il == null) return -1;
-            Module mod = host.Module;
-            int n = 0;
-            for (int i = 1; i + 4 < il.Length; i++)
-            {
-                byte op = il[i - 1];
-                if (op != 0x28 && op != 0x6F && op != 0x73 && op != 0x7B && op != 0x7C
-                    && op != 0x7D && op != 0x7E && op != 0x7F && op != 0x80) continue;
-                int tok = BitConverter.ToInt32(il, i);
-                MemberInfo m = null;
-                try { m = mod.ResolveMember(tok, null, null); }
-                catch (Exception e)
-                {
-                    Probe.ReportException(Slot, "G9107", e);
-                    try { m = mod.ResolveMethod(tok, null, null); } catch (Exception ex) { Probe.ReportException(Slot, "G9107", ex); continue; }
-                }
-                if (m == null || m.Name != member) continue;
+            IlInstruction ins = decoded.Instructions[i];
+            if (ins.Class != IlOperandClass.Token) continue;
+            if (ins.OpCode != 0x28 && ins.OpCode != 0x6F && ins.OpCode != 0x73 && ins.OpCode != 0x7B && ins.OpCode != 0x7C && ins.OpCode != 0x7D && ins.OpCode != 0x7E && ins.OpCode != 0x7F && ins.OpCode != 0x80) continue;
+            MemberInfo m; string resolveError;
+            if (!SafeIlReader.TryResolveToken(decoded, ins, typeArgs, methodArgs, out m, out resolveError)) continue;
+if (m == null || m.Name != member) continue;
                 Type dt = m.DeclaringType;
                 if (dt == null) continue;
                 if (dt == owner) { n++; continue; }
                 if (dt.IsGenericType && dt.GetGenericTypeDefinition() == owner) n++;
-            }
-            return n;
         }
+        return n;
+    }
 
         private static byte[] IlBytes(MethodBase m)
         {

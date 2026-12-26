@@ -32,11 +32,7 @@ namespace RimLean
         
         
         public const string ContractDescription =
-            "安全阀：only rewrite when 1.7 shape holds (UIRoot_Play.UIRootOnGUI codeSize=254/" +
-            "instance void/Assembly-CSharp.dll/first 02 last 2A/IL=28 IL=6F/" +
-            "World.WorldOnGUI instance void/base UIRootOnGUI contains WorldOnGUI/negative control absent)." +
-            "Any drift or exception => original IL (NOP downgrade, no RemoveAt => branch target IL preserved)." +
-            "Validate static-only, never references runtime State. No projected-gain percentage.";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。与 G8052 目标重复，现行同类处理由 G8052 承担。";
 
         private const int CodeSizeTarget = 254;
         private const string SyntheticCheck = "UIRootOnGUI_G8070_SYNTHETIC_zzz";

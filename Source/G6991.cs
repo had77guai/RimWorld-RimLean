@@ -82,7 +82,7 @@ namespace RimLean
     //
     //   能失败的检验（交测试验证与成果审查）：
     //     · 编译级：负对照 NEG_RC≠0；/deterministic+ 两次 sha256 一致；反射见证 DLL 含 RimLean.G6991。
-    //     · Validate 可失败锚点：policy≠v4 / 宿主≠V17 / Targets()≠2 /
+    //     · （停用后注记：本模块已退役，Validate 恒返退役原因；其后旧锚点描述为退役前历史，不再据此判定。）
     
     //       drawShooting 字段 / ToStringPercent(float) / String.Concat 任一缺失 / Transpiler
     //       签名不符 / synthetic 成员出现 ⇒ Gate Block。
@@ -106,42 +106,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G6991.D6.2.00042.throwdebugtext-arg-guard.v2";
         public const string ContractDescription =
-            "G6991 eliminates the ONE named cost of D6.2#00042:\n" +
-            "  the UNCONDITIONAL string concat / ToStringPercent percent-format heap allocation of\n" +
-            "  ThrowDebugText argument at all 10 call sites in Verse.Projectile::CheckForFreeIntercept\n" +
-            "  (Verse.IntVec3) + Verse.Projectile::ImpactSomething while DebugViewSettings.drawShooting\n" +
-            "  is OFF; ONE HarmonyTranspiler guards EVERY arg-build site, whole plane removed, no half.\n" +
-            "What (entry D6.2 #00042, verbatim): ThrowDebugText's ARGUMENT (string\n" +
-            "  concat / ToStringPercent format) is built at every call site BEFORE the method\n" +
-            "  body checks DebugViewSettings.drawShooting and returns; so when debugging is OFF\n" +
-            "  every intercept candidate / sampled cell still allocates at least one string.\n" +
-            "  1.7 real IL: ThrowDebugText = ldsfld drawShooting; brfalse -> ret; only then\n" +
-            "  MoteMaker.ThrowText. CheckForFreeIntercept has 5 ThrowDebugText calls,\n" +
-            "  ImpactSomething 5, with GenText::ToStringPercent + String::Concat arg-building\n" +
-            "  instructions (22 ldstr/format/concat ops) executed BEFORE each call. Named plane\n" +
-            "  = the unconditional string heap allocation when drawShooting is off (ONE plane;\n" +
-            "  candidate x cell is scale, same-family). Verb_LaunchProjectile note is a\n" +
-            "  different type/method, not this row's named 2nd plane.\n" +
-            "How: ONE HarmonyTranspiler applied to BOTH named bodies (CheckForFreeIntercept,\n" +
-            "  ImpactSomething). At each ToStringPercent / String.Concat / ThrowDebugText arg\n" +
-            "  build site it inserts a drawShooting guard: OFF => push a shared static empty\n" +
-            "  string (NO new allocation, skip ToStringPercent/Concat), ON => run the original\n" +
-            "  format/concat verbatim. ThrowDebugText itself is left intact (it still early-\n" +
-            "  returns when off). Both method bodies' all call sites are covered, so the whole\n" +
-            "  named cost is eliminated, not half. State off / Gate false / probe miss /\n" +
-            "  exception / pattern miss => emit original IL unchanged (fail-open). No intercept\n" +
-            "  math / Rand / Impact order / host field writes. JIT transpiler UNVERIFIED (2.2):\n" +
-            "  runtime effect is for the result review / real loader, NOT claimed here.\n" +
-            "Equivalence: ON => exact same arg strings; OFF => args were discarded anyway, so\n" +
-            "  replacing with empty is unobservable; intercept results bit-identical.\n" +
-            "  Registered residual (behavior_risk MEDIUM): mods watching ToStringPercent/Concat\n" +
-            "  call counts, mods making ThrowDebugText consume its arg while off, JIT stability.\n" +
-            "Coexist: precise anchor in live 403 .cs = 0 hits, Core.cs coexist table 0, live 19\n" +
-            "  G69xx manifest 0 -> no 5.3 coverage, no shared target. Verb_LaunchProjectile =\n" +
-            "  same-type-different-method note, not a real patch target.\n" +
-            "Safety: Validate anchors (policy v4 / V17 / Targets==2 / all sigs + fields present\n" +
-            "  / Transpiler signature / synthetic absent) mismatch => Block.\n" +
-            "Boundary: isolated candidate; no runtime side effects outside this file.\n";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。与 G6967 目标重复，现行同类处理由 G6967 承担。";
         public const string CoveredEntries =
             "Covers D6.2#00042, one row.\n" +
             "  Named cost (L42 verbatim): ThrowDebugText argument string concat/format heap\n" +
@@ -162,7 +127,7 @@ namespace RimLean
         private static string resolveDiagnostic = ""; // 明确诊断记录，绝不静默吞异常
         private static long faults, guards, passthru;
 
-        // ★ RimLean 探针：Slot=manifest 行号(401)，各分支计数见对应补丁方法。
+        // ★ RimLean 探针：Slot=manifest 0 基行号(400)，各分支计数见对应补丁方法。
         private const int Slot = 400;
         public static void Bind(ModuleState state) { State = state; }
 

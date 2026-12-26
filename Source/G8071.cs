@@ -95,14 +95,7 @@ namespace RimLean
 
         // 安全阀：仅 1.7 实测形态与全部锚点逐字成立才改写；任一漂移/Blocked/异常 ⇒ 回退原版 Remove + fail-open。
         public const string ContractDescription =
-            "安全阀：消除的成本主体中唯一可无损消除的部分——" +
-            "ThingOwner::DoTick 逆序销毁清理里 Remove(at) 内含 Contains+LastIndexOf 两次 O(n) 重扫，" +
-            "批量销毁时退化为 O(n²)。机制=原地改写（transpiler）：在唯一一处 callvirt Remove(Thing) 前插入当前" +
-            "逆序下标 num，换成 call RemoveFast(owner,at,num)（返回 bool，保留后随 pop，净栈差 0）。" +
-            "RemoveFast 在 list[num]===at（绝大多数情况）时 O(1) 清空 holdingOwner+RemoveAt+NotifyRemoved，" +
-            "否则/at 移动/块解析失败/未离表异常一律回退原版 Remove(at)；已离表后异常原样上抛绝不伪报。State 守卫只在 Prefix。无缓存" +
-            "（无 G8004 窗口/周期、无 G8012 泛型键风险）。c12=1 单目标 1/1 全部挂载、全覆盖。" +
-            "Validate 只做锚点静态校验、绝不检查 State；合同不含任何收益百分比预测数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。与 G8021 目标和机制重复，同类处理由 G8021 承担（以当前启用状态为准）。";
 
         private const int CodeSizeDoTick = 67;
 

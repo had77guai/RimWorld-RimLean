@@ -295,19 +295,20 @@ namespace RimLean
         ///   按全名比永不相等 ⇒ 这里先剥掉 "[[ … ]]" 再比。</summary>
         private static int CountRefs(MethodBase host, string typeName, string memberName)
         {
-            byte[] il = IlBytes(host);
-            if (il == null) return -1;
-            Module mod = host.Module;
+            if (host == null) return -1;
+            IlBody body;
+            if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return -1;
             Type[] ta = null, ma = null;
             try { ta = host.DeclaringType != null && host.DeclaringType.IsGenericType ? host.DeclaringType.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1202", e); }
             try { ma = host.IsGenericMethod ? host.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1202", e); }
             int n = 0;
-            for (int i = 0; i + 4 < il.Length; i++)
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                byte op = il[i];
-                if (!(op == 0x28 || op == 0x6F || op == 0x73)) continue;   
-                MemberInfo mi = null;
-                try { mi = mod.ResolveMember(BitConverter.ToInt32(il, i + 1), ta, ma); } catch (Exception e) { Probe.ReportException(Slot, "G1202", e); mi = null; }
+                IlInstruction ins = body.Instructions[i];
+                if (!(ins.OpCode == 0x28 || ins.OpCode == 0x6F || ins.OpCode == 0x73)) continue;
+                MemberInfo mi;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, ta, ma, out mi, out error)) continue;
                 if (mi == null || mi.Name != memberName) continue;
                 Type dt = mi.DeclaringType;
                 if (dt == null) continue;

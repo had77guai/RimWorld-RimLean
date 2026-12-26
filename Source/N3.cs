@@ -239,19 +239,21 @@ namespace RimLean
                 !declaring.IsValueType && !declaring.IsPrimitive && !declaring.IsEnum)
                 return "属性写入 " + fullName + "." + method.Name;
 
-            byte[] il = null;
-            try { MethodBody b = method.GetMethodBody(); il = b == null ? null : b.GetILAsByteArray(); }
-            catch (Exception e) { Probe.ReportException(Slot, "N3", e); il = null; }
-            if (il == null) return null;
-            Module module = method.Module;
-            for (int i = 0; i < il.Length; i++)
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(method, null, out _body) || _body == null || _body.Instructions == null) return null;
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = method.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (method.IsGenericMethod) _methodArgs = method.GetGenericArguments();
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                if (il[i] != 0x28 && il[i] != 0x6F && il[i] != 0x73) continue;
-                if (i + 4 >= il.Length) continue;
-                int token = il[i + 1] | (il[i + 2] << 8) | (il[i + 3] << 16) | (il[i + 4] << 24);
-                MethodBase callee = null;
-                try { callee = module.ResolveMethod(token); }
-                catch (Exception e) { Probe.ReportException(Slot, "N3", e); callee = null; }
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x28 && _ins.OpCode != 0x6F && _ins.OpCode != 0x73) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                MethodBase callee = _member as MethodBase;
                 if (callee == null) continue;
                 string failure = Walk(callee, depth - 1, seen);
                 if (failure != null) return failure;

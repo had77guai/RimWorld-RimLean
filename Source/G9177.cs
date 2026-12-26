@@ -169,29 +169,37 @@ namespace RimLean
             byte[] il = mb == null ? null : mb.GetILAsByteArray();
             if (il == null || il.Length == 0) return "G9177 目标方法体不可读";
             // 自校准结构断言 (不写死历史计数): 体内 get_LabelCap 调用 token 至少 1 处.
-            int labelCapCalls = FindTokenOffsets(il, labelCapGetter).Count;
+            int labelCapCalls = FindTokenOffsets(labelCapGetter).Count;
             if (labelCapCalls < 1)
                 return "G9177 结构漂移：体内未找到 get_LabelCap 调用（count=" + labelCapCalls + "）";
             return null;
         }
 
         
-        private static List<int> FindTokenOffsets(byte[] il, MethodBase want)
+        private static List<int> FindTokenOffsets(MethodBase want)
+    {
+        List<int> hitsFound = new List<int>();
+        if (want == null || targetMethod == null) return hitsFound;
+        IlBody decoded;
+        if (!SafeIlReader.TryDecode(targetMethod, new IlWorkBudget(), out decoded) || decoded == null || decoded.Instructions == null) return hitsFound;
+            Type[] typeArgs = null;
+            if (targetMethod.DeclaringType != null && targetMethod.DeclaringType.IsGenericType) typeArgs = targetMethod.DeclaringType.GetGenericArguments();
+            Type[] methodArgs = null;
+            MethodInfo gmi = targetMethod as MethodInfo;
+            if (gmi != null && gmi.IsGenericMethod) methodArgs = gmi.GetGenericArguments();
+        for (int i = 0; i < decoded.Instructions.Length; i++)
         {
-            List<int> hitsFound = new List<int>();
-            if (il == null || want == null || targetMethod == null || targetMethod.Module == null) return hitsFound;
-            for (int i = 1; i + 4 <= il.Length; i++)
-            {
-                int tok = BitConverter.ToInt32(il, i);
-                int table = (tok >> 24) & 0xFF;
-                if (table != 0x06 && table != 0x0A && table != 0x2B) continue;
-                MethodBase found;
-                try { found = targetMethod.Module.ResolveMethod(tok); }
-                catch (Exception e) { Probe.ReportException(Slot, "G9177", e); continue; }
-                if (SameMethodBase(found, want)) hitsFound.Add(i);
-            }
-            return hitsFound;
+            IlInstruction ins = decoded.Instructions[i];
+            if (ins.Class != IlOperandClass.Token) continue;
+            int table = (ins.Token >> 24) & 0xFF;
+            if (table != 0x06 && table != 0x0A && table != 0x2B) continue;
+            MemberInfo resolved; string resolveError;
+            if (!SafeIlReader.TryResolveToken(decoded, ins, typeArgs, methodArgs, out resolved, out resolveError)) continue;
+            MethodBase found = resolved as MethodBase;
+            if (SameMethodBase(found, want)) hitsFound.Add(ins.Offset);
         }
+        return hitsFound;
+    }
 
         private static bool SameMethodBase(MethodBase a, MethodBase b)
         {

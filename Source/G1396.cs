@@ -86,41 +86,7 @@ namespace RimLean
         public const string ContractId = "G1396.D8.7.planetlayerdef-line-material-memoize.v1";
 
         public const string ContractDescription =
-            "本模块消除本条点名的成本\n" +
-            "RimWorld.PlanetLayerDef.WorldLineMaterial / WorldLineMaterialHighVis 是只读属性，\n" +
-            "每次 get 都重新构造 MaterialRequest 并走 MaterialPool.MatFrom 的字典哈希查询。\n" +
-            "1.7 IL 检查：两个 getter 各 codeSize=27 / **7 条指令**（ldsfld OneSidedLineTexPath /\n" +
-            "ShaderDatabase::WorldOverlayTransparent + ldfld lineColor + ldc.i4 3590 + call MatFrom）；\n" +
-            "MaterialPool.MatFrom(MaterialRequest) codeSize=.../... 条，IL ldsfld matDictionary +\n" +
-            "IL callvirt Dictionary.TryGetValue（MaterialRequest, out Material）⇒ 每次访问一次\n" +
-            "结构体构造 + 一次哈希查询。调用点交叉引用（已解码方法数 79,646）：两个 getter 各\n" +
-            "**1 个**调用方，均为 GenDraw::DrawWorldRadiusRing（IL/IL）⇒ 每条连线每帧各一次。\n" +
-            "机制：对两个 getter 加**前缀记忆化**，键 =(def 实例, 槽位)，槽位 2 个。\n" +
-            "成立前提（三条均为 IL/字段面读出，非推断）\n" +
-            "  ① lineColor 运行期不变：全程序集字段扫描（field_site_tokens=2,327,848）实测\n" +
-            "     lineColor **仅 2 处引用且 2 处全是读（ldfld）、0 处写（stfld）** ⇒ 只在 XML\n" +
-            "     载入期写入，运行期不可变。\n" +
-            "  ② OneSidedLineTexPath / OneSidedLineOpaqueTexPath / WorldOverlayTransparent /\n" +
-            "     WorldOverlayAdditiveTwoSided 各**仅 1 处引用**，全部是上述 getter 内的 ldsfld 读。\n" +
-            "  ③ 缓存容量有界：键为 PlanetLayerDef 实例（Def 数 = 行星层数，小常数）× 2 槽，\n" +
-            "     恒定条目数，不随帧数或世界对象数增长，无泄漏、无需驱逐。\n" +
-            "不改写任何指令、不动任何偏移 ⇒ 无锚点漂移面；不用 transpiler。\n" +
-            "行为差异面（逐字）\n" +
-            "  · 正常路径**逐位等价**：记忆值即原版 MatFrom 对同一请求返回的**同一 Material 实例**\n" +
-            "    （MatFrom 自身有 matDictionary 兜底，同请求必然返回同对象）⇒ 引用相等，渲染不变。\n" +
-            "  · 唯一边界差异：若外部 mod 反射改写某 def 的 lineColor 或上述静态 shader 字段，\n" +
-            "    本模块会继续返回旧材质直到 Clear/Invalidate；原版每次访问重新取值。\n" +
-            "    原版 IL 中这些字段无任何写入点，故该差异只在「外部反射改写」这一非原版前提下成立。\n" +
-            "安全阀\n" +
-            "  · 缓存容量恒为 层数×2；前缀异常 ⇒ 放行原实现（fail-closed）；\n" +
-            "  · Validate 必须证明两个 getter 的 IL 形态（各 7 条指令、各恰好 1 次\n" +
-            "    MatFrom 调用、各恰好 1 次 lineColor 读），并含**负对照**：lineColor 的写入点数\n" +
-            "    必须为 0——把它改坏须能验证判据变 Block。\n" +
-            "  · 命中数 ≠ 1 ⇒ Validate 直接 Block，绝不安装。\n" +
-            "\n" +
-            "  本模块完整消除本条涉及的唯一成员 MaterialPool 字典查询这一成本；但详细说明同时\n" +
-            "  提到的「航线 DrawWorldLine 取材质」调用链属绘制面，本模块**未覆盖**。补丁目标为两个\n" +
-            "  RimWorld.PlanetLayerDef::get_WorldLineMaterial / get_WorldLineMaterialHighVis。";
+            "这个模块已经退役，开启也不会生效，不提供任何优化。";
 
         // 1.7 IL 检查指纹（宿主 a97a01c4…4e751）
         private const int ExpectedInstrCount = 7;        // 两个 getter 均为 7

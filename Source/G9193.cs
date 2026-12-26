@@ -188,7 +188,7 @@ namespace RimLean
             if (instructions == null) return instructions;
             List<CodeInstruction> snapshot;
             try { snapshot = IL.Copy(instructions); }
-            catch (Exception) { return instructions; }
+            catch (Exception e) { Probe.ReportException(Slot, "G9193", e); return instructions; }
             try
             {
                 Resolve();

@@ -263,24 +263,31 @@ namespace RimLean
                 if (codeSize != il.Length) return false;
                 bool hasCurrentData = false, hasPerma = false, hasCap = false;
                 bool hasAppend = false, hasResolve = false, hasAdjusted = false;
-                for (int i = 0; i + 4 < il.Length; i++)
-                {
-                    byte op = il[i];
-                    if (op != 0x28 && op != 0x6F) continue;
-                    int token = BitConverter.ToInt32(il, i + 1);
-                    MethodBase mb;
-                    try { mb = targetMethod.Module.ResolveMethod(token); }
-                    catch (Exception e) { Probe.ReportException(Slot, "G9283", e); continue; }
-                    if (mb == null) continue;
-                    string n = mb.Name;
-                    Type dt = mb.DeclaringType;
-                    if (n == "get_CurrentData" && dt == typeof(Trait)) hasCurrentData = true;
-                    else if (n == "GetPermaThoughts" && dt == typeof(Trait)) hasPerma = true;
-                    else if (n == "CapitalizeFirst") hasCap = true;
-                    else if (n == "AppendLine") hasAppend = true;
-                    else if (n == "Resolve") hasResolve = true;
-                    else if (n == "AdjustedFor") hasAdjusted = true;
-                }
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = targetMethod.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (targetMethod.IsGenericMethod) _methodArgs = targetMethod.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(targetMethod, null, out _body) || _body == null || _body.Instructions == null) return false;
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
+            {
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x28 && _ins.OpCode != 0x6F) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                MethodBase mb = _member as MethodBase;
+                if (mb == null) continue;
+                string n = mb.Name;
+                Type dt = mb.DeclaringType;
+                if (n == "get_CurrentData" && dt == typeof(Trait)) hasCurrentData = true;
+                else if (n == "GetPermaThoughts" && dt == typeof(Trait)) hasPerma = true;
+                else if (n == "CapitalizeFirst") hasCap = true;
+                else if (n == "AppendLine") hasAppend = true;
+                else if (n == "Resolve") hasResolve = true;
+                else if (n == "AdjustedFor") hasAdjusted = true;
+            }
                 return hasCurrentData && hasPerma && hasCap && hasAppend && hasResolve && hasAdjusted;
             }
             catch (Exception e)

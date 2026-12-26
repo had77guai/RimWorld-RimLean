@@ -120,23 +120,14 @@ namespace RimLean
     public static class G8059
     {
         public static ModuleState State;
-        // RimLean 特敏探针：Slot=manifest行号（459），打点在改写织入的助手 ScatterToArray（真实每调用路径）。
+        // RimLean 特敏探针：Slot=manifest 0 基行号（458），打点在改写织入的助手 ScatterToArray（真实每调用路径）。
         private const int Slot = 458;
         public const string ContractId = "G8059.D5.2.contiguouspowerbuildings-select-toarray-structscan.v2";
 
         
         // Validate 只做锚点静态校验、绝不引用运行时 State、不加 Gate 前置。
         public static string ContractDescription =
-            "安全阀：仅当 ContiguousPowerBuildings codeSize=461/静态 IEnumerable<CompPower>(Building)/" +
-            "Assembly-CSharp.dll/首 0x7E 末 0x2A/结构计数(newobj=1,call=10,callvirt=27,ldsfld=21)/负对照 逐字成立才改写；" +
-            "漂移/匹配不齐/解析失败/异常一律原样 IL（NOP 降级）。Validate 只做锚点静态校验、绝不检查 State、不加 Gate 前置。" +
-            "优化目标：ContiguousPowerBuildings 尾部 " +
-            "closedSet.Select(b=>b.PowerComp).ToArray 的 Select 迭代器/枚举器+Func 委托间接调用+ToArray 物化分配。" +
-            "机制=transpiler 把尾部 [pop/ldsfld/ldftn/newobj/dup/stsfld, call Select, call ToArray] " +
-            "改为 [NOP×6, Pop, call ScatterToArray]，helper 对 static HashSet<Building> 做 struct 枚举 " +
-            "直填 CompPower[]，栈形与元素/顺序/数量逐字等价。非缓存，不持有跨调用状态。" +
-            "锚点用与实际加载同路径的宽松形态锚（不写死 token 字节、不依赖编译生成字段名）。" +
-            "成本主体 1/1 全覆盖。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。与 G8058 目标相同，现行同类处理由 G8058 承担。";
 
         private const int CodeSizeCheck = 461;
         private const string SyntheticCheck = "ContiguousPowerBuildings_G8059_SYNTHETIC_zzz";

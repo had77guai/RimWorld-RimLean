@@ -577,8 +577,8 @@ namespace RimLean
             int gotNops = S062IlScan.CountInstructions(method);
             int gotSize = S062IlScan.CodeSize(method);
             if (gotNops != nops || gotSize != codeSize)
-                return method.DeclaringType.FullName + "." + method.Name + " 形态=" + gotNops + "/" + gotSize +
-                       "，要求" + nops + "/" + codeSize;
+                return method.DeclaringType.FullName + "." + method.Name + " 形态(指令数/字节数)=" + gotNops + "/" + gotSize +
+                       "，要求(指令数/字节数)" + nops + "/" + codeSize;
             if (requiredCall != null)
             {
                 int n = S062IlScan.CountCall(method, requiredCall, callType);

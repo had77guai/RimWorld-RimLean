@@ -153,51 +153,7 @@ namespace RimLean
         public const string ContractId = "G6990.D7.5.00028.situation-label-recache-cache.v1";
 
         public const string ContractDescription =
-            "What (entry D7.5 #00028, verbatim): GetPawnSituationLabel re-runs TWO walks\n" +
-            "  for EVERY visible social-tab row on EVERY frame -- PawnUtility.IsKidnappedPawn\n" +
-            "  (full all-faction kidnapped-list scan) and QuestUtility.GetAllQuestPartsOfType<\n" +
-            "  QuestPart_LendColonistsToFaction>(true).FirstOrDefault (full quest x full quest-part\n" +
-            "  type match) -- merely to decide one near-constant state 'is this pawn lent/kidnapped'.\n" +
-            "  1.7 real IL (verified against the host assembly): both walks are IL and\n" +
-            "  IL INSIDE this one method; there is no Rand and no host field write in the body,\n" +
-            "  so with state unchanged the result is a pure function of (pawn, fromPOV). The entry\n" +
-            "  says the result is suitable for caching to the Recache cycle (G10). Named cost = the\n" +
-            "  per-row-per-frame repetition of BOTH walks (one face, two legs of one judgment).\n" +
-            "How: ONE [HarmonyPrefix]+[HarmonyPostfix] on GetPawnSituationLabel(Pawn,Pawn).\n" +
-            "  Invalidation key = SocialCardUtility.cachedEntries List<T>._version (Recache always\n" +
-            "  calls List.Sort -> _version++), plus cachedForPawn reference as a switch guard.\n" +
-            "  On a generation change the whole table is cleared. Within a generation the first\n" +
-            "  (pawn,fromPOV) call runs the original and Postfix stores the string; later calls\n" +
-            "  hit the cache -> Prefix sets ref string __result and returns false, so the ENTIRE\n" +
-            "  method body (both the kidnapped scan and the quest-part walk) is skipped, not half.\n" +
-            "  __state carries 'passed through' between Prefix and Postfix; a cache hit (return\n" +
-            "  false) still runs Postfix which then does nothing. fail-open covers State off /\n" +
-            "  Gate false / probe miss / exception / null cachedEntries; Gate.Block on any fault.\n" +
-            "  Zero host field writes. Single patch target avoids the multi-target parameter-name trap.\n" +
-            "Exact fix (load-time shape only; mechanism unchanged): the earlier version resolved\n" +
-            "  the _version handle by reading the host static field VALUE at load time\n" +
-            "  (GetValue(null)), which ran SocialCardUtility's cctor chain and made Gate.Initialize\n" +
-            "  Block the module permanently. G6990 resolves _version from pure BCL generic metadata\n" +
-            "  (fCachedEntries.FieldType -> typeof(List<>).MakeGenericType(elem) -> AccessTools.Field\n" +
-            "  '_version', G6964 pattern): Validate/EnsureResolved do ZERO host static field value\n" +
-            "  reads; GetValue(null) is allowed only in the runtime Prefix/Postfix lazy path.\n" +
-            "Equivalence: with state unchanged the original returns the same pure-function string\n" +
-            "  each frame; the cache returns that first value. DrawPawnSituationLabel still runs\n" +
-            "  its Truncate/Widgets.Label unchanged. Every Recache re-enables the original.\n" +
-            "  Registered residual surface (behavior_risk MEDIUM, NOT claimed absolute zero):\n" +
-            "  a state change inside one Recache cycle is reflected by the original frame-by-frame\n" +
-            "  but by the cache only at the next Recache (<=1 cycle display lag); multi-window\n" +
-            "  cachedForPawn is a global static so cross-window pawn switches just invalidate.\n" +
-            "  A/D adjudicated by the result review, NOT claimed as fixed.\n" +
-            "Coexist: precise anchor in all Source .cs = 0 hits, Core.cs coexist table 0 (only\n" +
-            "  M07,G1 -> BattleLog.ReduceToCapacity), G6986/G528 patch distinct methods, and\n" +
-            "  G2308/G2309/G2336 patch TipRegion not SocialCardUtility -> no 5.3 coverage, no shared target.\n" +
-            "Safety: Validate anchors (policy v4 / V17 / Targets==1 / GetPawnSituationLabel+\n" +
-            "  Recache signatures / cachedEntries+cachedForPawn+List._version metadata / Prefix+Postfix\n" +
-            "  signatures / synthetic absent) any mismatch => Block; reflection GetMethod uses\n" +
-            "  explicit parameter-type arrays (G6967 AmbiguousMatchException lesson);\n" +
-            "  any exception / State off => passthrough, never a bad short-circuit.\n" +
-            "Boundary: isolated candidate; no runtime side effects outside this file.\n";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。与 G6979 目标重复，现行同类处理由 G6979 承担。";
 
         public const string CoveredEntries =
             "Covers D7.5#00028, one row.\n" +
@@ -220,7 +176,7 @@ namespace RimLean
         private static int boundVersion = int.MinValue;
         private static object boundForPawn;
         private static readonly Dictionary<Key, string> Cache = new Dictionary<Key, string>(KeyCmp.Instance);
-        // ★ RimLean 探针：Slot=manifest 行号(400)，各分支计数见对应补丁方法。
+        // ★ RimLean 探针：Slot=manifest 0 基行号(399)，各分支计数见对应补丁方法。
         private const int Slot = 399;
         private static long calls, hits, misses, faults;
 

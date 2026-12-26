@@ -51,7 +51,7 @@
 //   G8016 同款 NOP 降级：锚点数不符 / State.Blocked / 助手未解析 / 任何异常 ⇒ 原样返回 IL，绝不留半改写、绝不抛。
 //
 
-//   Targets() 逐字返回 ReservedBy 的 2 个重载 MethodInfo，[HarmonyTargetMethods] 直接复用 ⇒ 目标方法族 2/2 全挂。
+//   Targets() 现为空返回（本模块已停用、零挂载）；本段其余机制描述为停用前历史原文，不再成立。
 
 //   plain 重载（3 参）经 IL 实读确认无该反射成本，挂 NOP 降级 transpiler（同 G8016 ObserveHash 先例）以消除
 //   「覆盖不全」的歧义；两重载不得被借用作其他条目的覆盖声明。
@@ -85,13 +85,7 @@ namespace RimLean
         public const bool ProbeNoCallPoint = true;
 
         public const string ContractDescription =
-            "安全阀：仅在 1.7 实测形态（generic codeSize=284 / plain codeSize=85 / 实例 bool / " +
-            "generic 真字节 0x47=ldtoken(0xD0) + 0x61=callvirt(0x6F) + IsAssignableFrom 恰 1 处 / plain 恰 0 处 / " +
-            "Assembly-CSharp.dll / 负对照不存在）逐字成立时安装；Validate 只做锚点静态校验、绝不引用运行时 State。" +
-            "运行时降级（State 非 Active / State.Blocked / 助手未解析 / 异常）只在助手与 transpiler 里，一律 fail-open，catch 绝不 return false。" +
-            "消除条目所述成本：ReservedBy<TDriver> 主循环内对每条预约重付 typeof(TDriver).IsAssignableFrom(driverClass) 反射链遍历。" +
-            "机制=transpiler 单点替换该 ... 为按 (Type,Type) 引用对缓存的纯函数助手（Type.IsAssignableFrom 结果进程内恒定、无失效窗口、无 FieldInfo/游戏列表/_version，" +
-            "正面规避 G8004/G8012/G8016）；栈形逐字一致，零写副作用。不含任何预计提升百分比数字。";
+            "已停用，不生效。开启也不会生效，本模块不提供优化。承载类型判定缓存的泛型路径未挂载，本模块现停用归档，不运行判定缓存处理。";
 
         private const int CodeSizeGeneric = 284;
         private const int CodeSizePlain = 85;

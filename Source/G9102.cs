@@ -292,29 +292,38 @@ namespace RimLean
 
         
         private static int CountRefs(MethodBase host, Type owner, string member, byte onlyOpcode)
+    {
+        if (host == null || owner == null) return -1;
+        IlBody decoded;
+        if (!SafeIlReader.TryDecode(host, new IlWorkBudget(), out decoded) || decoded == null || decoded.Instructions == null) return -1;
+            Type[] typeArgs = null;
+            if (host.DeclaringType != null && host.DeclaringType.IsGenericType) typeArgs = host.DeclaringType.GetGenericArguments();
+            Type[] methodArgs = null;
+            MethodInfo gmi = host as MethodInfo;
+            if (gmi != null && gmi.IsGenericMethod) methodArgs = gmi.GetGenericArguments();
+        // 方法规格 token 的具体实例化已编码在签名内；宿主无泛型上下文时用占位实参满足安全解析守卫，按名/声明类型计数与旧 ResolveMember(null) 口径一致。
+        if ((typeArgs == null || typeArgs.Length == 0) && (methodArgs == null || methodArgs.Length == 0))
         {
-            if (host == null || owner == null) return -1;
-            byte[] il = IlBytes(host);
-            if (il == null) return -1;
-            var mod = host.Module;
-            int n = 0;
-            for (int i = 1; i + 4 < il.Length; i++)
-            {
-                byte op = il[i - 1];
-                if (op != 0x28 && op != 0x6F && op != 0x73 && op != 0x7B && op != 0x7C
-                    && op != 0x7D && op != 0x7E && op != 0x7F && op != 0x80) continue;
-                if (onlyOpcode != 0 && op != onlyOpcode) continue;
-                MemberInfo m = null;
-                try { m = mod.ResolveMember(BitConverter.ToInt32(il, i), null, null); }
-                catch (Exception e) { Probe.ReportException(Slot, "G9102", e); continue; }
-                if (m == null || m.Name != member) continue;
-                Type dt = m.DeclaringType;
-                if (dt == null) continue;
-                if (dt == owner) { n++; continue; }
-                if (dt.IsGenericType && dt.GetGenericTypeDefinition() == owner) n++;
-            }
-            return n;
+            typeArgs = new Type[] { typeof(object) };
+            methodArgs = new Type[] { typeof(object) };
         }
+        int n = 0;
+        for (int i = 0; i < decoded.Instructions.Length; i++)
+        {
+            IlInstruction ins = decoded.Instructions[i];
+            if (ins.Class != IlOperandClass.Token) continue;
+            if (ins.OpCode != 0x28 && ins.OpCode != 0x6F && ins.OpCode != 0x73 && ins.OpCode != 0x7B && ins.OpCode != 0x7C && ins.OpCode != 0x7D && ins.OpCode != 0x7E && ins.OpCode != 0x7F && ins.OpCode != 0x80) continue;
+            if (onlyOpcode != 0 && ins.OpCode != onlyOpcode) continue;
+            MemberInfo m; string resolveError;
+            if (!SafeIlReader.TryResolveToken(decoded, ins, typeArgs, methodArgs, out m, out resolveError)) continue;
+            if (m == null || m.Name != member) continue;
+            Type dt = m.DeclaringType;
+            if (dt == null) continue;
+            if (dt == owner) { n++; continue; }
+            if (dt.IsGenericType && dt.GetGenericTypeDefinition() == owner) n++;
+        }
+        return n;
+    }
 
         private static byte[] IlBytes(MethodBase m)
         {

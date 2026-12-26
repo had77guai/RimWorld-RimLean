@@ -88,27 +88,7 @@ namespace RimLean
         public const string ContractId = "G6992.D3.3.00024.jobgiver-work-processcell-canreach-memo.v1";
 
         public const string ContractDescription =
-            "本模块消除『工作扫描逐候选格一次完整 ReachabilityUtility::CanReach 管线』成本面。\n" +
-            "  锚点：RimWorld.JobGiver_Work::TryIssueJobPackage 的编译器闭包局部函数\n" +
-            "        <>c__DisplayClass3_1::<TryIssueJobPackage>g__ProcessCell|3(IntVec3, ref <>c__DisplayClass3_2)\n" +
-            "        —— 按「TryIssueJobPackage 的局部函数名含 g__ProcessCell」反射定位，**不硬编码 DisplayClass 序号**；\n" +
-            "        定位失败 ⇒ Targets 返回空数组 + Validate 返回失败（自 Block、运行期永不安装、不抛异常）。\n" +
-            "  成本面：同一 TryIssueJobPackage 调用帧内，prioritized 遍与 normal 遍对**同一** (pawn, scanner, cell)\n" +
-            "        各付一次完整 ReachabilityUtility::CanReach 管线（1.7 宿主 8 参重载 CanReach(Pawn, IntVec3,\n" +
-            "        LocalTargetInfo, PathEndMode, Danger, bool, bool, TraverseMode)，两处实参逐字同型）。\n" +
-            "  消除手段：单次 TryIssueJobPackage 调用帧内建记忆表（键 = pawn + cell + CanReach 其余实参），两处调用改为\n" +
-            "        先查表、命中即返回、未命中才调原方法并写表。scanner 对 CanReach 查询的唯一影响是它的 PathEndMode\n" +
-            "        （已含在键内）⇒ 命中集不超出「同 (pawn, scanner, cell) 且实参逐字相同」，绝不越界复用。\n" +
-            "  不得改变：IsForbidden / HasJobOnCell / GetPriority / 距离剪枝 的求值顺序；闭包四字段\n" +
-            "        bestTargetOfLastPriority / scannerWhoProvidedTarget / closestDistSquared / bestPriority 的写入顺序。\n" +
-            "        本模块只把两处 call 换成同签名的 call，不新增/删除/重排任何指令。\n" +
-            "  安全降级：锚点找不到 ⇒ 原样放行 IL 不注入；记忆层异常 ⇒ 回落宿主原方法；宿主原方法异常照常抛出。\n" +
-            "  行为等价：命中 ⇒ 复用的是同帧内同实参的宿主自身判定；未命中 ⇒ 原方法逐字执行。\n" +
-            "  behavior_risk = LOW-MEDIUM：帧内世界不变的前提由 TryIssueJobPackage 帧边界保证；\n" +
-            "        残留差异面：帧内若有 mod 改动地图连通性，第二次判定会读到首次的结果。\n" +
-            "  共存：作用域锚 JobGiver_Work::TryIssueJobPackage 与 G02（运行期前缀+后缀）、G3528（转译，\n" +
-            "        改 bestTargetOfLastPriority）同挂 ⇒ 须在 Core.cs 共存表登记两两共存；本模块只写自有记忆表与\n" +
-            "        自有计数器，对宿主只读 ⇒ 三者写集互不相交，可共存，无需放弃修复、不缩小功能。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。对应方法的形态已改变，原先的定位条件不成立，本模块无法运行，相关判定按原版照常进行。";
 
         public const string CoveredEntries =
             "这一行对应一项成本：工作扫描逐候选格一次完整 ReachabilityUtility::CanReach 管线。\n" +
@@ -133,7 +113,7 @@ namespace RimLean
         private static readonly Dictionary<Key, bool> Memo = new Dictionary<Key, bool>(64);
         private static long calls, hits, misses, faults, overflows, frames, clears;
 
-        // ★ RimLean 特敏探针：Slot=manifest行号(560)，四槽真实分支见各补丁方法。
+        // ★ RimLean 特敏探针：Slot=manifest 0 基行号(559)，四槽真实分支见各补丁方法。
         private const int Slot = 559;
         public static void Bind(ModuleState state) { State = state; }
 

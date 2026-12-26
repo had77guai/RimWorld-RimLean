@@ -15,7 +15,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "M04.A0.first-loop-los-dedup.v1";
-        public const string ContractDescription = "射击 LOS 首循环消重：把 CellCanSeeCell 第一循环里对 tempDestList.Count 的重复读取收敛为一次，第二处矩阵内循环不动；IL 结构不是恰好两处同型 Count 时整模块不改写。";
+        public const string ContractDescription = "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：射击视线第一循环的数量读取只读一次。与 G_NS030 作用于同一目标，现行同类处理由 G_NS030 承担。";
         public static void Bind(ModuleState s) { State = s; }
         public static MethodBase[] Targets() { return new MethodBase[] {
             AccessTools.Method(typeof(ShootLeanUtility), "CellCanSeeCell", new[] { typeof(IntVec3), typeof(IntVec3), typeof(Map) }) }; }

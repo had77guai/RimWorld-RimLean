@@ -29,6 +29,19 @@ namespace RimLean
         RuntimeBehavior = 9
     }
 
+    /// <summary>
+    /// 钩子绑定来源（P1-05，DESIGN §6.2）：
+    /// Attribute=特性显式绑定；InstallCallSite=Install(Harmony) 调用点静态还原；
+    /// KnownTable=人工逐行复核的已知表兜底；Unknown=无法归因，触发保守拦截。
+    /// </summary>
+    public enum HookBindingSource : byte
+    {
+        Attribute = 0,
+        InstallCallSite = 1,
+        KnownTable = 2,
+        Unknown = 3
+    }
+
     public sealed class HookSemantic
     {
         public string TargetKey;
@@ -39,6 +52,8 @@ namespace RimLean
         public bool IsReadOnly;
         public bool HasPairedScope;
         public bool HasClampZero;
+        public HookBindingSource BindingSource;
+        public int BindingIlOffset; // Install 体内调用点 IL 偏移（诊断用）
         public readonly HashSet<string> ConditionTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public readonly HashSet<string> TranspilerSegments = new HashSet<string>(StringComparer.Ordinal);
     }
@@ -60,6 +75,8 @@ namespace RimLean
         public bool ConsumesRngStream;
         public bool WritesSaveIdentity;
         public bool UsesObjectIdentityCache;
+        public bool InstallBindingsParsed; // Install 存在且其调用点全部可解析
+        public int UnknownHookCount;       // 未能归因到任何目标的钩子数
         public readonly Dictionary<string, bool> InvalidationDeps = new Dictionary<string, bool>(StringComparer.Ordinal);
         public readonly HashSet<string> ExternalRedirects = new HashSet<string>(StringComparer.Ordinal);
         public readonly HashSet<string> ModuleVersionMismatchTargets = new HashSet<string>(StringComparer.Ordinal);
@@ -331,6 +348,268 @@ namespace RimLean
             }
         }
 
+    /// <summary>
+    /// Install(Harmony) 调用点静态还原出的一条钩子绑定（P1-05，DESIGN §6.3）。
+    /// TargetKey 为空串表示目标不可还原（Unknown）。
+    /// </summary>
+    public sealed class InstallBinding
+    {
+        public string TargetKey;
+        public string Stage;
+        public MethodInfo PatchMethod;
+        public int IlOffset;
+    }
+
+    /// <summary>
+    /// 基于 SafeIlReader 的 Install 体有界前向抽象解释：识别 Targets()[k]、ldftn、
+    /// newobj HarmonyMethod、Harmony.Patch(...) / PatchProcessor.Add* 调用，还原 (目标, 阶段, 补丁方法)。
+    /// 解码失败、污点未收敛或超出迭代上限 ⇒ 返回 null（调用方整模块记 Unknown）；
+    /// 单个实参不可还原 ⇒ 该条目 TargetKey=""（Unknown 绑定）。本类不重复实现 IL 解码器，
+    /// 指令解码/令牌解析一律走 SafeIlReader 冻结签名。
+    /// </summary>
+    internal static class InstallBindingScanner
+    {
+        // 紧凑 OpCode 编码（与 SafeIlReader 输出的 IlInstruction.OpCode 同口径；仅做指令形态判别，不做长度解码）。
+        private const ushort Op_LdcI4 = 0x15;
+        private const ushort Op_LdcI4_S = 0x1F;
+        private const ushort Op_Ldloc = 0x11;
+        private const ushort Op_Ldloc_S = 0x0E;
+        private const ushort Op_Stloc = 0x12;
+        private const ushort Op_Stloc_S = 0x0F;
+        private const ushort Op_Ldsfld = 0x7E;
+        private const ushort Op_Ldfld = 0x7B;
+        private const ushort Op_Ldelem_Ref = 0x91;
+        private const ushort Op_Call = 0x28;
+        private const ushort Op_Callvirt = 0x6F;
+        private const ushort Op_Newobj = 0x73;
+        private const ushort Op_Ldftn = 0xFE06;
+
+        private enum LabelKind { Unknown, Target, TargetArray, PatchMethod, HarmonyRef, ConstInt }
+
+        private sealed class Label
+        {
+            public LabelKind Kind;
+            public MethodBase Method;
+            public MethodInfo Patch;
+            public int Index;
+        }
+
+        public static List<InstallBinding> Scan(Type owner, MethodInfo inst, MethodInfo[] allMethods, ModuleState s)
+        {
+            if (owner == null || inst == null) return null;
+            IlBody body;
+            var budget = new IlWorkBudget();
+            if (!SafeIlReader.TryDecode(inst, budget, out body) || body == null || body.Instructions == null) return null;
+
+            int localCount = body.Locals == null ? 0 : body.Locals.Length;
+            if (localCount > SafeIlLimits.MaxLocals) localCount = SafeIlLimits.MaxLocals;
+            var locals = new Label[localCount];
+            var stack = new List<Label>();
+            var bindings = new List<InstallBinding>();
+            int steps = 0;
+            int taintRevisits = 0;
+            var visited = new HashSet<int>();
+
+            Type[] typeArgs = owner.IsGenericType ? owner.GetGenericArguments() : null;
+            Type[] methodArgs = inst.IsGenericMethod ? inst.GetGenericArguments() : null;
+
+            foreach (IlInstruction ins in body.Instructions)
+            {
+                steps++;
+                if (steps > SafeIlLimits.MaxInstrPerMethod) return null;
+                if (!visited.Add(ins.Offset))
+                {
+                    taintRevisits++;
+                    if (taintRevisits > SafeIlLimits.MaxTaintIterations) return null; // 回边/污点不收敛 ⇒ 整模块 Unknown
+                }
+
+                ushort op = ins.OpCode;
+                switch (op)
+                {
+                    case Op_LdcI4:
+                    case Op_LdcI4_S:
+                        Push(stack, ConstInt((int)ins.IntValue)); break;
+                    case ushort c when c >= 0x16 && c <= 0x1E:
+                        Push(stack, ConstInt(c - 0x16)); break;
+
+                    case Op_Ldloc:
+                    case Op_Ldloc_S:
+                        {
+                            int idx = (int)ins.IntValue;
+                            Push(stack, idx >= 0 && idx < locals.Length ? locals[idx] ?? Unknown() : Unknown());
+                            break;
+                        }
+                    case ushort c when c >= 0x06 && c <= 0x09:
+                        {
+                            int idx = c - 0x06;
+                            Push(stack, idx < locals.Length ? locals[idx] ?? Unknown() : Unknown());
+                            break;
+                        }
+                    case Op_Stloc:
+                    case Op_Stloc_S:
+                        {
+                            int idx = (int)ins.IntValue;
+                            Label v = Pop(stack);
+                            if (idx >= 0 && idx < locals.Length) locals[idx] = v;
+                            break;
+                        }
+                    case ushort c when c >= 0x0A && c <= 0x0D:
+                        {
+                            int idx = c - 0x0A;
+                            Label v = Pop(stack);
+                            if (idx < locals.Length) locals[idx] = v;
+                            break;
+                        }
+
+                    case Op_Ldsfld:
+                    case Op_Ldfld:
+                        Push(stack, Unknown()); break;
+
+                    case Op_Ldelem_Ref:
+                        {
+                            Label arr = Pop(stack);
+                            Label idx = Pop(stack);
+                            if (arr != null && arr.Kind == LabelKind.TargetArray && idx != null && idx.Kind == LabelKind.ConstInt)
+                                Push(stack, ResolveArrayElement(idx.Index, s));
+                            else
+                                Push(stack, Unknown());
+                            break;
+                        }
+
+                    case Op_Ldftn:
+                        {
+                            MethodInfo m = ResolveMethod(ins, body, typeArgs, methodArgs) as MethodInfo;
+                            if (m != null && ReferenceEquals(m.DeclaringType, owner))
+                                Push(stack, Patch(m));
+                            else
+                                Push(stack, Unknown());
+                            break;
+                        }
+
+                    case Op_Newobj:
+                        {
+                            ConstructorInfo ctor = ResolveMethod(ins, body, typeArgs, methodArgs) as ConstructorInfo;
+                            if (ctor != null && ctor.DeclaringType != null && ctor.DeclaringType.Name == "HarmonyMethod")
+                            {
+                                int paramCount = ctor.GetParameters().Length;
+                                var args = new Label[paramCount];
+                                for (int k = paramCount - 1; k >= 0; k--) args[k] = Pop(stack);
+                                MethodInfo patch = null;
+                                foreach (Label a in args)
+                                    if (a != null && a.Kind == LabelKind.PatchMethod) { patch = a.Patch; break; }
+                                Push(stack, HarmonyRef(patch));
+                            }
+                            else
+                            {
+                                Push(stack, Unknown());
+                            }
+                            break;
+                        }
+
+                    case Op_Call:
+                    case Op_Callvirt:
+                        {
+                            MethodBase callee = ResolveMethod(ins, body, typeArgs, methodArgs);
+                            if (callee == null) { Push(stack, Unknown()); break; }
+                            string cn = callee.DeclaringType == null ? "" : callee.DeclaringType.Name;
+                            if (ReferenceEquals(callee.DeclaringType, owner) && callee.Name == "Targets")
+                            {
+                                Push(stack, TargetArray()); break;
+                            }
+                            if (cn == "Harmony" && callee.Name == "Patch")
+                            {
+                                HandleHarmonyPatch(stack, bindings, ins.Offset, s);
+                                break;
+                            }
+                            if (cn == "Harmony" && callee.Name == "PatchAll") break; // PatchAll 无逐目标绑定信息
+                            if (callee.Name.StartsWith("AddPrefix", StringComparison.Ordinal) ||
+                                callee.Name.StartsWith("AddPostfix", StringComparison.Ordinal) ||
+                                callee.Name.StartsWith("AddTranspiler", StringComparison.Ordinal) ||
+                                callee.Name.StartsWith("AddFinalizer", StringComparison.Ordinal))
+                            {
+                                HandlePatchProcessorAdd(stack, bindings, ins.Offset, callee.Name);
+                                break;
+                            }
+                            Push(stack, Unknown()); // 其它调用：结果标签保守 Unknown
+                            break;
+                        }
+
+                    default:
+                        // 未识别指令不崩：栈与局部保持现状（保守归因）。
+                        break;
+                }
+            }
+            return bindings;
+        }
+
+        private static Label Unknown() { return new Label { Kind = LabelKind.Unknown }; }
+        private static Label ConstInt(int v) { return new Label { Kind = LabelKind.ConstInt, Index = v }; }
+        private static Label Target(MethodBase m) { return new Label { Kind = LabelKind.Target, Method = m }; }
+        private static Label TargetArray() { return new Label { Kind = LabelKind.TargetArray }; }
+        private static Label Patch(MethodInfo m) { return new Label { Kind = LabelKind.PatchMethod, Patch = m }; }
+        private static Label HarmonyRef(MethodInfo patch) { return new Label { Kind = LabelKind.HarmonyRef, Patch = patch }; }
+
+        private static Label Pop(List<Label> st)
+        {
+            if (st.Count == 0) return Unknown();
+            Label v = st[st.Count - 1];
+            st.RemoveAt(st.Count - 1);
+            return v ?? Unknown();
+        }
+
+        private static void Push(List<Label> st, Label v) { st.Add(v ?? Unknown()); }
+
+        private static MethodBase ResolveMethod(IlInstruction ins, IlBody body, Type[] typeArgs, Type[] methodArgs)
+        {
+            string err;
+            MemberInfo member;
+            if (!SafeIlReader.TryResolveToken(body, ins, typeArgs, methodArgs, out member, out err)) return null;
+            return member as MethodBase;
+        }
+
+        private static Label ResolveArrayElement(int index, ModuleState s)
+        {
+            if (s == null || s.Targets == null || index < 0 || index >= s.Targets.Length) return Unknown();
+            MethodBase m = s.Targets[index];
+            return m == null ? Unknown() : Target(m);
+        }
+
+        private static void HandleHarmonyPatch(List<Label> st, List<InstallBinding> bindings, int offset, ModuleState s)
+        {
+            // 栈：target, prefix, postfix, transpiler, finalizer（自底向上）；自顶向下弹出。
+            Label finalizer = Pop(st);
+            Label transpiler = Pop(st);
+            Label postfix = Pop(st);
+            Label prefix = Pop(st);
+            Label target = Pop(st);
+            AddBinding(bindings, target, prefix, "Prefix", offset, s);
+            AddBinding(bindings, target, postfix, "Postfix", offset, s);
+            AddBinding(bindings, target, transpiler, "Transpiler", offset, s);
+            AddBinding(bindings, target, finalizer, "Finalizer", offset, s);
+        }
+
+        private static void HandlePatchProcessorAdd(List<Label> st, List<InstallBinding> bindings, int offset, string methodName)
+        {
+            Label harmony = Pop(st); // PatchProcessor 实例（原始方法不可还原 ⇒ Unknown 目标）
+            Label processor = Pop(st);
+            string stage;
+            if (methodName.StartsWith("AddPrefix", StringComparison.Ordinal)) stage = "Prefix";
+            else if (methodName.StartsWith("AddPostfix", StringComparison.Ordinal)) stage = "Postfix";
+            else if (methodName.StartsWith("AddTranspiler", StringComparison.Ordinal)) stage = "Transpiler";
+            else stage = "Finalizer";
+            AddBinding(bindings, Unknown(), harmony, stage, offset, null);
+        }
+
+        private static void AddBinding(List<InstallBinding> bindings, Label target, Label harmony, string stage, int offset, ModuleState s)
+        {
+            if (harmony == null || harmony.Kind != LabelKind.HarmonyRef || harmony.Patch == null) return;
+            string tk = "";
+            if (target != null && target.Kind == LabelKind.Target && target.Method != null)
+                tk = NormalizeTargetKey(target.Method);
+            bindings.Add(new InstallBinding { TargetKey = tk, Stage = stage, PatchMethod = harmony.Patch, IlOffset = offset });
+        }
+    }
+
         public static ModuleSemanticProfile ExtractProfile(ModuleState s)
         {
             var prof = new ModuleSemanticProfile();
@@ -339,7 +618,6 @@ namespace RimLean
             prof.Tier = s.Tier;
             prof.IsMeterTimer = prof.Id == "G1";
 
-            var targetIsVoid = new Dictionary<string, bool>(StringComparer.Ordinal);
             if (s.Targets != null)
             {
                 for (int i = 0; i < s.Targets.Length; i++)
@@ -348,8 +626,6 @@ namespace RimLean
                     if (m == null) continue;
                     string tk = NormalizeTargetKey(m);
                     prof.TargetKeys.Add(tk);
-                    MethodInfo rmi = m as MethodInfo;
-                    targetIsVoid[tk] = (rmi == null || rmi.ReturnType == typeof(void));
                     try { prof.TargetMethodIds.Add(m.Module.ModuleVersionId.ToString() + ":" + m.MetadataToken.ToString()); }
                     catch { }
                 }
@@ -375,6 +651,16 @@ namespace RimLean
 
                 Dictionary<MethodInfo, string> stageMap;
                 MethodInfo[] hooks = CollectHookMethods(s.PatchClass, out stageMap);
+
+                // P1-05：Install(Harmony) 调用点静态还原（失败/不收敛 ⇒ installBindings=null，整模块记 Unknown）。
+                List<InstallBinding> installBindings = null;
+                MethodInfo installMethod = s.PatchClass.GetMethod("Install", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                if (installMethod != null)
+                {
+                    installBindings = InstallBindingScanner.Scan(s.PatchClass, installMethod, hooks, s);
+                    prof.InstallBindingsParsed = installBindings != null;
+                }
+
                 bool anyWrite = false, anySkip = false, anyRes = false, anyTranspiler = false;
                 foreach (MethodInfo hm in hooks)
                 {
@@ -394,7 +680,7 @@ namespace RimLean
                     if (rng) prof.ConsumesRngStream = true;
                     if (saveId) prof.WritesSaveIdentity = true;
 
-                    // Bind hook to target(s)
+                    // 绑定来源归因（DESIGN §6.3 #3）：特性 → Install 调用点 →（已知表最后兜底）→ 否则 Unknown。
                     object[] patAttrs = hm.GetCustomAttributes(typeof(HarmonyPatch), false);
                     var boundTargets = new List<string>();
                     for (int a = 0; a < patAttrs.Length; a++)
@@ -406,22 +692,73 @@ namespace RimLean
                             if (resolved != null) boundTargets.Add(NormalizeTargetKey(resolved));
                         }
                     }
-                    bool inferredTargets = (boundTargets.Count == 0);
-                    if (inferredTargets) boundTargets.AddRange(prof.TargetKeys);
 
-                    for (int t = 0; t < boundTargets.Count; t++)
+                    List<InstallBinding> hookBindings = null;
+                    if (installBindings != null)
                     {
-                        string bt = boundTargets[t];
-                        bool isVoid;
-                        bool wr = writesRes && !(inferredTargets && targetIsVoid.TryGetValue(bt, out isVoid) && isVoid);
+                        foreach (InstallBinding b in installBindings)
+                        {
+                            if (!ReferenceEquals(b.PatchMethod, hm)) continue;
+                            if (hookBindings == null) hookBindings = new List<InstallBinding>();
+                            hookBindings.Add(b);
+                        }
+                    }
+
+                    if (boundTargets.Count > 0)
+                    {
+                        // 来源：HarmonyPatch 特性显式绑定
+                        foreach (string bt in boundTargets)
+                        {
+                            var hs = new HookSemantic
+                            {
+                                TargetKey = bt,
+                                HookName = hm.Name,
+                                Stage = stage,
+                                CanSkipOriginal = canSkip,
+                                WritesResult = writesRes,
+                                IsReadOnly = (stage != "Transpiler" && !canSkip && !writesRes && hf.Count == 0 && !hostCall),
+                                BindingSource = HookBindingSource.Attribute,
+                                BindingIlOffset = 0
+                            };
+                            ApplyKnownHookHints(prof.Id, hs);
+                            prof.Hooks.Add(hs);
+                        }
+                    }
+                    else if (hookBindings != null && hookBindings.Count > 0)
+                    {
+                        // 来源：Install 调用点还原（目标不可还原的条目暂记 Unknown，由末尾 UnknownHookCount 计数）
+                        foreach (InstallBinding b in hookBindings)
+                        {
+                            bool bound = !string.IsNullOrEmpty(b.TargetKey);
+                            var hs = new HookSemantic
+                            {
+                                TargetKey = bound ? b.TargetKey : "",
+                                HookName = hm.Name,
+                                Stage = !string.IsNullOrEmpty(b.Stage) ? b.Stage : stage,
+                                CanSkipOriginal = canSkip,
+                                WritesResult = writesRes,
+                                IsReadOnly = (stage != "Transpiler" && !canSkip && !writesRes && hf.Count == 0 && !hostCall),
+                                BindingSource = bound ? HookBindingSource.InstallCallSite : HookBindingSource.Unknown,
+                                BindingIlOffset = b.IlOffset
+                            };
+                            ApplyKnownHookHints(prof.Id, hs);
+                            prof.Hooks.Add(hs);
+                        }
+                    }
+                    else
+                    {
+                        // 既无特性、又无 Install 调用点绑定：先暂记 Unknown；ApplyKnownHookBinding 已知表最后兜底，
+                        // 仍未归因的条目计入 UnknownHookCount（保守拦截）。
                         var hs = new HookSemantic
                         {
-                            TargetKey = bt,
+                            TargetKey = "",
                             HookName = hm.Name,
                             Stage = stage,
                             CanSkipOriginal = canSkip,
-                            WritesResult = wr,
-                            IsReadOnly = (stage != "Transpiler" && !canSkip && !wr && hf.Count == 0 && !hostCall)
+                            WritesResult = writesRes,
+                            IsReadOnly = (stage != "Transpiler" && !canSkip && !writesRes && hf.Count == 0 && !hostCall),
+                            BindingSource = HookBindingSource.Unknown,
+                            BindingIlOffset = 0
                         };
                         ApplyKnownHookHints(prof.Id, hs);
                         prof.Hooks.Add(hs);
@@ -431,6 +768,9 @@ namespace RimLean
             }
 
             ApplyKnownHookBinding(prof);
+            // 已知表兜底之后，仍未归因到任何目标的钩子计入 UnknownHookCount（DESIGN §6.3 #4）。
+            foreach (HookSemantic h in prof.Hooks)
+                if (h.BindingSource == HookBindingSource.Unknown) prof.UnknownHookCount++;
             ApplyKnownProfileHints(prof);
             return prof;
         }
@@ -540,6 +880,53 @@ namespace RimLean
                     KeepHooks(prof, "SimpleMovingAverage::GetAverage", "PrefixGetAverage");
                     KeepHooks(prof, "SimpleMovingAverage::Reset", "PostfixReset");
                     break;
+                // ---- P1-05：TextLayout 系（G9004/G9005/G9007/G9008）逐行实读各模块 Install() 实参落表，禁臆造 ----
+                case "G9004": // 出处 G9004.cs:229-239 Install()；Targets() :220-227
+                    KeepHooks(prof, "TextLayout::IndexAt", "PrefixIndexAt");
+                    KeepHooks(prof, "TextLayout::Layout", "PrefixLayout");
+                    break;
+                case "G9005": // 出处 G9005.cs:133-146 Install()；Targets() :123-131
+                    KeepHooks(prof, "TextLayout::LineAt", "PrefixLineAt");
+                    KeepHooks(prof, "TextLayout::IndexAt", "TranspilerIndexAt");
+                    KeepHooks(prof, "TextLayout::Layout", "PrefixLayout");
+                    break;
+                case "G9007": // 出处 G9007.cs:149-159 Install()；Targets() :140-147
+                    KeepHooks(prof, "TextLayout::LineStartIndex", "PrefixLineStartIndex");
+                    KeepHooks(prof, "TextLayout::Layout", "PrefixLayout");
+                    break;
+                case "G9008": // 出处 G9008.cs:239-250 Install()；Targets() :230-237
+                    KeepHooks(prof, "TextLayout::PositionOf", "PrefixPositionOf,TranspilerPositionOf");
+                    KeepHooks(prof, "TextLayout::Layout", "PrefixLayout");
+                    break;
+                case "R06": // Install R06.cs:231-240；Targets R06.cs:209-214（update/tick 共用 Update* 三钩）
+                    KeepHooks(prof, "ResourceCounter::", "UpdatePrefix,UpdatePostfix,Finalizer");
+                    KeepHooks(prof, "CheckUpdateResource", "CheckPrefix,CheckPostfix");
+                    KeepHooks(prof, "ThingGrid::RegisterInCell", "EventRegisterInCell");
+                    KeepHooks(prof, "ThingGrid::DeregisterInCell", "EventDeregisterInCell");
+                    KeepHooks(prof, "SlotGroup::Notify_AddedCell", "EventCellGained");
+                    KeepHooks(prof, "SlotGroup::Notify_LostCell", "EventCellLost");
+                    break;
+                case "R28": // Install R28.cs:132,136-146；Targets 索引 R28.cs:103-115（m[1] get_PowerOn 刻意不挂，无行）
+                    KeepHooks(prof, "PowerNet::PowerNetTick", "TickBefore,TickFault");
+                    KeepHooks(prof, "CompPowerTrader::ResetPowerVars", "ResetVarsAfter");
+                    KeepHooks(prof, "CompFlickable::set_SwitchIsOn", "FlickAfter");
+                    KeepHooks(prof, "CompSchedule::set_Allowed", "ScheduleAfter");
+                    KeepHooks(prof, "CompBreakdownable::DoBreakdown", "BrokeAfter");
+                    KeepHooks(prof, "CompBreakdownable::Notify_Repaired", "RepairedAfter");
+                    KeepHooks(prof, "PowerNet::RegisterAllComponentsOf", "MemberAddAfter");
+                    KeepHooks(prof, "PowerNet::DeregisterAllComponentsOf", "MemberRemoveBefore");
+                    KeepHooks(prof, "PowerNetManager::RegisterPowerNet", "NetAddAfter");
+                    KeepHooks(prof, "PowerNetManager::DeletePowerNet", "NetRemoveBefore");
+                    KeepHooks(prof, "PowerNet::DistributeEnergyAmongBatteries", "DistributeBefore");
+                    KeepHooks(prof, "CompPowerPlantSolar::get_RoofedPowerOutputFactor", "RoofBefore,RoofAfter");
+                    break;
+                case "G1531": // Install G1531.cs:205-211；MarkDirty 共用 Discard/ExposeData（Verse.Thing:: 恰中此二目标）
+                    KeepHooks(prof, "WorldPawnsTick", "Transpiler");
+                    KeepHooks(prof, "Verse.Thing::", "MarkDirty");
+                    break;
+                case "G9117": // Install G9117.cs:161；单目标 RimWorld.DateReadout::Reset（G9117.cs:104-106,147-151）
+                    KeepHooks(prof, "DateReadout::Reset", "Prefix");
+                    break;
             }
         }
 
@@ -549,10 +936,51 @@ namespace RimLean
             for (int i = prof.Hooks.Count - 1; i >= 0; i--)
             {
                 HookSemantic h = prof.Hooks[i];
-                if (h.TargetKey == null || h.TargetKey.IndexOf(targetSubstr, StringComparison.Ordinal) < 0) continue;
                 string hn = h.HookName ?? "";
-                if (allow.IndexOf("," + hn + ",", StringComparison.Ordinal) < 0)
+                bool nameAllowed = allow.IndexOf("," + hn + ",", StringComparison.Ordinal) >= 0;
+
+                if (h.BindingSource == HookBindingSource.Unknown)
+                {
+                    // 已知表兜底：尚未归因的钩子按表归到本 substr 命中的全目标（保留旧 KeepHooks 按全目标归因的语义）；
+                    // 未列入任何表行的钩子保持 Unknown，由末尾 UnknownHookCount 计数。
+                    if (!nameAllowed) continue;
+                    List<string> matched = null;
+                    foreach (string tk in prof.TargetKeys)
+                    {
+                        if (tk.IndexOf(targetSubstr, StringComparison.Ordinal) < 0) continue;
+                        if (matched == null) matched = new List<string>();
+                        matched.Add(tk);
+                    }
+                    if (matched == null) continue;
+                    h.TargetKey = matched[0];
+                    h.BindingSource = HookBindingSource.KnownTable;
+                    for (int k = 1; k < matched.Count; k++)
+                    {
+                        var copy = new HookSemantic
+                        {
+                            TargetKey = matched[k],
+                            HookName = hn,
+                            Stage = h.Stage,
+                            CanSkipOriginal = h.CanSkipOriginal,
+                            WritesResult = h.WritesResult,
+                            IsReadOnly = h.IsReadOnly,
+                            HasPairedScope = h.HasPairedScope,
+                            HasClampZero = h.HasClampZero,
+                            BindingSource = HookBindingSource.KnownTable,
+                            BindingIlOffset = 0
+                        };
+                        foreach (string t in h.ConditionTags) copy.ConditionTags.Add(t);
+                        foreach (string t in h.TranspilerSegments) copy.TranspilerSegments.Add(t);
+                        prof.Hooks.Add(copy);
+                    }
+                    continue;
+                }
+
+                if (h.TargetKey == null || h.TargetKey.IndexOf(targetSubstr, StringComparison.Ordinal) < 0) continue;
+                if (!nameAllowed)
                     prof.Hooks.RemoveAt(i);
+                else
+                    h.BindingSource = HookBindingSource.KnownTable; // 已知表保留的绑定来源记 KnownTable（DESIGN §6.3 #3）
             }
         }
 
@@ -666,6 +1094,11 @@ namespace RimLean
             ev.StageNotes[1] = hasDirectOverlap
                 ? "目标交集=" + string.Join("、", ev.SharedTargets.ToArray())
                 : (downstreamOverlap ? "间接下游同域(不终止判定,继续②-⑨)" : "目标无直接交集(继续②-⑨检查跨目标语义)");
+
+            // P1-05 保守拦截（DESIGN §6.3 #4）：共享目标且任一模块存在未能归因的钩子 ⇒ 不放宽，
+            // 只维持拦截（AdjustTargetOrStage / Target），待未知钩子归因补齐后再放行。
+            if (hasDirectOverlap && (a.UnknownHookCount > 0 || b.UnknownHookCount > 0))
+                Upgrade(ev, CoexistState.AdjustTargetOrStage, ConflictStage.Target, "钩子绑定未知（保守拦截）");
 
             // Stage 2: PatchStage (Transpiler / Prefix / Postfix / Finalizer orthogonality & meter exemption)
             var targetStageNotes = new List<string>();
@@ -888,8 +1321,12 @@ namespace RimLean
         {
             var res = new List<HookSemantic>();
             for (int i = 0; i < p.Hooks.Count; i++)
-                if (string.Equals(NormalizeKeyString(p.Hooks[i].TargetKey), normalizedTarget, StringComparison.Ordinal))
-                    res.Add(p.Hooks[i]);
+            {
+                HookSemantic h = p.Hooks[i];
+                if (h.BindingSource == HookBindingSource.Unknown) continue; // Unknown 不归因到任何目标，不进入逐目标比对
+                if (string.Equals(NormalizeKeyString(h.TargetKey), normalizedTarget, StringComparison.Ordinal))
+                    res.Add(h);
+            }
             return res;
         }
 

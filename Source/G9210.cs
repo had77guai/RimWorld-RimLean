@@ -294,16 +294,21 @@ namespace RimLean
         {
             if (il == null || module == null || member == null) return -1;
             int n = 0;
-            for (int i = 0; i + 5 <= il.Length; i++)
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = targetMethod.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (targetMethod.IsGenericMethod) _methodArgs = targetMethod.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(targetMethod, null, out _body) || _body == null || _body.Instructions == null) return -1;
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                byte op = il[i];
-                if (op != OpCall && op != OpCallvirt && op != OpNewobj) continue;
-                int token = il[i + 1] | (il[i + 2] << 8) | (il[i + 3] << 16) | (il[i + 4] << 24);
-                MemberInfo resolved;
-                try { resolved = module.ResolveMember(token, null, null); }
-                catch (Exception e) { Probe.ReportException(Slot, "G9210", e); continue; }
-                if (resolved == null) continue;
-                if (SameMethod(resolved as MethodInfo, member)) n++;
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != OpCall && _ins.OpCode != OpCallvirt && _ins.OpCode != OpNewobj) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                if (SameMethod(_member as MethodInfo, member)) n++;
             }
             return n;
         }

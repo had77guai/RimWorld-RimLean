@@ -186,26 +186,34 @@ namespace RimLean
 
         
         // 跨程序集成员（如 CoreLib 的 ToStringAndClear）在目标模块里是 MemberRef/MethodSpec，
-        // 不能用 MethodInfo.MetadataToken 直接比对（不同模块不同编号空间）⇒ 一律 Module.ResolveMethod 后按名字+签名比。
+        // 不能用 MethodInfo.MetadataToken 直接比对（不同模块不同编号空间）⇒ 一律经 SafeIlReader.TryResolveToken 解析后按名字+签名比。
         private static List<int> FindTokenOffsets(byte[] il, MethodBase want, int opcode = -1)
         {
             List<int> hits = new List<int>();
             if (il == null || want == null || targetMethod == null || targetMethod.Module == null) return hits;
+            IlBody decoded;
+            if (!SafeIlReader.TryDecode(targetMethod, new IlWorkBudget(), out decoded) || decoded == null || decoded.Instructions == null) return hits;
             Type[] typeArgs = null;
             Type[] methodArgs = null;
             Type dt = targetMethod.DeclaringType;
             if (dt != null && dt.IsGenericType) typeArgs = dt.GetGenericArguments();
             if (targetMethod.IsGenericMethod) methodArgs = targetMethod.GetGenericArguments();
-            for (int i = 1; i + 4 <= il.Length; i++)
+            // 方法规格 token 的具体实例化已编码在签名内；宿主无泛型上下文时用占位实参满足安全解析守卫，解析结果与旧 ResolveMethod(null,null) 一致。
+            if ((typeArgs == null || typeArgs.Length == 0) && (methodArgs == null || methodArgs.Length == 0))
             {
-                if (opcode >= 0 && il[i - 1] != opcode) continue;
-                int tok = BitConverter.ToInt32(il, i);
-                int table = (tok >> 24) & 0xFF;
+                typeArgs = new Type[] { typeof(object) };
+                methodArgs = new Type[] { typeof(object) };
+            }
+            for (int k = 0; k < decoded.Instructions.Length; k++)
+            {
+                IlInstruction ins = decoded.Instructions[k];
+                if (ins.Class != IlOperandClass.Token) continue;
+                if (opcode >= 0 && ins.OpCode != opcode) continue;
+                int table = (ins.Token >> 24) & 0xFF;
                 if (table != 0x06 && table != 0x0A && table != 0x2B) continue;
-                MethodBase mb;
-                try { mb = targetMethod.Module.ResolveMethod(tok, typeArgs, methodArgs); }
-                catch (Exception e) { Probe.ReportException(Slot, "G9190", e); continue; }
-                if (SameMethodBase(mb, want)) hits.Add(i);
+                MemberInfo member; string resolveError;
+                if (!SafeIlReader.TryResolveToken(decoded, ins, typeArgs, methodArgs, out member, out resolveError)) continue;
+                if (SameMethodBase(member as MethodBase, want)) hits.Add(ins.OperandOffset);
             }
             return hits;
         }

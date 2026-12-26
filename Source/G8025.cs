@@ -84,12 +84,7 @@ namespace RimLean
         
         // 任一锚点漂移、State.Blocked、字段缺失或异常 ⇒ 一律 fail-open 回退原版查表 / Validate 返回非 null 自 Block，绝不 false 跳过、绝不抛。
         public const string ContractDescription =
-            "本模块消除的成本：ExplosionAffectCell 每爆炸格重复调用 " +
-            "ListerThings::ThingsOfDef(RectTrigger) 取同一张列表（ThingRequest 构造 + listsByDef 查表，随爆炸格数线性放大）。" +
-            "机制=transpiler 把唯一那处 ThingsOfDef 调用改为代际键失效缓存助手：键 (ListerThings, ThingDef, listsByDef._version)，" +
-            "窗口跨整场爆炸的数百格 >= 逐格调用周期，结构一变即失效重解析，缓存的是活列表引用（非 EmptyList 别名）。" +
-            "两目标方法 ExplosionAffectCell(void=804B) 与 ThingsOfDef(List<Thing>(ThingDef)=36B) 均挂载（2/2）；" +
-            "ThingsOfDef 为承重原地查表、void 守卫 NOP 降级。State.Blocked/异常一律 fail-open 回退原版查表，绝不 false。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。目标与 G8022 重复，现行同类处理由 G8022 承担。";
 
         private const int CodeSizeEAF = 804;
         private const int CodeSizeTOD = 36;

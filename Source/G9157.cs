@@ -194,23 +194,30 @@ namespace RimLean
                 if (body == null) return false;
                 byte[] il = body.GetILAsByteArray();
                 if (il == null || il.Length == 0) return false;
+                IlBody decoded;
+                if (!SafeIlReader.TryDecode(targetMethod, new IlWorkBudget(), out decoded) || decoded == null || decoded.Instructions == null) return false;
+                Type[] typeArgs = null;
+                if (targetMethod.DeclaringType != null && targetMethod.DeclaringType.IsGenericType) typeArgs = targetMethod.DeclaringType.GetGenericArguments();
+                Type[] methodArgs = null;
+                MethodInfo gmi = targetMethod as MethodInfo;
+                if (gmi != null && gmi.IsGenericMethod) methodArgs = gmi.GetGenericArguments();
                 int pTrait = -1, pGene = -1, pIdeo = -1, pHediff = -1;
                 bool hasPercent = false, hasColorize = false, hasLabelCap = false;
-                for (int i = 0; i + 4 < il.Length; i++)
+                for (int i = 0; i < decoded.Instructions.Length; i++)
                 {
-                    byte op = il[i];
-                    if (op != 0x28 && op != 0x6F) continue;
-                    int token = BitConverter.ToInt32(il, i + 1);
-                    MethodBase mb;
-                    try { mb = targetMethod.Module.ResolveMethod(token); }
-                    catch (Exception e) { Probe.ReportException(Slot, "G9157", e); continue; }
+                    IlInstruction ins = decoded.Instructions[i];
+                    if (ins.Class != IlOperandClass.Token) continue;
+                    if (ins.OpCode != 0x28 && ins.OpCode != 0x6F) continue;
+                    MemberInfo resolved; string resolveError;
+                    if (!SafeIlReader.TryResolveToken(decoded, ins, typeArgs, methodArgs, out resolved, out resolveError)) continue;
+                    MethodBase mb = resolved as MethodBase;
                     if (mb == null) continue;
                     string n = mb.Name;
                     Type dt = mb.DeclaringType;
-                    if (n == "TryGetNeedEnablingTrait" && pTrait < 0) pTrait = i;
-                    else if (n == "TryGetNeedEnablingGene" && pGene < 0) pGene = i;
-                    else if (n == "TryGetNeedEnablingHediff" && pHediff < 0) pHediff = i;
-                    else if (n == "EnablesNeed" && dt != null && dt.Name == "Ideo" && pIdeo < 0) pIdeo = i;
+                    if (n == "TryGetNeedEnablingTrait" && pTrait < 0) pTrait = ins.Offset;
+                    else if (n == "TryGetNeedEnablingGene" && pGene < 0) pGene = ins.Offset;
+                    else if (n == "TryGetNeedEnablingHediff" && pHediff < 0) pHediff = ins.Offset;
+                    else if (n == "EnablesNeed" && dt != null && dt.Name == "Ideo" && pIdeo < 0) pIdeo = ins.Offset;
                     else if (n == "ToStringPercent") hasPercent = true;
                     else if (n == "Colorize") hasColorize = true;
                     else if (n == "get_LabelCap" && dt == typeof(Need)) hasLabelCap = true;

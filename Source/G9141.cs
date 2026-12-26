@@ -323,10 +323,24 @@ namespace RimLean
             }
         }
 
+        // 安全读取局部变量索引：operand 可能是 int（短形式指令）或 LocalBuilder（长形式指令）；
+        // Harmony/反射两种 LocalBuilder 类型都按 LocalIndex 属性取值，其余一律 false（不再走 Convert.ToInt32 抛异常控制流）。
         private static bool TryLocalIndex(CodeInstruction ci, out int local)
         {
-            try { local = Convert.ToInt32(ci.operand); return true; }
-            catch (Exception e) { Probe.ReportException(Slot, "G9141", e); local = -1; return false; }
+            local = -1;
+            object op = ci == null ? null : ci.operand;
+            if (op == null) return false;
+            if (op is int i) { local = i; return true; }
+            var lb = op as System.Reflection.Emit.LocalBuilder;
+            if (lb != null) { local = lb.LocalIndex; return true; }
+            Type opType = op.GetType();
+            if (opType.Name == "LocalBuilder")
+            {
+                System.Reflection.PropertyInfo idxProp = opType.GetProperty("LocalIndex");
+                if (idxProp != null && idxProp.GetValue(op) is int vi) { local = vi; return true; }
+            }
+            Probe.ReportException(Slot, "G9141", new InvalidCastException("TryLocalIndex: operand 非局部类型=" + opType.Name));
+            return false;
         }
 
         private static bool SameLocal(CodeInstruction ci, int local)

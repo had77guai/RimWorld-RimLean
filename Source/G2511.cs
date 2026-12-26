@@ -246,22 +246,25 @@ namespace RimLean
             return ps[0].ParameterType.FullName == firstParam;
         }
 
-        // ── 锚点判据：字节扫描 + token 身份校验 ───────────────────────────────
-        
+        // ── 锚点判据：边界推进解码 + token 身份校验 ───────────────────────────────
+
         // （解析不出方法或方法身份不符 ⇒ 不计数）⇒ 命中数不会因假阳性而虚高。
-        private static List<MethodInfo> CallTargets(byte[] il, Module mod, out int denominator)
+        private static List<MethodInfo> CallTargets(MethodBase host, out int denominator)
         {
             var list = new List<MethodInfo>();
             denominator = 0;
-            if (il == null) return list;
-            for (int p = 0; p + 4 < il.Length; p++)
+            if (host == null) return list;
+            IlBody body;
+            if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return list;
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                byte op = il[p];
-                if (op != 0x28 && op != 0x6F) continue;     
+                IlInstruction ins = body.Instructions[i];
+                if (ins.OpCode != 0x28 && ins.OpCode != 0x6F) continue;
                 denominator++;
-                MethodInfo mi = null;
-                try { mi = mod.ResolveMethod(BitConverter.ToInt32(il, p + 1), null, null) as MethodInfo; }
-                catch (Exception e) { Probe.ReportException(Slot, "G2511", e); mi = null; }
+                MemberInfo member;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, null, null, out member, out error)) continue;
+                MethodInfo mi = member as MethodInfo;
                 if (mi != null) list.Add(mi);
             }
             return list;
@@ -313,7 +316,7 @@ namespace RimLean
 
             List<MethodInfo> calls;
             int denom;
-            calls = CallTargets(il, mRebuildAll.Module, out denom);
+            calls = CallTargets(mRebuildAll, out denom);
             LastScanDenominator = denom;
 
             int anchor = CountCalls(calls, "RimWorld.ListerFilthInHomeArea", "Notify_HomeAreaChanged", "Verse.IntVec3");

@@ -164,6 +164,22 @@ namespace RimLean
             catch (Exception e) { Probe.ReportException(Slot, "G9232", e); guardedFallbacks++; return array.GetLength(dimension); }
         }
 
+        // 安全读取局部变量索引：operand 可能是 int 或 LocalBuilder；其余返回 -1（不抛异常，不做 Convert.ToInt32 强转）。
+        private static int SafeLocalIndex(object operand)
+        {
+            if (operand == null) return -1;
+            if (operand is int i) return i;
+            var lb = operand as System.Reflection.Emit.LocalBuilder;
+            if (lb != null) return lb.LocalIndex;
+            Type opType = operand.GetType();
+            if (opType.Name == "LocalBuilder")
+            {
+                System.Reflection.PropertyInfo idxProp = opType.GetProperty("LocalIndex");
+                if (idxProp != null && idxProp.GetValue(operand) is int vi) return vi;
+            }
+            return -1;
+        }
+
         [HarmonyTranspiler]
         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
@@ -192,7 +208,7 @@ namespace RimLean
                     if (j1 < 0 || j2 < 0 || j3 < 0) continue;
                     hits++;
                     dcAt = i; shapeStoreAt = j1; ldftnAt = j2; funcCtorAt = j3;
-                    localSlot = body[i + 1].operand != null ? Convert.ToInt32(body[i + 1].operand) : -1;
+                    localSlot = SafeLocalIndex(body[i + 1].operand);
                     break;
                 }
                 if (hits != 1 || localSlot < 0) { guardedFallbacks++; return pristine; }

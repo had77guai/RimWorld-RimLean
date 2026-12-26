@@ -292,20 +292,21 @@ namespace RimLean
         
         private static int CountCallsTo(MethodBase host, MethodInfo callee)
         {
-            byte[] il = IlBytes(host);
-            if (il == null || callee == null) return -1;
-            Module m = host.Module;
+            if (host == null || callee == null) return -1;
+            IlBody body;
+            if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return -1;
             Type[] ta = null, ma = null;
             try { ta = host.DeclaringType != null && host.DeclaringType.IsGenericType ? host.DeclaringType.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1142", e); }
             try { ma = host.IsGenericMethod ? host.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1142", e); }
             int n = 0;
-            for (int i = 0; i + 4 < il.Length; i++)
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                byte op = il[i];
-                if (op != 0x28 && op != 0x6F && op != 0x73) continue;
-                int tok = BitConverter.ToInt32(il, i + 1);
-                MethodBase res = null;
-                try { res = m.ResolveMethod(tok, ta, ma); } catch (Exception e) { Probe.ReportException(Slot, "G1142", e); res = null; }
+                IlInstruction ins = body.Instructions[i];
+                if (ins.OpCode != 0x28 && ins.OpCode != 0x6F && ins.OpCode != 0x73) continue;
+                MemberInfo member;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, ta, ma, out member, out error)) continue;
+                MethodBase res = member as MethodBase;
                 if (res == null) continue;
                 if (res.Name == callee.Name &&
                     res.DeclaringType != null && callee.DeclaringType != null &&
@@ -319,20 +320,21 @@ namespace RimLean
         
         private static int CountFieldReadsTo(MethodBase host, FieldInfo callee)
         {
-            byte[] il = IlBytes(host);
-            if (il == null || callee == null) return -1;
-            Module m = host.Module;
+            if (host == null || callee == null) return -1;
+            IlBody body;
+            if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return -1;
             Type[] ta = null, ma = null;
             try { ta = host.DeclaringType != null && host.DeclaringType.IsGenericType ? host.DeclaringType.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1142", e); }
             try { ma = host.IsGenericMethod ? host.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1142", e); }
             int n = 0;
-            for (int i = 0; i + 4 < il.Length; i++)
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                byte op = il[i];
-                if (op != 0x7B && op != 0x7E) continue;
-                int tok = BitConverter.ToInt32(il, i + 1);
-                FieldInfo res = null;
-                try { res = m.ResolveField(tok, ta, ma); } catch (Exception e) { Probe.ReportException(Slot, "G1142", e); res = null; }
+                IlInstruction ins = body.Instructions[i];
+                if (ins.OpCode != 0x7B && ins.OpCode != 0x7E) continue;
+                MemberInfo member;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, ta, ma, out member, out error)) continue;
+                FieldInfo res = member as FieldInfo;
                 if (res == null) continue;
                 if (res.Name == callee.Name &&
                     res.DeclaringType != null && callee.DeclaringType != null &&

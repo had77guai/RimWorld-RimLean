@@ -301,22 +301,23 @@ namespace RimLean
         /// <summary>对方法体做一次线性扫描，逐条解析元数据记号并回调。</summary>
         private static void WalkTokens(MethodBase host, Action<int, MemberInfo> onToken)
         {
-            byte[] il = IlBytes(host);
-            if (il == null) return;
-            Module mod = host.Module;
+            if (host == null) return;
+            IlBody body;
+            if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return;
             Type[] ta = null, ma = null;
             try { ta = host.DeclaringType != null && host.DeclaringType.IsGenericType ? host.DeclaringType.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1182", e); }
             try { ma = host.IsGenericMethod ? host.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1182", e); }
             if (onToken == null) return;
-            for (int i = 0; i + 4 < il.Length; i++)
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                byte op = il[i];
-                bool isCall = (op == 0x28 || op == 0x6F || op == 0x73);   
-                bool isFld  = (op == 0x7B || op == 0x7C || op == 0x7D || op == 0x7E || op == 0x80); // ld/st fld(a)
+                IlInstruction ins = body.Instructions[i];
+                bool isCall = (ins.OpCode == 0x28 || ins.OpCode == 0x6F || ins.OpCode == 0x73);
+                bool isFld  = (ins.OpCode == 0x7B || ins.OpCode == 0x7C || ins.OpCode == 0x7D || ins.OpCode == 0x7E || ins.OpCode == 0x80); // ld/st fld(a)
                 if (!isCall && !isFld) continue;
-                MemberInfo mi = null;
-                try { mi = mod.ResolveMember(BitConverter.ToInt32(il, i + 1), ta, ma); } catch (Exception e) { Probe.ReportException(Slot, "G1182", e); mi = null; }
-                if (mi != null) onToken(op, mi);
+                MemberInfo mi;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, ta, ma, out mi, out error)) continue;
+                if (mi != null) onToken((int)ins.OpCode, mi);
             }
         }
 

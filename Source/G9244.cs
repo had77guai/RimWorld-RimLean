@@ -293,25 +293,23 @@ namespace RimLean
         {
             byte[] il = IlBytes(host);
             if (il == null) return "G9244 锚点无效：方法体不可读";
-            Module mod = host.Module;
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = host.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (host.IsGenericMethod) _methodArgs = host.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(host, null, out _body) || _body == null || _body.Instructions == null) return "G9244 锚点无效：方法体不可读";
             int n = 0;
-            for (int i = 2; i + 4 < il.Length; i++)   // 从 2 起：下面要看 i-2
+            for (int _k = 1; _k < _body.Instructions.Length; _k++)
             {
-                if (il[i - 1] != 0x6F) continue;   
-                if (il[i - 2] != 0x06) continue;   
-                string name = null;
-                int tok = BitConverter.ToInt32(il, i);
-                try
-                {
-                    MemberInfo m = mod.ResolveMember(tok, null, null);
-                    name = m == null ? null : m.Name;
-                }
-                catch (Exception e)
-                {
-                    Probe.ReportException(Slot, "G9244", e);
-                    try { name = mod.ResolveMethod(tok, null, null).Name; } catch (Exception ex) { Probe.ReportException(Slot, "G9244", ex); continue; }
-                }
-                if (name == "ToString") n++;
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x6F) continue;
+                if (_body.Instructions[_k - 1].OpCode != 0x06) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                if (_member != null && _member.Name == "ToString") n++;
             }
             if (n == AnchorSbToStringCalls) return null;
             return "G9244 锚点成员引用数漂移：sb.ToString(接收者 ldloc.0)=" + n + "，要求" + AnchorSbToStringCalls;
@@ -324,21 +322,23 @@ namespace RimLean
             if (host == null) return -1;
             byte[] il = IlBytes(host);
             if (il == null) return -1;
-            var mod = host.Module;
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = host.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (host.IsGenericMethod) _methodArgs = host.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(host, null, out _body) || _body == null || _body.Instructions == null) return -1;
             int n = 0;
-            for (int i = 1; i + 4 < il.Length; i++)
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                byte op = il[i - 1];
-                if (op != 0x28 && op != 0x6F && op != 0x73 && op != 0x7B && op != 0x7C
-                    && op != 0x7D && op != 0x7E && op != 0x7F && op != 0x80) continue;
-                MemberInfo m = null;
-                int tok = BitConverter.ToInt32(il, i);
-                try { m = mod.ResolveMember(tok, null, null); }
-                catch (Exception e)
-                {
-                    Probe.ReportException(Slot, "G9244", e);
-                    try { m = mod.ResolveMethod(tok, null, null); } catch (Exception ex) { Probe.ReportException(Slot, "G9244", ex); continue; }
-                }
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x28 && _ins.OpCode != 0x6F && _ins.OpCode != 0x73 && _ins.OpCode != 0x7B && _ins.OpCode != 0x7C
+                    && _ins.OpCode != 0x7D && _ins.OpCode != 0x7E && _ins.OpCode != 0x7F && _ins.OpCode != 0x80) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                MemberInfo m = _member;
                 if (m == null || m.Name != member) continue;
                 Type dt = m.DeclaringType;
                 if (dt == null) continue;

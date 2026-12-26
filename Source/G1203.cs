@@ -306,21 +306,22 @@ namespace RimLean
         /// ⚠ 泛型构造实例的 DeclaringType.FullName 含类型实参 ⇒ 先剥掉 "[[ … ]]" 再比。</summary>
         private static int CountRefs(MethodBase host, string typeName, string memberName)
         {
-            byte[] il = IlBytes(host);
-            if (il == null) return -1;
-            Module mod = host.Module;
+            if (host == null) return -1;
+            IlBody body;
+            if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return -1;
             Type[] ta = null, ma = null;
             try { ta = host.DeclaringType != null && host.DeclaringType.IsGenericType ? host.DeclaringType.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1203", e); }
             try { ma = host.IsGenericMethod ? host.GetGenericArguments() : null; } catch (Exception e) { Probe.ReportException(Slot, "G1203", e); }
             int n = 0;
-            for (int i = 0; i + 4 < il.Length; i++)
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                byte op = il[i];
-                bool isCall = (op == 0x28 || op == 0x6F || op == 0x73);
-                bool isFld  = (op == 0x7B || op == 0x7C || op == 0x7D || op == 0x7E || op == 0x80);
+                IlInstruction ins = body.Instructions[i];
+                bool isCall = (ins.OpCode == 0x28 || ins.OpCode == 0x6F || ins.OpCode == 0x73);
+                bool isFld  = (ins.OpCode == 0x7B || ins.OpCode == 0x7C || ins.OpCode == 0x7D || ins.OpCode == 0x7E || ins.OpCode == 0x80);
                 if (!isCall && !isFld) continue;
-                MemberInfo mi = null;
-                try { mi = mod.ResolveMember(BitConverter.ToInt32(il, i + 1), ta, ma); } catch (Exception e) { Probe.ReportException(Slot, "G1203", e); mi = null; }
+                MemberInfo mi;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, ta, ma, out mi, out error)) continue;
                 if (mi == null || mi.Name != memberName) continue;
                 Type dt = mi.DeclaringType;
                 if (dt == null) continue;

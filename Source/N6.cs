@@ -200,28 +200,38 @@ namespace RimLean
             byte[] il = body.GetILAsByteArray();
             if (il == null || il.Length == 0) return "N6 CanReserve IL 不可读";
 
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = canReserveMethod.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (canReserveMethod.IsGenericMethod) _methodArgs = canReserveMethod.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(canReserveMethod, null, out _body) || _body == null || _body.Instructions == null)
+                return "N6 CanReserve IL 不可读";
             var sites = new List<int>();
-            for (int i = 0; i + 4 < il.Length; i++)
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                if (il[i] != 0x28 && il[i] != 0x6F) continue;   
-                int token = BitConverter.ToInt32(il, i + 1);
-                if (token <= 0) continue;
-                MethodBase target = null;
-                try { target = canReserveMethod.Module.ResolveMethod(token); } catch (Exception e) { Probe.ReportException(Slot, "N6", e); target = null; }
-                if (target != null && target == alreadyMethod) sites.Add(i);
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x28 && _ins.OpCode != 0x6F) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                MethodBase target = _member as MethodBase;
+                if (target != null && target == alreadyMethod) sites.Add(_ins.Offset);
             }
             if (sites.Count != CallCount)
                 return "N6 CanReserve 内 IsAlreadyReserved 调用数=" + sites.Count + "，要求" + CallCount;
 
             int from = sites[0], to = sites[1];
-            for (int i = from; i < to; i++)
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                if (il[i] != 0x28 && il[i] != 0x6F) continue;
-                if (i + 4 >= il.Length) break;
-                int token = BitConverter.ToInt32(il, i + 1);
-                if (token <= 0) continue;
-                MethodBase target = null;
-                try { target = canReserveMethod.Module.ResolveMethod(token); } catch (Exception e) { Probe.ReportException(Slot, "N6", e); target = null; }
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Offset < from || _ins.Offset >= to) continue;
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x28 && _ins.OpCode != 0x6F) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                MethodBase target = _member as MethodBase;
                 if (target == null || target.DeclaringType == null) continue;
                 if (!target.DeclaringType.Name.StartsWith("List")) continue;
                 string name = target.Name;

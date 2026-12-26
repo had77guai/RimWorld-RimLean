@@ -88,38 +88,7 @@ namespace RimLean
         public const string ContractId = "G2168.D1.1.worldongui-reentrancy-guard.v1";
 
         public const string ContractDescription =
-            "消除的成本（D1.1-DQ1-012）：游玩场景每个 OnGUI 事件里\n" +
-            "RimWorld.Planet.World::WorldOnGUI 被基类与 UIRoot_Play 各调用一次，导致全部 WorldComponent\n" +
-            "（含 mod 注册组件）的 OnGUI 钩子每事件执行两遍。\n" +
-            "1.7 IL 实读：WorldOnGUI 全文 3 条指令 =\n" +
-            "  IL ldarg.0 / IL call WorldComponentUtility::WorldComponentOnGUI(world) / IL ret（纯转发）。\n" +
-            "第 1 次调用在基类 Verse.UIRoot::UIRootOnGUI 的 IL 中；\n" +
-            "第 2 次调用在 RimWorld.UIRoot_Play::UIRootOnGUI 的 IL 中，其间无任何状态变化。\n" +
-            "改什么：在**成本本体** World::WorldOnGUI 上加一个重入深度守卫，不改任何方法体的指令表。\n" +
-            "  · 最外层进入（depth 0→1）：放行原方法体，WorldComponent::OnGUI 钩子照常逐个执行。\n" +
-            "  · 已在其中（depth ≥1）：判定为那一次冗余调用，跳过方法体（void 方法 ⇒ 前缀返回 false 即跳体，\n" +
-            "    不存在 __result，也就不存在「跳体却不写 __result 导致调用方拿到 default」这一类错误）。\n" +
-            "  · 守卫 / 未命中 / catch 一律返回 true 放行原版；catch 分支同时把 depth 归零，\n" +
-            "    避免一次异常把该对象永久钉死（这是本工程已实证的错误形状）。\n" +
-            "好处：WorldComponentUtility::WorldComponentOnGUI 的全量遍历从每事件 2 次降到 1 次，\n" +
-            "  成本随世界组件数线性减半；本模块自身只多两次整型比较。\n" +
-            "代价与行为差异面：全部 WorldComponent（含 mod 组件）的 OnGUI 钩子从每事件 2 次变 1 次。\n" +
-            "  · 原版组件是 IMGUI 即时绘制，同一事件内重复绘制同一屏幕区域，视觉结果与绘制一次一致。\n" +
-            "  · 若某个 mod 的 WorldComponent.OnGUI 里有累积型副作用（计数、往列表里追加），\n" +
-            "    它会看到回调次数减半。⚠ 这正是本条点名要消除的缺陷本身（原文：「mod 注入的组件逻辑与副作用\n" +
-            "    （同一帧内两次回调的时序诡异）双倍」），不是本模块额外引入的行为变化。\n" +
-            "覆盖边界：本条点名 5 条路径。第 5 条 Verse.UIRoot_Entry::UIRootOnGUI 被明文排除，\n" +
-            "  实读其调用集合也确无 WorldOnGUI ⇒ 不计入目标成本，本模块不触碰菜单场景，Entry 行为一字未改。\n" +
-            "安全阀\n" +
-            "  · 退避上限：本模块无累计放行次数、无冷却计数，是「深度守卫命中就跳体、其余一律放行」的无状态二选一。\n" +
-            "  · 超时熔断：无需超时。判据是调用栈深度，无挂起状态。\n" +
-            "  · 生效形态限制：仅对 RimWorld.Planet.World::WorldOnGUI 生效。\n" +
-            "  · Validate 锚点断言五项（见下），任一不符 ⇒ 自我 Block，绝不半改写。\n" +
-            "  · Gate.CanUse 为假（降级/退避生效）⇒ 前缀直接 return true 放行原版，成本复现但语义不变。\n" +
-            "  · catch 内 return true 放行原版，并把 depth 归零，杜绝「一次异常永久钉死该节点」。\n" +
-            "  · 不写任何 UnityEngine 专属 API 面（只用 System 整型），不依赖 UnityStubs 的任何成员。\n" +
-            "R4 生效性闸：机制不含时间窗口，与 1.7 节奏常量解耦；IL 那一条调用点恒定存在于每次游玩态 OnGUI，\n" +
-            "  故守卫 100% 触发，不存在静默空转。\n";
+            "这个模块已经退役，开启也不会生效，不提供任何优化。";
 
         
         

@@ -398,8 +398,9 @@ namespace RimLean
                 terrainSites = nTerr;
                 return work;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                Probe.ReportException(Slot, "G9221", e);
                 return original;
             }
         }

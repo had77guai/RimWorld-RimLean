@@ -479,7 +479,32 @@ namespace RimLean
                 return "G9135 形态漂移：开头不是 stloc.0 + ldloc.0 + ldarg.0";
             if (il[8] != 0x28) return "G9135 形态漂移：父类文本不是 call（非虚）";
             MethodBase baseCalled = null;
-            try { baseCalled = targetMethod.Module.ResolveMethod(BitConverter.ToInt32(il, 9)); }
+            try
+            {
+                IlBody decodedShape;
+                if (targetMethod != null && SafeIlReader.TryDecode(targetMethod, new IlWorkBudget(), out decodedShape) && decodedShape != null && decodedShape.Instructions != null)
+                {
+                    Type[] shapeTypeArgs = null;
+                    if (targetMethod.DeclaringType != null && targetMethod.DeclaringType.IsGenericType) shapeTypeArgs = targetMethod.DeclaringType.GetGenericArguments();
+                    Type[] shapeMethodArgs = null;
+                    MethodInfo shapeGmi = targetMethod as MethodInfo;
+                    if (shapeGmi != null && shapeGmi.IsGenericMethod) shapeMethodArgs = shapeGmi.GetGenericArguments();
+                    if ((shapeTypeArgs == null || shapeTypeArgs.Length == 0) && (shapeMethodArgs == null || shapeMethodArgs.Length == 0))
+                    {
+                        shapeTypeArgs = new Type[] { typeof(object) };
+                        shapeMethodArgs = new Type[] { typeof(object) };
+                    }
+                    for (int si = 0; si < decodedShape.Instructions.Length; si++)
+                    {
+                        IlInstruction sins = decodedShape.Instructions[si];
+                        if (sins.OperandOffset != 9 || sins.Class != IlOperandClass.Token) continue;
+                        MemberInfo smember; string serror;
+                        if (SafeIlReader.TryResolveToken(decodedShape, sins, shapeTypeArgs, shapeMethodArgs, out smember, out serror))
+                            baseCalled = smember as MethodBase;
+                        break;
+                    }
+                }
+            }
             catch (Exception e) { Probe.ReportException(Slot, "G9135", e); baseCalled = null; }
             if (baseCalled == null || baseCalled.Name != baseMethod.Name || baseCalled.DeclaringType != baseMethod.DeclaringType)
                 return "G9135 形态漂移：偏移 8 的 call 不再是 WorldObject::GetInspectString";
@@ -493,26 +518,37 @@ namespace RimLean
         /// <summary>统计方法体内解析到 (owner, member) 的 token 数；owner 为 null 时只按成员名计数。
         
         private static int CountRefs(Type owner, string member)
+    {
+        if (targetMethod == null) return -1;
+        IlBody decoded;
+        if (!SafeIlReader.TryDecode(targetMethod, new IlWorkBudget(), out decoded) || decoded == null || decoded.Instructions == null) return -1;
+            Type[] typeArgs = null;
+            if (targetMethod.DeclaringType != null && targetMethod.DeclaringType.IsGenericType) typeArgs = targetMethod.DeclaringType.GetGenericArguments();
+            Type[] methodArgs = null;
+            MethodInfo gmi = targetMethod as MethodInfo;
+            if (gmi != null && gmi.IsGenericMethod) methodArgs = gmi.GetGenericArguments();
+        // 方法规格 token 的具体实例化已编码在签名内；宿主无泛型上下文时用占位实参满足安全解析守卫，按名/声明类型计数与旧 ResolveMember(null) 口径一致。
+        if ((typeArgs == null || typeArgs.Length == 0) && (methodArgs == null || methodArgs.Length == 0))
         {
-            byte[] il = IlBytes(targetMethod);
-            if (il == null) return -1;
-            Module mod = targetMethod.Module;
-            int n = 0;
-            for (int i = 1; i + 4 <= il.Length; i++)
-            {
-                byte op = il[i - 1];
-                if (op != 0x28 && op != 0x6F && op != 0x73 && op != 0x7B && op != 0x7E && op != 0x80) continue;
-                MemberInfo m;
-                try { m = mod.ResolveMember(BitConverter.ToInt32(il, i), null, null); }
-                catch (Exception e) { Probe.ReportException(Slot, "G9135", e); continue; }
-                if (m == null || m.Name != member) continue;
+            typeArgs = new Type[] { typeof(object) };
+            methodArgs = new Type[] { typeof(object) };
+        }
+        int n = 0;
+        for (int i = 0; i < decoded.Instructions.Length; i++)
+        {
+            IlInstruction ins = decoded.Instructions[i];
+            if (ins.Class != IlOperandClass.Token) continue;
+            if (ins.OpCode != 0x28 && ins.OpCode != 0x6F && ins.OpCode != 0x73 && ins.OpCode != 0x7B && ins.OpCode != 0x7E && ins.OpCode != 0x80) continue;
+            MemberInfo m; string resolveError;
+            if (!SafeIlReader.TryResolveToken(decoded, ins, typeArgs, methodArgs, out m, out resolveError)) continue;
+if (m == null || m.Name != member) continue;
                 if (owner == null) { n++; continue; }
                 Type dt = m.DeclaringType;
                 if (dt == null) continue;
                 if (dt == owner || (dt.IsGenericType && dt.GetGenericTypeDefinition() == owner)) n++;
-            }
-            return n;
         }
+        return n;
+    }
 
         private static byte[] IlBytes(MethodBase m)
         {

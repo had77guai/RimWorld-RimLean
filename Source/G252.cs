@@ -222,10 +222,11 @@ namespace RimLean
             // D0 G252 LOW 类别5：外包 try/catch——内部任何异常都弃掉工作副本，返回对原始 instructions 的新鲜未改副本，
             // 绝不把异常穿透到贴补丁层、绝不返回半改写流；IL.Copy 本身再抛时退回原始 instructions（从未被就地改写）。
             try { return TranspilerCore(instructions); }
-            catch (Exception)
+            catch (Exception e)
             {
+                Probe.ReportException(Slot, "G252", e);
                 try { return IL.Copy(instructions); }
-                catch (Exception) { return instructions; }
+                catch (Exception ex) { Probe.ReportException(Slot, "G252", ex); return instructions; }
             }
         }
 
@@ -254,10 +255,11 @@ namespace RimLean
                 State.Hits++;
                 return body;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                Probe.ReportException(Slot, "G252", e);
                 try { return IL.Copy(instructions); }
-                catch (Exception) { return instructions ?? new List<CodeInstruction>(); }
+                catch (Exception ex) { Probe.ReportException(Slot, "G252", ex); return instructions ?? new List<CodeInstruction>(); }
             }
         }
 

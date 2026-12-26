@@ -245,14 +245,29 @@ namespace RimLean
         private static int CountCalls(byte[] il, MethodBase wanted)
         {
             if (wanted == null) return -1;
-            int count = 0;
-            for (int i = 0; i + 5 <= il.Length; i++)
+            if (il == null || targetMethod == null) return -1;
+            IlBody decoded;
+            if (!SafeIlReader.TryDecode(targetMethod, new IlWorkBudget(), out decoded) || decoded == null || decoded.Instructions == null) return -1;
+            Type[] typeArgs = null;
+            if (targetMethod.DeclaringType != null && targetMethod.DeclaringType.IsGenericType) typeArgs = targetMethod.DeclaringType.GetGenericArguments();
+            Type[] methodArgs = null;
+            MethodInfo gmi = targetMethod as MethodInfo;
+            if (gmi != null && gmi.IsGenericMethod) methodArgs = gmi.GetGenericArguments();
+            // 方法规格 token 的具体实例化已编码在签名内；宿主无泛型上下文时用占位实参满足安全解析守卫，解析结果与旧 ResolveMethod(null,null) 一致。
+            if ((typeArgs == null || typeArgs.Length == 0) && (methodArgs == null || methodArgs.Length == 0))
             {
-                if (il[i] != 0x28 && il[i] != 0x6F && il[i] != 0x73) continue;
-                int token = BitConverter.ToInt32(il, i + 1);
-                MethodBase called;
-                try { called = targetMethod.Module.ResolveMethod(token); }
-                catch (Exception e) { Probe.ReportException(Slot, "G9199", e); continue; }
+                typeArgs = new Type[] { typeof(object) };
+                methodArgs = new Type[] { typeof(object) };
+            }
+            int count = 0;
+            for (int k = 0; k < decoded.Instructions.Length; k++)
+            {
+                IlInstruction ins = decoded.Instructions[k];
+                if (ins.Class != IlOperandClass.Token) continue;
+                if (ins.OpCode != 0x28 && ins.OpCode != 0x6F && ins.OpCode != 0x73) continue;
+                MemberInfo member; string resolveError;
+                if (!SafeIlReader.TryResolveToken(decoded, ins, typeArgs, methodArgs, out member, out resolveError)) continue;
+                MethodBase called = member as MethodBase;
                 if (called == null || called.Name != wanted.Name) continue;
                 ParameterInfo[] a = called.GetParameters();
                 ParameterInfo[] b = wanted.GetParameters();

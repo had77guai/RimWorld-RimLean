@@ -107,8 +107,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8069.D10.1.sample-ctor-selectoftype-elim.v3";
-        public const string ContractDescription =
-            "改什么：Sample::.ctor 里 Select+OfType 两级 LINQ 迭代器合并成一个自建迭代器（GetEnumerator 返回 this，接口枚举零装箱），行为等价且严格减分配。\n\n安全阀：Validate 锚定 codeSize/首末字节/实读字节锚/结构计数/签名/模块/负对照，任一漂移即 Block；transpiler 侧形态校验不符一律 NOP 降级、返回原指令。";
+        public const string ContractDescription = "已退役，不生效。开启也不会生效，本模块不提供优化。与 G8057 目标重复，现行同类处理由 G8057 承担。";
         private const int CodeSizeCtor = 213;
         
         private const string NormCtor5041 = "94669a3b5ec00d24";
@@ -122,7 +121,7 @@ namespace RimLean
 
         // 私有字段（≥2，CS0169 规避；由 Stats/Transpiler/helper 引用）。
         private static long rewrites, nops, faults, checks;
-        // ★ RimLean 探针：Slot=manifest 行号(468)，两个计数分支见 SelectOfType（Transpiler 织入替身）。
+        // ★ RimLean 探针：Slot=manifest 0 基行号(467)，两个计数分支见 SelectOfType（Transpiler 织入替身）。
         private const int Slot = 467;
 
         public static void Bind(ModuleState state) { State = state; }

@@ -128,54 +128,7 @@ namespace RimLean
         public const string ContractId = "G462.D13.1.initializecomps-compsbytype-manual.v2";
 
         public const string ContractDescription =
-            "本模块消除下面点名的性能成本\n" +
-            "Verse.ThingWithComps.InitializeComps 每建一个带 comps 的 Thing 就用\n" +
-            "GroupBy + ToDictionary 建一次 compsByType，单次付出 M+4~5 个托管对象（M = comps 的\n" +
-            "不同运行时类型数），而这条诞生链是全库频率最高的分配面之一。\n" +
-            "★ 2026-10-15 锚点重写（宿主 1.7.4978 → 1.7.9784，sha256 3d4f1ddf… → a97a01c4…）\n" +
-            "  实读证明旧锚点失效的根因**不是 lambda 序号漂移**，而是\n" +
-            "    ① Verse.ThingWithComps 上已**没有任何 lambda**（6 个嵌套类型全是迭代器状态机，\n" +
-            "       没有 <>c 持有者；全程序集 19 个「参数含 IGrouping`2」的方法里它一个都不在）\n" +
-            "    ② InitializeComps codeSize 337→228、指令 110→79，LINQ 链**整段消失**\n" +
-            "       （GroupBy 命中 0、ToDictionary(IGrouping…) 命中 0），尾段换成\n" +
-            "       IL ldarg.0 / IL call ThingWithComps::RebuildCompsByType\n" +
-            "    ③ 上游把这件事**自己做掉了**：新增 RebuildCompsByType（codeSize 230 / 指令 87），\n" +
-            "       手写一次线性扫描，分配 2M+2（临时 Dictionary<Type,List<ThingComp>> + 每类型 1 个\n" +
-            "       List + 结果 Dictionary + 每类型 1 个 ToArray），并加了 compsByTypeCount /\n" +
-            "       compsByTypeLast 惰性缓存（GetComp<T> 只在 count/last 变了才重建）。\n" +
-            "  ⇒ 本模块在 1.7.9784 上**立正不动**：锚点跟着事实走，不改写、不声明修复。\n" +
-            "改什么（仅当宿主仍带 LINQ 链时）：transpiler 把那 25 条换成 4 条（ldarg.0 / ldfld comps /\n" +
-            "  call G462.BuildCompsByType / stfld compsByType），helper 内一次线性扫描建同一张字典，\n" +
-            "  分配从 M+4~5 降到 M+2；输出字典逐键逐值同序。\n" +
-            "覆盖边界：本条只覆盖 InitializeComps 这条路径。MakeThing 侧的唯一托管分配是\n" +
-            "  Activator.CreateInstance(def.thingClass)，那就是 Thing 本体、不可池化，\n" +
-            "  故本项不声称覆盖它。\n" +
-            "安全阀（全部 fail-closed，任何一条不过就原样放行原版 IL 并 Block 自己）\n" +
-            "  1. 锚点①：补丁目标的声明类型全名必须恰为 Verse.ThingWithComps；\n" +
-            "  2. 锚点②：compsByType 字段真实类型必须恰为 Dictionary<Type, ThingComp[]>；\n" +
-            "  3. 锚点③：Enumerable.ToDictionary(IEnumerable<IGrouping<Type,ThingComp>>,\n" +
-            "     Func<IGrouping<Type,ThingComp>,Type>, Func<IGrouping<Type,ThingComp>,ThingComp[]>)\n" +
-            "     与 Enumerable.GroupBy(IEnumerable<ThingComp>,Func<ThingComp,Type>) 这两个\n" +
-            "     **构造后的全签名**必须都能逐位解析出来（解析器本身不许退化成 null）；\n" +
-            "  4. 血脉A（LINQ 在，1.7.4978 形态）：指令数恰 110；ToDictionary 命中恰 1 且其后紧跟\n" +
-            "     stfld compsByType；GroupBy 恰 1 且在其前；被替换块恰 25 条、首条恰 ldarg.0、\n" +
-            "     块内 Func`2::.ctor 恰 3；三个选择器按**签名**各恰 1（值选择器 (IGrouping<Type,ThingComp>)\n" +
-            "     -> ThingComp[]，方法体恰 3 条、恰 1 个 call 且恰是 Enumerable.ToArray）；\n" +
-            "  5. 血脉B（上游已接管，1.7.9784 形态）：ToDictionary 与 GroupBy 命中**都恰为 0**；\n" +
-            "     InitializeComps 指令数恰 79；RebuildCompsByType 必须解析到（声明类型\n" +
-            "     Verse.ThingWithComps、返回 void、0 参数）且被 InitializeComps 恰调用 1 次、\n" +
-            "     其前一条恰是 ldarg.0；RebuildCompsByType 指令数恰 87、内含 stfld compsByType 恰 1、\n" +
-            "     List<ThingComp>::ToArray 恰 1、Enumerable::GroupBy 恰 0、Enumerable::ToDictionary 恰 0；\n" +
-            "     Verse.ThingWithComps 的嵌套类型里「参数或返回类型含 IGrouping」的方法恰 0；\n" +
-            "  6. 负对照：Verse.ThingMaker.MakeThing 内 ToDictionary(IGrouping…) 命中必须为 0；\n" +
-            "  7. 非空洞性：血脉B 的「0 命中」由两处**正命中**兜底 —— 同一套解码器在\n" +
-            "     RebuildCompsByType 里必须命中 stfld compsByType 恰 1 与 List<ThingComp>::ToArray 恰 1，\n" +
-            "     SelfTest 还必须真跑一遍 GroupBy+ToDictionary 参考实现并与 BuildByType 逐元素对拍；\n" +
-            "     ⇒「怎么数都是 0」被排除；\n" +
-            "  8. Gate.CanUse 假 / 任一解析失败 / 异常 ⇒ 一律 return 原 body（NOP 放行）并 Block，\n" +
-            "     绝不产出半成品字典；\n" +
-            "  9. comps 里若出现 null 元素 ⇒ 抛 ArgumentNullException，与原版 ToDictionary 对 null 键\n" +
-            "     的行为一致（IL 路径上该分支不可达：comps 只在 CreateInstance 成功后 Add）。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。当前版本中原先的分组建表形态已不存在，上游已有等价的手写扫描，本模块不再改写处理。";
 
         private static int rewritten, skipped, faults, standdowns;
         private const int Slot = 104;

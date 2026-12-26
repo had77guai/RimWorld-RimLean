@@ -78,7 +78,7 @@ TPS 由 HUD 自測（每秒用遊戲tick增量重算），不依賴 G1；關閉H
   <RimLean.UI.Tip.M01>保原註銷語義，命中時少一次掃描。比較介面或依賴變更自動禁用。</RimLean.UI.Tip.M01>
   <RimLean.UI.Tip.M02>僅復用同步CompleteAll的句柄實參；不回收作業輸出。上限4096。</RimLean.UI.Tip.M02>
   <RimLean.UI.Tip.M03>17種純類型分類。當前Type參與鍵，最多4096項。</RimLean.UI.Tip.M03>
-  <RimLean.UI.Tip.M04>只刪除首循環重複的固定LOS查詢；保第二矩陣和清理。</RimLean.UI.Tip.M04>
+  <RimLean.UI.Tip.M04>本模組已退役，不生效。原計劃只刪除首循環重複的固定LOS查詢；保第二矩陣和清理。</RimLean.UI.Tip.M04>
   <RimLean.UI.Tip.M05>Tier2默認關：同次字典命中後復用float，不改音頻時鐘。</RimLean.UI.Tip.M05>
   <RimLean.UI.Tip.M06>緩存原120點溫度結果；當前基溫/振幅/世界層參與鍵。</RimLean.UI.Tip.M06>
   <RimLean.UI.Tip.M07>Tier2默認關：原正序計數謂詞內聯，不刪額外日誌。</RimLean.UI.Tip.M07>
@@ -98,7 +98,7 @@ TPS 由 HUD 自測（每秒用遊戲tick增量重算），不依賴 G1；關閉H
   <RimLean.UI.Tip.N12>A0默認關：懸停判定世界池支鏈消除；站上地圖格子的pawn數量每時每刻在變，命中率低時只有開銷。</RimLean.UI.Tip.N12>
   <RimLean.UI.Tip.N13>A0默認關：GPU算力浪費檢測與啟用告知；零提速，只檢測與告知。是否去掉啟動參數是玩家自己的決定，本模組不代勞。</RimLean.UI.Tip.N13>
   <RimLean.UI.Tip.N14>A0默認關：統計求值管線重複計費測量；零提速、淨開銷。實測統計值隨所站格子光照而變，緩存不安全，故只測量不緩存。</RimLean.UI.Tip.N14>
-  <RimLean.UI.Tip.N15>A1預設關：檢視面板檢視字串幀內複用；未到期時顯示為上一次拼好的舊快照，滑鼠一動或有鍵鼠輸入立即重拼。</RimLean.UI.Tip.N15>
+  <RimLean.UI.Tip.N15>本模組已退役，不生效。原計劃在同一幀內複用同一選中對象已拼好的檢視文字，滑鼠移動或有鍵鼠輸入時立即重新拼裝；當前不會發生這些行為。</RimLean.UI.Tip.N15>
   <RimLean.UI.Tip.N16>A0默認關：緊急與常規工作表去重測量；實測結論為否定——兩表互斥、交集為0、不存在可去重的重複面，零加速。</RimLean.UI.Tip.N16>
   <RimLean.UI.Tip.N17>A0默認關：存檔壓縮耗時測量（純測量器，零掛載）。實測真實存檔中僅2.0%~3.3%的字節經過壓縮、序列化寫入佔72.8%~81.5%；方案卷所依據的官方並行壓縮模板實測從未被實例化（外部引用=0），故判定放棄該方向，本模組只報告佔比數據，不改動存檔字節。</RimLean.UI.Tip.N17>
   <RimLean.UI.Tip.N2>A0默認關：常駐思考樹空轉早退；本模組自己要跑一次前置條件檢查，命中率低時只有開銷沒有收益。</RimLean.UI.Tip.N2>

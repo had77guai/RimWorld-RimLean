@@ -162,8 +162,9 @@ namespace RimLean
                 }
                 return list;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                Probe.ReportException(Slot, "G9204", e);
                 return instructions;   // Fail-safe：交还原指令列表
             }
         }

@@ -100,14 +100,7 @@ namespace RimLean
         public const string ContractId = "G8078.D9.6.heedittip-statecache.v1";
 
         public const string ContractDescription =
-            "安全阀：仅在 1.7 实测形态（GetTooltip codeSize=572/实例 string(Pawn,bool)/首 7E/末 2A/ret×5/call×40/callvirt×24/ldstr×7；" +
-            "GetCombatLogInfo codeSize=146/静态 bool(IEnumerable,ref TaggedString,ref LogEntry)/首 03/末 2A/ret×2/call×4/callvirt×6；均在 Assembly-CSharp.dll；" +
-            "负对照不存在）逐字成立时安装；Validate 只做锚点静态校验、绝不引用运行时 State。运行时降级（State 非 Active/Blocked/反射缺失/实例或 pawn null/异常）" +
-            "只在 Prefix/Postfix，一律 fail-open，catch 一律放行原版、绝不跳过。消除的目标成本主体：" +
-            "悬停期每帧对同一 hediff 全量重建 TipStringExtra（SpecialDisplayStats 枚举 + 多段 Translate + 内嵌 GetCombatLogInfo 全链）。" +
-            "机制=代际键失效结果缓存：键=(Hediff,Pawn,语言,def,severityInt,labelCap,part,ageTicks,overrideTooltip,extraTooltip,Visible,combatLogEntry/Text)，" +
-            "窗口=两次状态变化之间（多帧）≥单次求值周期，状态一变即失效；缓存 string 值、非集合引用（规避 G8012/G8022/G8004/G8016）。" +
-            "不含任何收益百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：健康问题悬停说明按状态缓存不再重拼。当前版本中对应的说明字段已不存在，缓存依据无法解析，且与 G8087 目标重复，本模块无法运行。";
 
         private const int CodeTip = 572;
         private const int CodeLog = 146;

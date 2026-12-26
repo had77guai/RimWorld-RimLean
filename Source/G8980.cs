@@ -506,8 +506,9 @@ namespace RimLean
             {
                 return Transpiler(original, snapshot);
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                Probe.ReportException(Slot, "G8980", e);
                 return snapshot;
             }
         }

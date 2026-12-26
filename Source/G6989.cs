@@ -92,50 +92,7 @@ namespace RimLean
         public const string ContractId = "G6989.D9.6.00008.gettooltip-state-cache.v1";
 
         public const string ContractDescription =
-            @"What: eliminate the named Pawn.GetTooltip per-frame rebuild cost
-（翻译插值拼串 + HealthUtility.GetGeneralConditionLabel 遍历全部 hediffs，无冷却与缓存）。
-Pawn.GetTooltip rebuilds its whole text every
-hover frame - multiple TranslatorFormattedStringExtensions::Translate interpolation branches
-plus HealthUtility.GetGeneralConditionLabel walking hediffSet.hediffs (find non-permanent
-Hediff_Injury) - with no cooldown and no cache. 1.7 host IL shape:
-Pawn::GetTooltip -> Verse.TipSignal (STRUCT), IL calls
-GetGeneralConditionLabel(pawn,false), four Translate branches, IL
-newobj TipSignal. GetGeneralConditionLabel loops hediffs. Named cost =
-the whole per-frame full reconstruction (ONE plane).
-
-How: ONE [HarmonyPrefix] + ONE [HarmonyPostfix] on Pawn::GetTooltip. A
-ConditionalWeakTable<Pawn,Cache> stores the exact TipSignal returned plus a generation
-key = (hediffs ref, List<Hediff>._version, Count, HediffSet.cachedPain,
-LanguageDatabase.activeLanguage ref, nameInt ref, equipment.Primary ref, gender,
-Downed, Deathresting, CanBeAwake, InPainShock). Generation unchanged => Prefix writes
-the cached TipSignal into __result and returns false (skips BOTH the Translate interp
-AND the hediffs traversal - the whole named plane, not half). Generation changed or
-first call => original runs, Postfix records the new result+generation. Invalidation
-is keyed to REAL state (Hediff.set_Severity -> Notify_HediffChanged -> DirtyCache changes
-cachedPain/_version), NOT frameCount (a frame key would miss on unchanged state). No O(n)
-Severity enumeration (that would re-add a hediffs walk). State off / Gate false /
-reflection miss / exception => return true, original untouched (fail-open). All GetMethod
-reflection uses explicit new Type[] parameter-type arrays; NO
-host static field VALUE is read in Validate (avoids triggering the host cctor chain).
-
-Equivalence: GetTooltip is a pure function of pawn state + active language (1.7 IL: only
-field reads / Translate / GetGeneralConditionLabel / TipSignal ctor; no RNG, no Log,
-no host writes, no TipRegion inside the body). The cached TipSignal is a struct copy of
-the exact original value (uniqueId is a per-pawn constant), and the caller TipRegion
-still runs on it. Registered residual (MEDIUM, NOT absolute-zero): in-place LabelCap
-rewrite / equal-version hediff content swap / custom Translate drift. Severity is decided by
-independent review, not claimed as fixed.
-
-Safety: Validate anchors (policy v4 / V17 / Targets==1 / GetTooltip sig / GetGeneralConditionLabel
-sig / hediffs+_version+cachedPain+activeLanguage fields / Prefix+Postfix sig / synthetic
-absent) any mismatch => Block.
-
-Coexist: no other Harmony patch targets Pawn::GetTooltip / GetTooltip / GetGeneralConditionLabel /
-DispenseAllThingTooltips / TooltipGiverList;
-no module patches this target. G6963 (AdjustSeverity) is a different method.
-
-Boundary: isolated candidate; not deployed, not recorded anywhere, no terminal state. "
-        + "Delta vs G6987.cs (precise fix ONLY): the single failing handle fPrimary=AccessTools.Field(typeof(Pawn_EquipmentTracker),Primary) is replaced by pPrimary=AccessTools.Property(typeof(Pawn_EquipmentTracker),Primary); in Snapshot fPrimary.GetValue(eq) becomes pPrimary.GetValue(eq,null). All other 15 reflection handles, the new Type[]-bearing GetMethod signatures, and the state-generation-keyed result cache are byte-identical. AccessTools.Property resolves a PropertyInfo in EnsureResolved (pure metadata handle resolution, zero host static field VALUE reads); GetValue still happens ONLY at runtime in Prefix/Postfix Snapshot. No LanguageDatabase/GenUI/ShaderDatabase/UnityData/ObjectPool cctor chain is touched at load time; no new load-time Block, AmbiguousMatchException is not swallowed, fail-open preserved. Targets single hook Verse.Pawn::GetTooltip(); GetGeneralConditionLabel is consumed indirectly, not patched.";
+            "未启用，不生效。开启也不会生效，本模块不提供优化。目标与 G6987 重复，现行同类处理由 G6987 承担。";
 
         public const string CoveredEntries =
             @"Covers one audit row (#00008).
@@ -177,7 +134,7 @@ does not claim a full fix. ";
 
         private static long calls, hits, rebuilds, faults;
 
-        // Probe slot: manifest row index (399); the four probe branches live in each patch method.
+        // Probe slot: manifest 0-based row index (398); the four probe branches live in each patch method.
         private const int Slot = 398;
         public static void Bind(ModuleState state) { State = state; }
 

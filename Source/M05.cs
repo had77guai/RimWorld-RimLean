@@ -42,7 +42,15 @@ namespace RimLean
             MethodBody methodBody = target.GetMethodBody();
             if (methodBody == null) return "BLOCK: CanPlayNow 方法体缺失";
             var locals = methodBody.LocalVariables;
-            return locals.Count == 1 && locals[0].LocalType == typeof(float) ? null : "BLOCK: 音频局部float布局不符";
+            // 局部布局硬核约束（T11-A §5-C）：恰有 1 个局部变量、非 pinned、类型为 float。
+            // 不满足时 BLOCK 串带 locals_count / locals_types / patch_owners 三字段供归因（正常路径零改变）。
+            if (locals.Count == 1 && !locals[0].IsPinned && locals[0].LocalType == typeof(float)) return null;
+            string localTypes = string.Join(";", locals.Select(l => l.LocalType == null ? "<null>" : l.LocalType.FullName));
+            HarmonyLib.Patches patchInfo = Harmony.GetPatchInfo(target);
+            string patchOwners = patchInfo == null || patchInfo.Owners == null
+                ? "<null-patchinfo>"
+                : string.Join(";", patchInfo.Owners);
+            return "BLOCK: 音频局部float布局不符 locals_count=" + locals.Count + " locals_types=" + localTypes + " patch_owners=" + patchOwners;
         }
         public static string Report()
         {
@@ -91,6 +99,7 @@ namespace RimLean
                 var replacement = AccessTools.Method(typeof(M05), nameof(Value));
                 if (replacement == null) { Gate.Block(State, "M05.Value 未解析"); return IL.Copy(instructions); }
                 int index = indices[0];
+                // Validate 已硬核约束：唯一非 pinned 局部变量就是索引 0，故这里沿用 Ldloc_0（不依赖其它硬编码局部索引）。
                 var load = new CodeInstruction(OpCodes.Ldloc_0);
                 load.labels.AddRange(snapshot[index].labels); snapshot[index].labels.Clear();
                 load.blocks.AddRange(snapshot[index].blocks); snapshot[index].blocks.Clear();

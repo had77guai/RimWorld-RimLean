@@ -68,11 +68,7 @@ namespace RimLean
 
         // 安全阀：仅在全部锚点逐字成立时启用记忆门；任一漂移/Blocked/异常 ⇒ return true 放行原版。
         public const string ContractDescription =
-            "消除的成本主体（D1.3-DD-003）：DoTick 每刻对同一(thing,interval)多次求值 " +
-            "Gen.IsHashIntervalTick(Thing,int) 时重复重算 HashOffsetTicks=TicksGame+HashOffset(thingIDNumber)。" +
-            "机制=刻级记忆：同 tick 内 TicksGame 恒定，键(事务身份,interval)唯一决定结果，命中返回缓存 bool（与原版逐字一致）；" +
-            "tick 一变整表清空。被点名两方法 IsHashIntervalTick(bool,12B) 与 TickListFor(TickList,90B) 全挂（2/2），" +
-            "TickListFor 为设计语义 NOP 降级。State.Blocked/异常一律 fail-open return true，绝不 false。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：同一时刻同一键的间隔判断只算一次。与 G8024 目标重复，现行同类处理由 G8024 承担。";
 
         private const int CodeSizeIsHashInterval = 12;
         private const int CodeSizeTickListFor = 90;

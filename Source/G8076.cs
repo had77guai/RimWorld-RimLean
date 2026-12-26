@@ -111,16 +111,7 @@ namespace RimLean
         // 才改写；任一漂移/Blocked/匹配失败/异常 ⇒ NOP 降级返回原始指令，绝不半改写、绝不抛。
         // Validate 只做锚点静态校验、绝不引用运行时 State、不加 Gate 前置；不按名字解析编译生成字段。
         public const string ContractDescription =
-            "安全阀：仅当 1.7 实测形态逐字成立（NewRenderTexture codeSize=120/private static RenderTexture(Vector2)/" +
-            "Assembly-CSharp.dll/首 0x73 末 0x2A/newobj4 callvirt6 ldsfld4 stfld1 ret2 ldfld2 ldflda2 conv.i4 5 ldftn1/" +
-            "renderTexturesPool/size token 各 3 次(token 从真实 IL 现场读取、不写死)/负对照不存在）才改写；" +
-            "漂移或异常一律原样 IL（NOP 降级）。Validate 只做锚点静态校验、绝不检查 State、不加 Gate 前置。" +
-            "消除的成本主体：NewRenderTexture 每次取用的 display class + " +
-            "Func 委托 + List.FindLastIndex 逐元素委托虚调用。机制=transpiler 把 [ldsfld pool,ldloc.0,ldftn b0," +
-            "newobj Func,callvirt FindLastIndex] 原地改为 [ldsfld pool,ldloc.0,ldfld size,call helper,nop,nop,nop]，" +
-            "helper 倒序索引逐项复刻 b0 谓词、首个匹配返回索引否则 -1，行为等价；成本主体 1/1 全挂。" +
-            "size 字段从真实 IL 的 stfld operand / 字节形态锚现场取得，不按名字解析编译生成字段（G8047 修复点）。" +
-            "非缓存（规避 G8004/G8012/G8022）。不含任何预计提升百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：人物肖像纹理查找去掉临时委托分配。与 G8047 目标和机制重复，同类处理由 G8047 承担（以当前启用状态为准）。";
 
         private const int CodeSizeCheck = 120;
         private const string FieldPool = "renderTexturesPool";

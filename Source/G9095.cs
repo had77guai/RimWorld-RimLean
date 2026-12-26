@@ -224,16 +224,18 @@ namespace RimLean
                 ?? CheckRefs(t, typeof(IDisposable), "Dispose", AnchorDisposeCalls, "IDisposable.Dispose");
             if (refErr != null) return refErr;
 
-            int guard = CountSequence(il, GuardSeq);
+            IlBody seqBody;
+            bool seqOk = SafeIlReader.TryDecode(t, new IlWorkBudget(), out seqBody) && seqBody != null && seqBody.Instructions != null;
+            int guard = CountSequence(seqOk ? seqBody : null, il, GuardSeq);
             if (guard != 1)
                 return "G9095 守卫形态漂移：ldloc.1+ldc.r4 0+blt.s 序列出现 " + guard + " 次，要求1";
-            int gi = IndexOfSequence(il, GuardSeq);
+            int gi = IndexOfSequence(seqOk ? seqBody : null, il, GuardSeq);
             if (gi < 0 || gi + 14 >= il.Length || il[gi + 8] != 0x07 || il[gi + 9] != 0x28 || il[gi + 14] != 0x2C)
                 return "G9095 守卫形态漂移：blt.s 之后不是 ldloc.1+call IsNaN+brfalse.s";
-            int tail = CountSequence(il, TailSeq);
+            int tail = CountSequence(seqOk ? seqBody : null, il, TailSeq);
             if (tail != 1)
                 return "G9095 收尾形态漂移：div+conv.r4+ret 序列出现 " + tail + " 次，要求1";
-            int one = CountSequence(il, OneDoubleSeq);
+            int one = CountSequence(seqOk ? seqBody : null, il, OneDoubleSeq);
             if (one != 1)
                 return "G9095 收尾形态漂移：ldc.r8 1.0 出现 " + one + " 次，要求1";
 
@@ -302,28 +304,37 @@ namespace RimLean
         /// <summary>统计方法体内解析到 (owner, member) 的 token 数。
         
         private static int CountRefs(MethodBase host, Type owner, string member)
+    {
+        if (host == null || owner == null) return -1;
+        IlBody decoded;
+        if (!SafeIlReader.TryDecode(host, new IlWorkBudget(), out decoded) || decoded == null || decoded.Instructions == null) return -1;
+            Type[] typeArgs = null;
+            if (host.DeclaringType != null && host.DeclaringType.IsGenericType) typeArgs = host.DeclaringType.GetGenericArguments();
+            Type[] methodArgs = null;
+            MethodInfo gmi = host as MethodInfo;
+            if (gmi != null && gmi.IsGenericMethod) methodArgs = gmi.GetGenericArguments();
+        // 方法规格 token 的具体实例化已编码在签名内；宿主无泛型上下文时用占位实参满足安全解析守卫，按名/声明类型计数与旧 ResolveMember(null) 口径一致。
+        if ((typeArgs == null || typeArgs.Length == 0) && (methodArgs == null || methodArgs.Length == 0))
         {
-            if (host == null || owner == null) return -1;
-            byte[] il = IlBytes(host);
-            if (il == null) return -1;
-            var mod = host.Module;
-            int n = 0;
-            for (int i = 1; i + 4 < il.Length; i++)
-            {
-                byte op = il[i - 1];
-                if (op != 0x28 && op != 0x6F && op != 0x73 && op != 0x7B && op != 0x7C
-                    && op != 0x7D && op != 0x7E && op != 0x7F && op != 0x80) continue;
-                MemberInfo m = null;
-                try { m = mod.ResolveMember(BitConverter.ToInt32(il, i), null, null); }
-                catch (Exception e) { Probe.ReportException(Slot, "G9095", e); continue; }
-                if (m == null || m.Name != member) continue;
+            typeArgs = new Type[] { typeof(object) };
+            methodArgs = new Type[] { typeof(object) };
+        }
+        int n = 0;
+        for (int i = 0; i < decoded.Instructions.Length; i++)
+        {
+            IlInstruction ins = decoded.Instructions[i];
+            if (ins.Class != IlOperandClass.Token) continue;
+            if (ins.OpCode != 0x28 && ins.OpCode != 0x6F && ins.OpCode != 0x73 && ins.OpCode != 0x7B && ins.OpCode != 0x7C && ins.OpCode != 0x7D && ins.OpCode != 0x7E && ins.OpCode != 0x7F && ins.OpCode != 0x80) continue;
+            MemberInfo m; string resolveError;
+            if (!SafeIlReader.TryResolveToken(decoded, ins, typeArgs, methodArgs, out m, out resolveError)) continue;
+if (m == null || m.Name != member) continue;
                 Type dt = m.DeclaringType;
                 if (dt == null) continue;
                 if (dt == owner) { n++; continue; }
                 if (dt.IsGenericType && dt.GetGenericTypeDefinition() == owner) n++;
-            }
-            return n;
         }
+        return n;
+    }
 
         private static byte[] IlBytes(MethodBase m)
         {
@@ -335,29 +346,33 @@ namespace RimLean
             catch (Exception e) { Probe.ReportException(Slot, "G9095", e); return null; }
         }
 
-        private static int CountSequence(byte[] il, byte[] seq)
+        private static int CountSequence(IlBody decoded, byte[] il, byte[] seq)
+    {
+        if (decoded == null || decoded.Instructions == null || il == null || seq == null || seq.Length == 0) return 0;
+        int n = 0;
+        for (int k = 0; k < decoded.Instructions.Length; k++)
         {
-            if (il == null || seq == null || seq.Length == 0) return 0;
-            int n = 0;
-            for (int i = 0; i + seq.Length <= il.Length; i++)
-            {
-                int j = 0;
-                while (j < seq.Length && il[i + j] == seq[j]) j++;
-                if (j == seq.Length) n++;
-            }
-            return n;
+            int i = decoded.Instructions[k].Offset;
+            if (i < 0 || i + seq.Length > il.Length) continue;
+            int j = 0;
+            while (j < seq.Length && il[i + j] == seq[j]) j++;
+            if (j == seq.Length) n++;
         }
+        return n;
+    }
 
-        private static int IndexOfSequence(byte[] il, byte[] seq)
+        private static int IndexOfSequence(IlBody decoded, byte[] il, byte[] seq)
+    {
+        if (decoded == null || decoded.Instructions == null || il == null || seq == null || seq.Length == 0) return -1;
+        for (int k = 0; k < decoded.Instructions.Length; k++)
         {
-            if (il == null || seq == null || seq.Length == 0) return -1;
-            for (int i = 0; i + seq.Length <= il.Length; i++)
-            {
-                int j = 0;
-                while (j < seq.Length && il[i + j] == seq[j]) j++;
-                if (j == seq.Length) return i;
-            }
-            return -1;
+            int i = decoded.Instructions[k].Offset;
+            if (i < 0 || i + seq.Length > il.Length) continue;
+            int j = 0;
+            while (j < seq.Length && il[i + j] == seq[j]) j++;
+            if (j == seq.Length) return i;
         }
+        return -1;
+    }
     }
 }

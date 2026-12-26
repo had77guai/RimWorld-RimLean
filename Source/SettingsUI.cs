@@ -37,13 +37,24 @@ namespace RimLean
         private static string[] tips = new string[0];
         private static bool desiredHud, hudChanged, ready;
         private static bool desiredProbeCollect, probeChanged;
+        private static bool desiredCoexist, coexistChanged;
         private static Request request;
         private static string logDirDraft = "";
         private static string logDirStatus = "";
         private static bool logDirUiInit;
         private static Vector2 scrollPosition;
         private static Rect viewRect;
-        private static string notice = Ui("RimLean.UI.Notice.Initial", "预设只改变业务开关；自动阻断始终优先。");
+        private static string notice = null;
+        // 延迟求值：字段初始化期（RimLeanMod cctor）语言可能尚未激活，Translate() 会抛
+        // "No active language!" ERROR；首次渲染时再取文案，命中后缓存。
+        private static string Notice
+        {
+            get
+            {
+                if (notice == null) notice = Ui("RimLean.UI.Notice.Initial", "预设只改变业务开关；自动阻断始终优先。");
+                return notice;
+            }
+        }
         private static string ExportPath { get { return Path.Combine(GenFilePaths.ConfigFolderPath, "RimLean.export.xml"); } }
         // ── 玩家可见文案统一经 RimWorld 原生 Keyed 翻译（.Translate()）；缺键/空值回退中文默认串；逻辑判定与探针诊断串不经过这里 ──
         private static string Ui(string key, string zhFallback)
@@ -235,7 +246,17 @@ namespace RimLean
 
         private static string BuildHeaderText(ModuleState s, ModuleMeta m)
         {
-            string st = s.Blocked ? Ui("RimLean.UI.Status.Blocked", "【已拦截】") : s.WaitingConsent ? Ui("RimLean.UI.Status.WaitingConsent", "【等待授权】") : s.Active ? Ui("RimLean.UI.Status.Active", "【生效】") : Ui("RimLean.UI.Status.Disabled", "【未启用】");
+            string st;
+            if (s.Blocked)
+            {
+                if (s.BlockCode == PresetEngine.CodeCoexistBlock) st = Ui("RimLean.UI.Status.CoexistBlock", "【共存拦截】");
+                else if (s.BlockCode == PresetEngine.CodeCoexistYield) st = Ui("RimLean.UI.Status.CoexistYield", "【共存让渡】");
+                else if (s.WaitingConsent) st = Ui("RimLean.UI.Status.WaitingConsent", "【等待授权】");
+                else st = Ui("RimLean.UI.Status.Blocked", "【已拦截】");
+            }
+            else if (s.WaitingConsent) st = Ui("RimLean.UI.Status.WaitingConsent", "【等待授权】");
+            else if (s.Active) st = Ui("RimLean.UI.Status.Active", "【生效】");
+            else st = Ui("RimLean.UI.Status.Disabled", "【未启用】");
             return "[" + m.DisplayNo + "] " + s.Id + "  " + m.PlainTitle + "  " + st;
         }
 
@@ -247,6 +268,14 @@ namespace RimLean
             sb.Append(UiF("RimLean.UI.Detail.TerminalState", "\n登记终态：{0}", m.TerminalState));
             if (!string.IsNullOrEmpty(s.Reason)) sb.Append(UiF("RimLean.UI.Detail.Reason", "\n拦截/降级原因：{0}", s.Reason));
             if (!string.IsNullOrEmpty(s.ContractId)) sb.Append(UiF("RimLean.UI.Detail.ConsentKey", "\n同意键：{0}", s.ContractId));
+            if (!string.IsNullOrEmpty(s.BlockCode))
+            {
+                string codeLabel = s.BlockCode == PresetEngine.CodeCoexistBlock ? Ui("RimLean.UI.Detail.CoexistBlock", "共存拦截")
+                    : s.BlockCode == PresetEngine.CodeCoexistYield ? Ui("RimLean.UI.Detail.CoexistYield", "共存让渡")
+                    : s.BlockCode == PresetEngine.CodeWaitingConsent ? Ui("RimLean.UI.Detail.WaitingConsent", "等待启用确认")
+                    : null;
+                if (codeLabel != null) sb.Append(UiF("RimLean.UI.Detail.CodeLabel", "\n判定类别：{0}", codeLabel));
+            }
             return sb.ToString();
         }
 
@@ -319,6 +348,10 @@ namespace RimLean
                 Listing.CheckboxLabeled(Ui("RimLean.UI.Probe.ToggleLabel", "特敏探针采集（默认关）"), ref desiredProbeCollect,
                     Ui("RimLean.UI.Probe.ToggleTooltip", "全模块实机数据采集开关（不属于任何单个模块，不受模块启用表管辖）。\n开启后把全局必采项逐帧写进日志目录（默认 Config\\RimLeanLogs，JSONL）：TicksThisFrame、倍率（代码内读 TickRateMultiplier，不从 HUD 速档名反推）、帧毫秒、逐帧 tick 完成判别式、探针自身开销（元探针）。\n首行固定含 schema 版本、游戏版本、本 dll 构建 sha16、模块清单；无构建哈希的文件不可与其它版本数据 join。\n关闭时逐帧只有一次静态 bool 分支，无任何文件写入与字符串分配；开启时写缓冲、至多每秒写盘一次、按局轮换、容量上限自动截断。\n⚠ 数据带「可信度受限」标记，只用于排查线索，不作为性能结论。"));
                 if (oldPc != desiredProbeCollect) probeChanged = true;
+                bool oldCe = desiredCoexist;
+                Listing.CheckboxLabeled(Ui("RimLean.UI.Coexist.ToggleLabel", "智能共存判定（默认开）"), ref desiredCoexist,
+                    Ui("RimLean.UI.Coexist.ToggleTooltip", "开启后会自动评估第三方补丁与本模组优化模块的兼容性，按需放行、拦截或让路；关闭后回退到既有行为。"));
+                if (oldCe != desiredCoexist) coexistChanged = true;
 
                 // ── 日志目录透明区：状态行缓存（仅操作后刷新，不每帧扫磁盘）+ 自定义路径框 + 三按钮 ──
                 Listing.Label(Ui("RimLean.UI.Logs.Header", "日志目录"));
@@ -352,6 +385,8 @@ namespace RimLean
                         Listing.Label(UiF("RimLean.UI.List.SessionDigestMore", "  …另有 {0} 条，点底栏「导出诊断」看全。", DowngradeDigest.SessionSummaryLines.Count - maxShow));
                 }
                 if (Gate.PerformanceNotice.Length != 0) Listing.Label(Gate.PerformanceNotice);
+                string manualCleanup = ManualCleanupNote();
+                if (manualCleanup != null) Listing.Label(manualCleanup);
             }
             catch (Exception e) { Listing.Label(UiF("RimLean.UI.List.FooterRenderError", "尾部信息渲染异常：{0}", Gate.Desc(e))); }
         }
@@ -361,6 +396,23 @@ namespace RimLean
             double mb = Probe.LogDirUsageBytes() / 1048576.0;
             logDirStatus = UiF("RimLean.UI.Logs.StatusLine", "当前目录：{0}（占用 {1} MB，{2} 个文件）",
                 Probe.CurrentLogDir(), mb.ToString("F2", CultureInfo.InvariantCulture), Probe.CountOwnLogFiles());
+        }
+
+        // 手动清理类 Mod（RuntimeGC fork）中性提示：仅已安装时显示；不做自动排斥、不与其叠加判定。
+        private static string ManualCleanupNote()
+        {
+            try
+            {
+                var running = LoadedModManager.RunningModsListForReading;
+                if (running == null) return null;
+                foreach (var mod in running)
+                {
+                    if (mod != null && string.Equals(mod.PackageId, "louize.runtimegc.fork", StringComparison.OrdinalIgnoreCase))
+                        return UiF("RimLean.UI.ManualCleanup.Present", "检测到手动清理类 Mod（{0}）：它与本 Mod 不做自动叠加清理；如需其清理功能，请手动操作后重启。", mod.Name);
+                }
+            }
+            catch { }
+            return null;
         }
 
         private static float MeasureList(float width)
@@ -388,6 +440,7 @@ namespace RimLean
             }
             total += MeasureTextHeight(Ui("RimLean.UI.Hud.ToggleLabel", "性能HUD（默认关）"), width) + Listing.verticalSpacing;
             total += MeasureTextHeight(Ui("RimLean.UI.Probe.ToggleLabel", "特敏探针采集（默认关）"), width) + Listing.verticalSpacing;
+            total += MeasureTextHeight(Ui("RimLean.UI.Coexist.ToggleLabel", "智能共存判定（默认开）"), width) + Listing.verticalSpacing;
             // 日志目录透明区：标题行 + 状态行（+ 条件回退说明行）+ 自定义路径标签行 + 文本框行 + 按钮行
             total += MeasureTextHeight(Ui("RimLean.UI.Logs.Header", "日志目录"), width) + Listing.verticalSpacing;
             total += MeasureTextHeight(logDirStatus, width) + Listing.verticalSpacing;
@@ -407,6 +460,8 @@ namespace RimLean
                     total += MeasureTextHeight("…", width) + Listing.verticalSpacing;
             }
             if (Gate.PerformanceNotice.Length != 0) total += MeasureTextHeight(Gate.PerformanceNotice, width) + Listing.verticalSpacing;
+            string manualCleanup = ManualCleanupNote();
+            if (manualCleanup != null) total += MeasureTextHeight(manualCleanup, width) + Listing.verticalSpacing;
             return total + 16f;
         }
 
@@ -481,7 +536,7 @@ namespace RimLean
             GUI.Label(new Rect(bar.x + 3 * (colW + 8f), bar.y + 2 * 36f - 2f, colW, 34f), DebugForceStateText());
             GUI.color = oldC;
 
-            GUI.Label(new Rect(bar.x + 2f, bar.yMax - 22f, bar.width - 4f, 22f), notice);
+            GUI.Label(new Rect(bar.x + 2f, bar.yMax - 22f, bar.width - 4f, 22f), Notice);
         }
 
         private static bool BarButton4(Rect bar, int row, int col, string label, string tip)
@@ -782,6 +837,8 @@ namespace RimLean
             }
             if (probeChanged)
             { CommitProbe(desiredProbeCollect); probeChanged = false; }
+            if (coexistChanged)
+            { CommitCoexist(desiredCoexist); coexistChanged = false; }
             Request current = request; request = Request.None;
             try
             {
@@ -835,6 +892,7 @@ namespace RimLean
             }
             desiredHud = Config.Hud;
             desiredProbeCollect = Config.ProbeCollect;
+            desiredCoexist = Config.CoexistAdjudication;
             if (!Config.Guided && Current.ProgramState == ProgramState.Playing && Current.Game != null)
             {
                 Find.LetterStack.ReceiveLetter(Ui("RimLean.UI.Letter.ReadyTitle", "边缘性能已就绪"), Ui("RimLean.UI.Letter.ReadyBody", "默认采用均衡预设。输入或执行合同失效时恢复原计算，原因可在Mod设置查看；HUD和细粒度计量默认关闭。"), LetterDefOf.NeutralEvent);
@@ -950,6 +1008,24 @@ namespace RimLean
             {
                 Config.ProbeCollect = old;
                 notice = UiF("RimLean.UI.Notice.ProbeSaveFailed", "保存采集开关失败，已恢复原值：{0}", Gate.Desc(e));
+            }
+        }
+
+        // 智能共存判定开关：独立于模块启用表；写盘后置 ApplyPending，让本帧 Update 重走共存裁决（W7 落盘该配置项）。
+        private static void CommitCoexist(bool on)
+        {
+            bool old = Config.CoexistAdjudication;
+            try
+            {
+                Config.CoexistAdjudication = on; Instance.WriteSettings();
+                Gate.ApplyPending = true;
+                notice = on ? Ui("RimLean.UI.Notice.CoexistOn", "智能共存判定已开启。")
+                            : Ui("RimLean.UI.Notice.CoexistOff", "智能共存判定已关闭：共存判定回退到既有行为。");
+            }
+            catch (Exception e)
+            {
+                Config.CoexistAdjudication = old;
+                notice = UiF("RimLean.UI.Notice.CoexistSaveFailed", "共存开关保存失败，已恢复原值：{0}", Gate.Desc(e));
             }
         }
         // ⛔ 不得复用 Preset("")：Preset 会把 ",G1" 重新拼回启用串，",G1" 经 Wants 判定仍为 true，

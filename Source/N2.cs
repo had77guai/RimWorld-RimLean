@@ -310,8 +310,9 @@ namespace RimLean
                 IL.Redirect(hits[0], issueMethod);
                 return body;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                Probe.ReportException(Slot, "N2", e);
                 return instructions;
             }
         }

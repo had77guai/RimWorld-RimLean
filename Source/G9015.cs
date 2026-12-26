@@ -6,6 +6,7 @@
 
 // ============================================================================
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -51,6 +52,10 @@ namespace RimLean
         [ThreadStatic] private static bool capturePending;
 
         private static long hits, misses, recorded, fallbacks;
+
+        // 诊断去重：同一 (token, site, 异常类型) 只记首条（T11-A §5-B），防 Validate 循环里异常刷爆日志。
+        private static readonly HashSet<string> resolveDiagSeen = new HashSet<string>(StringComparer.Ordinal);
+        private static readonly object resolveDiagLock = new object();
 
         private static void Resolve()
         {
@@ -129,11 +134,14 @@ namespace RimLean
             
             
             // 为什么这样加窄：零字段访问是键完备性（输出=f(6入参,culture)）的直接证明，必须逐字节复核而非抄历史计数。
-            if (CountByte(il, 0x7B) + CountByte(il, 0x7E) + CountByte(il, 0x7D) + CountByte(il, 0x7C) != 0)
+            IlBody body;
+            if (!SafeIlReader.TryDecode(t, null, out body) || body == null || body.Instructions == null)
+                return "G9015锚点：IL 解码失败";
+            if (CountOpcode(body, 0x7B) + CountOpcode(body, 0x7E) + CountOpcode(body, 0x7D) + CountOpcode(body, 0x7C) != 0)
                 return "G9015锚点：方法体出现字段访问指令，本模块键完备性（零字段访问）的证明不再成立";
-            if (CountByte(il, 0x73) != 0)
+            if (CountOpcode(body, 0x73) != 0)
                 return "G9015锚点：方法体出现 newobj，1.7 实测 0";
-            int nCall = CountByte(il, 0x28), nCallvirt = CountByte(il, 0x6F), nLdstr = CountByte(il, 0x72);
+            int nCall = CountOpcode(body, 0x28), nCallvirt = CountOpcode(body, 0x6F), nLdstr = CountOpcode(body, 0x72);
             if (nCall != ExpectedCall)
                 return "G9015锚点：call 数=" + nCall + "，1.7 实测 " + ExpectedCall + "（2xAppendAllocBytes + 1xInt32::ToString）";
             if (nCallvirt != ExpectedCallvirt)
@@ -141,14 +149,16 @@ namespace RimLean
             if (nLdstr != ExpectedLdstr)
                 return "G9015锚点：ldstr 数=" + nLdstr + "，1.7 实测 " + ExpectedLdstr;
 
-            
             Module mod = t.Module;
             int nAllocBytes = 0, nToString = 0, nAppStr = 0, nAppInt = 0, nAppChar = 0, nUnknown = 0;
-            for (int i = 0; i + 4 < il.Length; i++)
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                byte op = il[i];
-                if (op != 0x28 && op != 0x6F) continue;
-                MethodBase callee = ResolveMethodSafe(mod, TokenAt(il, i));
+                IlInstruction ins = body.Instructions[i];
+                if (ins.OpCode != 0x28 && ins.OpCode != 0x6F) continue;
+                MemberInfo member;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, null, null, out member, out error)) { nUnknown++; continue; }
+                MethodBase callee = member as MethodBase;
                 if (callee == null) { nUnknown++; continue; }
                 string dt = callee.DeclaringType == null ? "" : callee.DeclaringType.FullName;
                 ParameterInfo[] cp = callee.GetParameters();
@@ -163,6 +173,7 @@ namespace RimLean
                 }
                 else nUnknown++;
             }
+
             if (nUnknown != 0) return "G9015锚点：出现未知被调者 " + nUnknown + " 处（被调集合漂移）";
             if (nAllocBytes != 2) return "G9015锚点：AppendAllocBytes 调用=" + nAllocBytes + "，1.7 实测应为 2";
             if (nToString != 1) return "G9015锚点：Int32::ToString 调用=" + nToString + "，1.7 实测应为 1";
@@ -179,7 +190,7 @@ namespace RimLean
                 return "G9015负对照失守：编造方法竟然存在（判据空转）";
             if (AccessTools.Field(wt, "summaryTailX") != null)
                 return "G9015负对照失守：编造字段竟然存在（判据空转）";
-            if (ResolveMethodSafe(mod, TokenAt(il, 0x0000)) != null)
+            if (ResolveMethodSafe(mod, body.Instructions.Length > 0 ? body.Instructions[0].Token : 0, "negctl182") != null)
                 return "G9015负对照失守：IL 竟然解析出方法（判据空转）";
             return null;
         }
@@ -194,22 +205,42 @@ namespace RimLean
             catch (Exception e) { Probe.ReportException(Slot, "G9015", e); return null; }
         }
 
-        private static int CountByte(byte[] il, byte b)
+        private static int CountOpcode(IlBody body, int opcode)
         {
             int n = 0;
-            for (int i = 0; i < il.Length; i++) if (il[i] == b) n++;
+            for (int i = 0; i < body.Instructions.Length; i++)
+                if (body.Instructions[i].OpCode == opcode) n++;
             return n;
         }
 
-        private static int TokenAt(byte[] il, int offset)
-        {
-            return il[offset + 1] | (il[offset + 2] << 8) | (il[offset + 3] << 16) | (il[offset + 4] << 24);
-        }
-
-        private static MethodBase ResolveMethodSafe(Module module, int token)
+        // site: 调用点溯源标签 —— "negctl182"=负对照解析（保留解析失败探针）；Validate 内被调者扫描已切换为 SafeIlReader 边界解码 + TryResolveToken。
+        private static MethodBase ResolveMethodSafe(Module module, int token, string site)
         {
             try { return module == null ? null : module.ResolveMethod(token); }
-            catch (Exception e) { Probe.ReportException(Slot, "G9015", e); return null; }
+            // 资源型/线程中止异常不吞（DESIGN §2.4 / T11-C R2-#10）：交由 SafeCatch 判据，致命异常原样上抛。
+            catch (Exception e) when (SafeCatch.IsRecoverable(e))
+            {
+                ReportResolveFailure(token, site, e);
+                return null;
+            }
+        }
+
+        private static void ReportResolveFailure(int token, string site, Exception e)
+        {
+            string exType = e.GetType().FullName ?? "未知类型";
+            string key = token.ToString("X8", CultureInfo.InvariantCulture) + "|" + site + "|" + exType;
+            bool first;
+            lock (resolveDiagLock)
+            {
+                first = resolveDiagSeen.Add(key);
+            }
+            // 首条才写一行去重诊断日志（含 token/site/ex 三要素）；结构化异常记录仍走 Probe。
+            if (first)
+            {
+                string msg = "[RimLean] G9015 resolve-fail token=0x" + token.ToString("X8", CultureInfo.InvariantCulture) + " site=" + site + " ex=" + exType;
+                try { Log.Message(msg); } catch (Exception) { }
+            }
+            Probe.ReportException(Slot, "G9015", e);
         }
 
         // =====================================================================

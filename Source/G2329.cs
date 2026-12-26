@@ -73,26 +73,13 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G2329.contract.v1";
         public static string ContractDescription =
-            "本模块消除 Message.ShouldDrawBackground 谓词的成本：" +
-            "每帧对每条消息独立求值、每次遍历整个 WindowStack 逐窗口虚调用 CausesMessageBackground，" +
-            "结果对同帧所有消息完全相同却无帧级缓存（liveMessages 上限 12 ⇒ 同帧 12 次全栈遍历）。" +
-            "1.7 IL 实读：Verse.Message::get_ShouldDrawBackground 是 **static**、codeSize=51、nInstr=27、" +
-            "全文无任何 ldarg.0 ⇒ 与消息实例无关，其值只是 f(Current.ProgramState, WindowStack.windows 内容)；" +
-            "全程序集内联扫描（分母 73,647 方法）显示该 getter 命中 **1** 处调用点：" +
-            "Message+<>c__DisplayClass44_0::<Draw>b__0（唯一调用点），而 Message.Draw 由 MessagesDoGUI 每帧遍历调用" +
-            "（MaxLiveMessages=12）⇒ 每帧每消息一次是结构性的。" +
-            "★ 本模块加帧级记忆（前缀命中写 __result + return false 跳体，未命中 return true 放行原版，" +
-            "后缀记录原版算出的值），把同帧第 2..12 条消息的 11 次重复遍历消掉 ⇒ 每帧 12 次降为 1 次。" +
-            "缓存键取三项（RealTime.frameCount + Current.ProgramState + Find.WindowStack.Count）分别盯住" +
-            "跨帧、程序状态切换、窗口栈增删三类失效；键不一致或读不到窗口栈一律回原版。" +
-            "⛔ 不消且刻意保留：每帧的**第一次**遍历（不可约，它不是重复求值）。" +
-            "⛔ 不消：ImmediateWindow 自身的线性扫描与闭包/委托分配（不在本模块范围）。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。与消息背景判定同帧只扫一次窗口栈的目标重复，N7 已吸收其键分量并增加了窗口栈变化的失效判断；现行同类处理由 N7 承担。";
 
         /// ⚠ 与全部既有模块同形：ModuleProbe 的 ManifestRow 用 nameof(G2329.Bind) 锚它，缺了整个 dll 编不出来。
         public static void Bind(ModuleState state) { State = state; }
 
         private static long memoHits, memoMisses, faults;
-        // ★ RimLean 特敏探针：Slot=manifest行号（291）；打点在本模块补丁决策方法自身内（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
+        // ★ RimLean 特敏探针：Slot=manifest 0 基行号（290）；打点在本模块补丁决策方法自身内（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
         private const int Slot = 290;
 
         // ── 帧级记忆（单值，不需要字典：谓词与消息实例无关）──

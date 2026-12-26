@@ -88,9 +88,10 @@ namespace RimLean
             if (il == null || il.Length != 301) return "G8920 构造器 codeSize=" + (il == null ? -1 : il.Length) + "，要求301";
             int tUtf8 = HostToken(t, getUtf8), tString = HostToken(t, getString), tReader = HostToken(t, stringReaderCtor);
             if (tUtf8 < 0 || tString < 0 || tReader < 0) return "G8920 宿主 MemberRef 锚点解析失败";
-            byte[] seq = Concat(new byte[] { 0x28 }, Bytes(tUtf8), new byte[] { 0x07, 0x6f }, Bytes(tString), new byte[] { 0x73 }, Bytes(tReader), new byte[] { 0x0c });
-            if (CountRaw(il, seq) != 1) return "G8920 GetString→StringReader 锚点数≠1";
-            if (CountRaw(il, Bytes(tReader)) != 1) return "G8920 StringReader 构造器负对照≠1";
+            IlBody hostBody;
+            if (!SafeIlReader.TryDecode(t, null, out hostBody) || hostBody == null || hostBody.Instructions == null) return "G8920 构造器 IL 解码失败";
+            if (CountInstructionSequence(hostBody, new int[] { 0x28, 0x07, 0x6F, 0x73, 0x0C }, new int[] { tUtf8, -1, tString, tReader, -1 }) != 1) return "G8920 GetString→StringReader 锚点数≠1";
+            if (CountTokenOperands(hostBody, tReader) != 1) return "G8920 StringReader 构造器负对照≠1";
             return null;
         }
 
@@ -150,38 +151,52 @@ namespace RimLean
                 && x.GetParameters().Length == 1 && x.GetParameters()[0].ParameterType == typeof(string);
         }
         private static byte[] Raw(MethodBase m) { MethodBody b = m.GetMethodBody(); return b == null ? null : b.GetILAsByteArray(); }
-        private static byte[] Bytes(int t) { return new[] { (byte)t, (byte)(t >> 8), (byte)(t >> 16), (byte)(t >> 24) }; }
+
         private static int HostToken(MethodBase host, MethodBase wanted)
         {
-            byte[] il = Raw(host); if (il == null) return -1;
-            for (int i = 0; i + 5 <= il.Length; i++)
+            if (host == null || wanted == null) return -1;
+            IlBody body;
+            if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return -1;
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                if (il[i] != 0x28 && il[i] != 0x6f && il[i] != 0x73) continue;
-                try
-                {
-                    MethodBase x = host.Module.ResolveMethod(BitConverter.ToInt32(il, i + 1));
-                    if (x == null || x.Name != wanted.Name || x.DeclaringType == null || wanted.DeclaringType == null
-                        || x.DeclaringType.FullName != wanted.DeclaringType.FullName) continue;
-                    ParameterInfo[] a = x.GetParameters(), b = wanted.GetParameters();
-                    if (a.Length != b.Length) continue;
-                    int j = 0; while (j < a.Length && a[j].ParameterType.FullName == b[j].ParameterType.FullName) j++;
-                    if (j == a.Length) return BitConverter.ToInt32(il, i + 1);
-                }
-                catch (Exception e) { Probe.ReportException(Slot, "G8920", e); }
+                IlInstruction ins = body.Instructions[i];
+                if (ins.OpCode != 0x28 && ins.OpCode != 0x6F && ins.OpCode != 0x73) continue;
+                MemberInfo member;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, null, null, out member, out error)) continue;
+                MethodBase x = member as MethodBase;
+                if (x == null || x.Name != wanted.Name || x.DeclaringType == null || wanted.DeclaringType == null
+                    || x.DeclaringType.FullName != wanted.DeclaringType.FullName) continue;
+                ParameterInfo[] a = x.GetParameters(), b = wanted.GetParameters();
+                if (a.Length != b.Length) continue;
+                int j = 0; while (j < a.Length && a[j].ParameterType.FullName == b[j].ParameterType.FullName) j++;
+                if (j == a.Length) return ins.Token;
             }
             return -1;
         }
-        private static byte[] Concat(params byte[][] parts) { return parts.SelectMany(x => x).ToArray(); }
-        private static int CountRaw(byte[] data, byte[] pat)
+
+        private static int CountInstructionSequence(IlBody body, int[] opcodes, int[] tokens)
         {
+            if (body == null || body.Instructions == null || opcodes == null || tokens == null || opcodes.Length != tokens.Length) return -1;
             int n = 0;
-            for (int i = 0; i + pat.Length <= data.Length; i++)
+            for (int i = 0; i + opcodes.Length <= body.Instructions.Length; i++)
             {
-                int j = 0; while (j < pat.Length && data[i + j] == pat[j]) j++;
-                if (j == pat.Length) n++;
+                int j = 0;
+                while (j < opcodes.Length && body.Instructions[i + j].OpCode == opcodes[j]
+                    && (tokens[j] < 0 || body.Instructions[i + j].Token == tokens[j])) j++;
+                if (j == opcodes.Length) n++;
             }
             return n;
         }
+        private static int CountTokenOperands(IlBody body, int token)
+        {
+            if (body == null || body.Instructions == null) return -1;
+            int n = 0;
+            for (int i = 0; i < body.Instructions.Length; i++)
+                if (body.Instructions[i].Token == token) n++;
+            return n;
+        }
+
     }
 }
 

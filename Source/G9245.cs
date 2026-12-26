@@ -270,21 +270,23 @@ namespace RimLean
             if (host == null) return -1;
             byte[] il = IlBytes(host);
             if (il == null) return -1;
-            var mod = host.Module;
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = host.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (host.IsGenericMethod) _methodArgs = host.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(host, null, out _body) || _body == null || _body.Instructions == null) return -1;
             int n = 0;
-            for (int i = 1; i + 4 < il.Length; i++)
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                byte op = il[i - 1];
-                if (op != 0x28 && op != 0x6F && op != 0x73 && op != 0x7B && op != 0x7C
-                    && op != 0x7D && op != 0x7E && op != 0x7F && op != 0x80) continue;
-                MemberInfo m = null;
-                int tok = BitConverter.ToInt32(il, i);
-                try { m = mod.ResolveMember(tok, null, null); }
-                catch (Exception e)
-                {
-                    Probe.ReportException(Slot, "G9245", e);
-                    try { m = mod.ResolveMethod(tok, null, null); } catch (Exception ex) { Probe.ReportException(Slot, "G9245", ex); continue; }
-                }
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x28 && _ins.OpCode != 0x6F && _ins.OpCode != 0x73 && _ins.OpCode != 0x7B && _ins.OpCode != 0x7C
+                    && _ins.OpCode != 0x7D && _ins.OpCode != 0x7E && _ins.OpCode != 0x7F && _ins.OpCode != 0x80) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                MemberInfo m = _member;
                 if (m == null || m.Name != member) continue;
                 Type dt = m.DeclaringType;
                 if (dt == null) continue;
@@ -299,19 +301,22 @@ namespace RimLean
             if (host == null) return -1;
             byte[] il = IlBytes(host);
             if (il == null) return -1;
-            var mod = host.Module;
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = host.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (host.IsGenericMethod) _methodArgs = host.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(host, null, out _body) || _body == null || _body.Instructions == null) return -1;
             int n = 0;
-            for (int i = 1; i + 4 < il.Length; i++)
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                byte op = il[i - 1];
-                if (op != 0x7B && op != 0x7C && op != 0x7D && op != 0x7E && op != 0x7F && op != 0x80) continue;
-                int tok = BitConverter.ToInt32(il, i);
-                try
-                {
-                    MemberInfo m = mod.ResolveMember(tok, null, null);
-                    if (m != null && m.Name == fieldName) n++;
-                }
-                catch (Exception e) { Probe.ReportException(Slot, "G9245", e); }
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x7B && _ins.OpCode != 0x7C && _ins.OpCode != 0x7D && _ins.OpCode != 0x7E && _ins.OpCode != 0x7F && _ins.OpCode != 0x80) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                if (_member != null && _member.Name == fieldName) n++;
             }
             return n;
         }

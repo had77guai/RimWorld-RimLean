@@ -152,8 +152,8 @@
   <RimLean.Mod.G8017.Desc>同一批健康記錄未變化時，同一身體部位是否缺失只查一次；健康記錄一變就重新查找。</RimLean.Mod.G8017.Desc>
   <RimLean.Mod.G8019.Title>[已停用]任務目標預訂中的類型判定緩存</RimLean.Mod.G8019.Title>
   <RimLean.Mod.G8019.Desc>已停用，不生效。開啟也不會生效，本模組不提供優化。承載類型判定緩存的泛型路徑未掛載，本模組現停用歸檔，不運行判定緩存處理。</RimLean.Mod.G8019.Desc>
-  <RimLean.Mod.G8025.Title>[未啟用]爆炸逐格處理時複用觸發器列表</RimLean.Mod.G8025.Title>
-  <RimLean.Mod.G8025.Desc>未啟用，不生效。開啟也不會生效，本模組不提供優化。目標與 G8022 重複，現行同類處理由 G8022 承擔。</RimLean.Mod.G8025.Desc>
+  <RimLean.Mod.G8025.Title>[已退役]爆炸逐格處理時複用觸發器列表</RimLean.Mod.G8025.Title>
+  <RimLean.Mod.G8025.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。目標與 G8022 重複，現行同類處理由 G8022 承擔。</RimLean.Mod.G8025.Desc>
   <RimLean.Mod.G8032.Title>基因組裝複雜度逐設施緩存計算結果</RimLean.Mod.G8032.Title>
   <RimLean.Mod.G8032.Desc>同一設施在同一次檢查中反覆讀取基因複雜度增量時只計算一次，後續直接複用；失敗時按原版計算。</RimLean.Mod.G8032.Desc>
   <RimLean.Mod.G8037.Title>移除全部預訂與標記時地圖讀取只取一次</RimLean.Mod.G8037.Title>
@@ -785,15 +785,15 @@
   <RimLean.Mod.G8072.Title>每輪遊戲刻不再重複設置相同全局值</RimLean.Mod.G8072.Title>
   <RimLean.Mod.G8072.Desc>每一遊戲刻原本會寫兩次引擎全局值和除錯可見標誌，同一幀裡寫多次只有最後一次有效。現在同幀只同步一次。跨幀仍按遊戲時間更新，畫面與顯示狀態不變。</RimLean.Mod.G8072.Desc>
   <RimLean.Mod.G8076.Title>[已退役]人物肖像紋理查找去掉臨時委託分配</RimLean.Mod.G8076.Title>
-  <RimLean.Mod.G8076.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與已掛載的 G8047 目標和機制重複，現行同類處理由 G8047 承擔。</RimLean.Mod.G8076.Desc>
+  <RimLean.Mod.G8076.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與 G8047 目標和機制重複，同類處理由 G8047 承擔（以當前啟用狀態為準）。</RimLean.Mod.G8076.Desc>
   <RimLean.Mod.G8078.Title>[已退役]健康問題懸停說明按狀態緩存不再重拼</RimLean.Mod.G8078.Title>
   <RimLean.Mod.G8078.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。當前版本中對應的說明欄位已不存在，緩存依據無法解析，且與 G8087 目標重複，本模組無法運行。</RimLean.Mod.G8078.Desc>
   <RimLean.Mod.G8080.Title>[已退役]物件覆蓋圖每幀只讀取一次當前地圖</RimLean.Mod.G8080.Title>
   <RimLean.Mod.G8080.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與 G8035 目標重複，現行同類處理由 G8035 承擔。</RimLean.Mod.G8080.Desc>
   <RimLean.Mod.G8087.Title>[已退役]健康問題懸停說明按狀態緩存不再重拼</RimLean.Mod.G8087.Title>
-  <RimLean.Mod.G8087.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。當前版本中對應的顯示欄位已不存在，無法按原欄位複用已生成的懸停說明；現行同類處理由 G8026 承擔。</RimLean.Mod.G8087.Desc>
+  <RimLean.Mod.G8087.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。當前版本中對應的顯示欄位已不存在，無法按原欄位複用已生成的懸停說明；同類處理由 G8026 承擔（以當前啟用狀態為準）。</RimLean.Mod.G8087.Desc>
   <RimLean.Mod.G8088.Title>[已退役]人物肖像紋理查找去掉臨時委託分配</RimLean.Mod.G8088.Title>
-  <RimLean.Mod.G8088.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與 G8047 目標重複，現行同類處理由 G8047 承擔。</RimLean.Mod.G8088.Desc>
+  <RimLean.Mod.G8088.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與 G8047 目標重複，同類處理由 G8047 承擔（以當前啟用狀態為準）。</RimLean.Mod.G8088.Desc>
   <RimLean.Mod.G8120.Title>延遲文本框控件名按座標結果複用</RimLean.Mod.G8120.Title>
   <RimLean.Mod.G8120.Desc>每個介面事件原本都會為文本框拼兩次名字字串。現在按座標和聚焦狀態緩存控件名，命中時直接複用。緩存有上限且加鎖保護。出現異常時回退到原來拼字的方式。</RimLean.Mod.G8120.Desc>
   <RimLean.Mod.G8121.Title>狀態行繪製複用同一行控件並重置</RimLean.Mod.G8121.Title>
@@ -896,8 +896,8 @@
   <RimLean.Mod.M07.Desc>戰鬥日誌按容量裁剪時改為直接逐項計數未被吸收的戰鬥，不再走條件篩選，結果與原版一致；判斷條件不合預期時放行原版方法。</RimLean.Mod.M07.Desc>
   <RimLean.Mod.M08.Title>[已退役] 文本字符值快取</RimLean.Mod.M08.Title>
   <RimLean.Mod.M08.Desc>本模組已退役，當前不生效，不緩存彩色文本標籤處理結果，也不參與高度與尺寸等排版度量。</RimLean.Mod.M08.Desc>
-  <RimLean.Mod.N15.Title>檢視面板檢視字串幀內重用</RimLean.Mod.N15.Title>
-  <RimLean.Mod.N15.Desc>同一幀內檢視面板的重複文字構建次數下降，沿用時不再重複走字串拼接與低優先級查詢。</RimLean.Mod.N15.Desc>
+  <RimLean.Mod.N15.Title>[已退役]檢視面板檢視字串幀內重用</RimLean.Mod.N15.Title>
+  <RimLean.Mod.N15.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與 G2394 目標重複，同類處理由 G2394 承擔（以當前啟用狀態為準）。</RimLean.Mod.N15.Desc>
   <RimLean.Mod.R02.Title>資源欄數量降頻取數</RimLean.Mod.R02.Title>
   <RimLean.Mod.R02.Desc>開啟後，資源欄數量隔一次查詢複用上一次查到的數字，資源種類越多、地圖越大，重複查詢省得越多。代價：判定視窗比原實現寬一檔，同一幀處在介面重繪階段的其他繪製可能讀到這份快照值（數字來自本幀上一次查詢，不跨幀）；建造、帳單等不在重繪階段的讀取仍現查、不受影響，這是本模組唯一的語義差異。首次啟用時需確認同意。</RimLean.Mod.R02.Desc>
   <RimLean.Mod.R13.Title>相鄰不透明繪製批量提交</RimLean.Mod.R13.Title>
@@ -973,7 +973,7 @@
   <RimLean.Mod.G8042.Title>單參調速不再分配單元素陣列</RimLean.Mod.G8042.Title>
   <RimLean.Mod.G8042.Desc>強制恢復正常速度的單參數調用原先每次都分配一個元素的小陣列並做恆等比較，現直接消除這筆分配，數值結果不變。</RimLean.Mod.G8042.Desc>
   <RimLean.Mod.G8071.Title>[已退役]容器逆序銷毀改按索引移除</RimLean.Mod.G8071.Title>
-  <RimLean.Mod.G8071.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與已啟用的 G8021 目標和機制重複，現行同類處理由 G8021 承擔。</RimLean.Mod.G8071.Desc>
+  <RimLean.Mod.G8071.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與 G8021 目標和機制重複，同類處理由 G8021 承擔（以當前啟用狀態為準）。</RimLean.Mod.G8071.Desc>
   <RimLean.Mod.G8075.Title>選歌條件篩選改索引掃描</RimLean.Mod.G8075.Title>
   <RimLean.Mod.G8075.Desc>選下一首歌時的兩處條件篩選原先每次都新建篩選器並生成新列表；改為按索引直接掃描篩選，不再分配篩選器，結果與原版一致。</RimLean.Mod.G8075.Desc>
   <RimLean.Mod.G8079.Title>[已退役]基因包劣化率按狀態版本緩存</RimLean.Mod.G8079.Title>
@@ -1112,7 +1112,7 @@
   <RimLean.Mod.G8033.Desc>有元件的物件每刻都會對每個元件調用一次更新方法，而很多元件的基類更新方法是空的。改用意願位圖只調用真正需要的元件，省去無謂的虛調用，結果不變。</RimLean.Mod.G8033.Desc>
   <RimLean.Mod.G8039.Title>存讀檔清理記憶記錄時去掉慢迴圈，改用逆序摘除</RimLean.Mod.G8039.Title>
   <RimLean.Mod.G8039.Desc>保存或讀取記憶記錄時，原來反覆查找要刪除的項很慢。改成從後往前直接摘除，一趟就能清完。</RimLean.Mod.G8039.Desc>
-  <RimLean.Mod.G8081.Title>[已退役]讀檔回填時直接找第一個格子，不再列舉整個包圍盒</RimLean.Mod.G8081.Title>
+  <RimLean.Mod.G8081.Title>[已退役]讀檔還原格子時直接找第一個格子，不再列舉整個包圍盒</RimLean.Mod.G8081.Title>
   <RimLean.Mod.G8081.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與 G8018 目標重複，現行同類處理由 G8018 承擔。</RimLean.Mod.G8081.Desc>
   <RimLean.Mod.G8410.Title>嵌套列表存取按元素類型緩存泛型方法，省去重複反射</RimLean.Mod.G8410.Title>
   <RimLean.Mod.G8410.Desc>保存嵌套列表時原來每次都要反射創建泛型方法。改成按元素類型緩存，重複存取直接複用，但只在方法形態核對一致時才啟用，否則走原版。</RimLean.Mod.G8410.Desc>
@@ -1371,13 +1371,13 @@
   <RimLean.Mod.G8031.Title>野生植物生成不再對常態單點曲線空算</RimLean.Mod.G8031.Title>
   <RimLean.Mod.G8031.Desc>野生植物生成逐格檢查時，遇到只有一個常態點的密度曲線就直接使用該常態值，不再完整求值。兩個生成入口都適用；曲線形態拿不准或出現異常時按原版方式運行，不會中斷遊戲。</RimLean.Mod.G8031.Desc>
   <RimLean.Mod.G8043.Title>[已停用]多圖溫度均化按地圖編號錯峰執行</RimLean.Mod.G8043.Title>
-  <RimLean.Mod.G8043.Desc>已停用，不生效。開啟也不會生效，本模組不提供優化。與 G8016 目標重複，現行同類處理由 G8016 承擔。</RimLean.Mod.G8043.Desc>
+  <RimLean.Mod.G8043.Desc>已停用，不生效。開啟也不會生效，本模組不提供優化。與 G8016 目標重複，同類處理由 G8016 承擔（以當前啟用狀態為準）。</RimLean.Mod.G8043.Desc>
   <RimLean.Mod.G8052.Title>世界介面繪製時重複的第二次調用刪去</RimLean.Mod.G8052.Title>
   <RimLean.Mod.G8052.Desc>介面基類鏈執行完後，原版會再調用一次世界繪製，本模組刪去這第二次重複調用。基類鏈中的首次調用完整保留，世界仍每幀繪製一次；被刪調用上若有其他補丁掛的附加動作，將不再在第二次觸發。</RimLean.Mod.G8052.Desc>
   <RimLean.Mod.G8058.Title>相連供電建築收尾的清單收集不再新建篩選器</RimLean.Mod.G8058.Title>
   <RimLean.Mod.G8058.Desc>收尾階段把相連供電建築逐個取電源元件並裝入陣列時，原版每次新建委託、迭代器和陣列。本模組改為直接列舉已有集合並填充陣列，順序與結果相同，不再產生委託和迭代器分配。</RimLean.Mod.G8058.Desc>
-  <RimLean.Mod.G8059.Title>[未啟用]相連建築供電元件的收集改為直接填陣列</RimLean.Mod.G8059.Title>
-  <RimLean.Mod.G8059.Desc>未啟用，不生效。開啟也不會生效，本模組不提供優化。與 G8058 目標相同，現行同類處理由 G8058 承擔。</RimLean.Mod.G8059.Desc>
+  <RimLean.Mod.G8059.Title>[已退役]相連建築供電元件的收集改為直接填陣列</RimLean.Mod.G8059.Title>
+  <RimLean.Mod.G8059.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。與 G8058 目標相同，現行同類處理由 G8058 承擔。</RimLean.Mod.G8059.Desc>
   <RimLean.Mod.G8060.Title>栽培植物相鄰阻擋檢查不再新建列舉器</RimLean.Mod.G8060.Title>
   <RimLean.Mod.G8060.Desc>逐格解析時檢查相鄰位置是否阻擋，原版每次新建閉包和列舉器。本模組改為按索引直接遍歷並複述同一判斷，判斷順序、短路與成員訪問完全相同，不再分配閉包與列舉器。</RimLean.Mod.G8060.Desc>
   <RimLean.Mod.G8064.Title>陷阱釋放實體的篩選迴圈改為直接索引遍歷</RimLean.Mod.G8064.Title>
@@ -1474,8 +1474,8 @@
   <RimLean.Mod.G9099.Desc>維護分派前只讀取一次維護狀態，再按原版分支語義分派：取值為1或3時寫最後維護刻，取值為2時寫最後維護幀，其他取值不寫任何欄位；已結束的持續音仍交還原版打錯誤日誌。</RimLean.Mod.G9099.Desc>
   <RimLean.Mod.G9140.Title>開發者音樂除錯窗在佈局事件時整窗跳過</RimLean.Mod.G9140.Title>
   <RimLean.Mod.G9140.Desc>佈局事件不產生任何像素、按鈕也不響應輸入，本模組只在佈局事件時跳過整個視窗方法體，繪製與全部滑鼠鍵盤事件照常執行。字串插值改寫與靜態標籤緩存尚未實現，該部分分配仍由原版路徑產生。</RimLean.Mod.G9140.Desc>
-  <RimLean.Mod.G9224.Title>模組內容加載的路徑鍵計算加速（目前未啟用）</RimLean.Mod.G9224.Title>
-  <RimLean.Mod.G9224.Desc>本功能目前未掛載，實際不會生效；設計上原想在音訊、紋理和文本內容重載時一次算出路徑鍵，減少逐段拼接，但當前遊戲版本中沒有找到可安全替換的形態，所以不會改變加載結果。</RimLean.Mod.G9224.Desc>
+  <RimLean.Mod.G9224.Title>[已退役]模組內容加載的路徑鍵計算加速</RimLean.Mod.G9224.Title>
+  <RimLean.Mod.G9224.Desc>已退役，不生效。開啟也不會生效，本模組不提供優化。原想在音訊、紋理和文本內容重載時一次算出路徑鍵、減少逐段拼接，但當前遊戲版本中沒有找到可安全替換的形態，所以不會改變加載結果。</RimLean.Mod.G9224.Desc>
   <RimLean.Mod.G9225.Title>影子紋理檔案查找一次走完</RimLean.Mod.G9225.Title>
   <RimLean.Mod.G9225.Desc>內容預取時只走一趟找出帶 .dds 後綴的影子紋理檔案，建成集合供後續判斷；檔案範圍、集合內容和返回結果與原版相同。</RimLean.Mod.G9225.Desc>
   <RimLean.Mod.M05.Title>音頻參數只查一次表</RimLean.Mod.M05.Title>

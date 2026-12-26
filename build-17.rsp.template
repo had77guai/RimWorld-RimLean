@@ -48,9 +48,13 @@
 /r:XmlLinq="@RIMWORLD_DIR@\System.Private.Xml.Linq.dll"
 /r:"@RIMWORLD_DIR@\Waylith.Windowing.dll"
 Source\AssemblyInfo.cs
+Source\CoexistPolicy.cs
+Source\CoexistPolicy.LocalAnchor.Data.cs
+Source\CoexistPolicy.Registry.Data.cs
 Source\ConflictEngine.cs
 Source\Core.cs
 Source\DowngradeDigest.cs
+Source\ForeignPatchProfiler.cs
 Source\G01.cs
 Source\G02.cs
 Source\G03.cs
@@ -921,6 +925,7 @@ Source\N72.cs
 Source\N8.cs
 Source\N9.cs
 Source\NS00868.cs
+Source\OriginalIlSource.cs
 Source\PresetEngine.cs
 Source\Probe.cs
 Source\R01.cs
@@ -952,6 +957,7 @@ Source\R34Probe.cs
 Source\R35.cs
 Source\S062_IlScan.cs
 Source\S065IlScan.cs
+Source\SafeIlReader.cs
 Source\SettingsUI.cs
 Source\G9904.cs
 Source\G9905.cs

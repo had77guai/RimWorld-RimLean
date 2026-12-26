@@ -295,7 +295,13 @@ namespace RimLean
             if (c.opcode == OpCodes.Ldc_I4_0) { value = 0; return true; }
             if (c.opcode == OpCodes.Ldc_I4_1) { value = 1; return true; }
             if (c.opcode == OpCodes.Ldc_I4_M1) { value = -1; return true; }
-            if (c.opcode == OpCodes.Ldc_I4_S) { value = (int)c.operand; return true; }
+            if (c.opcode == OpCodes.Ldc_I4_S)
+            {
+                if (c.operand is sbyte) { value = (int)(sbyte)c.operand; return true; }
+                if (c.operand is byte) { value = (int)(byte)c.operand; return true; }
+                if (c.operand is int) { value = (int)c.operand; return true; }
+                return false;
+            }
             if (c.opcode == OpCodes.Ldc_I4) { value = (int)c.operand; return true; }
             if (c.opcode == OpCodes.Ldc_I8) { value = (int)(long)c.operand; return true; }
             return false;

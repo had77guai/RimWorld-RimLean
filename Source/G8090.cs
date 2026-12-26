@@ -122,16 +122,7 @@ namespace RimLean
         // 任一锚点漂移/解析失败/State.Blocked/匹配数!=1/异常 ⇒ 原样 IL（NOP 降级），绝不半改写、绝不抛。
         // Validate 只做锚点静态校验、绝不引用运行时 State、不加 Gate 前置、不写死 token 字节锚。
         public const string ContractDescription =
-            "改什么：目标成本——Hediff_Level.TickInterval 每 interval 无条件执行 Severity=level，" +
-            "即使值未变也要空跑完整 setter（IsLethal 判断、两次 CurStageIndex 的 StageAtSeverity 线性扫、Clamp 与 stage 比较后才确认无事）。" +
-            "transpiler 把尾部三指令 [ldfld level, conv.r4(0x6B), callvirt set_Severity] 的 callvirt 原地改为 call SetSeverityIfChanged(Hediff_Level,float32)，" +
-            "Ldfld 与 Conv_R4 原样保留、不删任何指令；helper 先比 Severity 再决定是否写，成本主体 1/1 全挂。" +
-            "好处：值未变时直接返回，setter 的上述只读判定全部跳过且不触发 Notify_HediffChanged（原版此情形本就不触发），行为等价。" +
-            "代价：每次 TickInterval 尾部多一次 helper 调用与 Severity 等值比较；判定以浮点相等替代 setter 内部等值判定，" +
-            "若 Severity 被 Clamp 到区间外则因不等仍调用 setter，短路不生效但结果仍正确。" +
-            "安全网：仅当 1.7 实测形态逐字成立才改写（TickInterval codeSize=21、实例 void(int32)、Assembly-CSharp.dll、首 02 末 2A、" +
-            "逐指令 opcode 序列 [02,03,28,02,02,7B,6B,6F,2A]、ldfld 与 callvirt 现场 token 与反射 MetadataToken 交叉核对、level 为 int32、get/set_Severity 签名与负对照核对通过）；" +
-            "任一漂移、解析失败、State.Blocked、匹配数不等于 1 或异常一律原样 IL（NOP 降级），绝不半改写、绝不抛；Validate 只做锚点静态校验，绝不引用 State、不加 Gate 前置、不写死 token 字节锚。本模块不报百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：严重程度数值未变时不再空跑完整更新。与 G8054 目标重复，现行同类处理由 G8054 承担。";
 
         private const int CodeSizeCheck = 21;
         private const string SyntheticCheck = "TickInterval_G8090_SYNTHETIC_zzz";

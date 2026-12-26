@@ -638,58 +638,69 @@ if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); ret
                 byte[] il = body.GetILAsByteArray();
                 if (il == null || il.Length == 0)
                     return "G9265 锚点失败：目标 IL 为空";
-                Module mod = targetMethod.Module;
-                int allDefs = 0, isDisabled = 0, statValue = 0, applies = 0, translate = 0;
-                int percent = 0, labelCap = 0, linked = 0, statOffset = 0, propsGetter = 0;
-                int specCalls = 0, statBasesLoads = 0, workSpeedLoads = 0;
-                HashSet<Type> isinstTypes = new HashSet<Type>();
-                for (int i = 0; i + 4 < il.Length; i++)
+            int allDefs = 0, isDisabled = 0, statValue = 0, applies = 0, translate = 0;
+            int percent = 0, labelCap = 0, linked = 0, statOffset = 0, propsGetter = 0;
+            int specCalls = 0, statBasesLoads = 0, workSpeedLoads = 0;
+            HashSet<Type> isinstTypes = new HashSet<Type>();
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = targetMethod.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (targetMethod.IsGenericMethod) _methodArgs = targetMethod.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(targetMethod, null, out _body) || _body == null || _body.Instructions == null)
+                return "G9265 锚点失败：IL 扫描异常";
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
+            {
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                ushort op = _ins.OpCode;
+                if (op != 0x28 && op != 0x6F && op != 0x7B && op != 0x75) continue;
+                int token = _ins.Token;
+                if (op == 0x28 || op == 0x6F)
                 {
-                    byte op = il[i];
-                    if (op != 0x28 && op != 0x6F && op != 0x7B && op != 0x75) continue;
-                    int token = BitConverter.ToInt32(il, i + 1);
-                    if (op == 0x28 || op == 0x6F)
+                    if (((token >> 24) & 0xFF) == 0x2B)
                     {
-                        if (((token >> 24) & 0xFF) == 0x2B)
-                        {
-                            specCalls++;
-                            continue;
-                        }
-                        MethodBase mb = null;
-                        try { mb = mod.ResolveMethod(token); } catch (Exception) { mb = null; }
-                        if (mb == null || mb.DeclaringType == null) continue;
-                        Type dt = mb.DeclaringType;
-                        string n = mb.Name;
-                        if (n == "get_AllDefsListForReading") allDefs++;
-                        else if (n == "IsDisabledFor" && dt == typeof(StatWorker)) isDisabled++;
-                        else if (n == "GetStatValue" && dt == typeof(StatExtension)) statValue++;
-                        else if (n == "Applies" && (dt == typeof(StatPart_WorkTableOutdoors)
-                            || dt == typeof(StatPart_WorkTableTemperature)
-                            || dt == typeof(StatPart_WorkTableUnpowered)
-                            || dt == typeof(StatPart_WorkTableRoomRole))) applies++;
-                        else if (n == "Translate" && (dt == typeof(Translator) || dt == typeof(TranslatorFormattedStringExtensions))) translate++; 
-                        else if (n == "ToStringPercent" && dt == typeof(GenText)) percent++;
-                        else if (n == "get_LabelCap") labelCap++;
-                        else if (n == "get_LinkedFacilitiesListForReading") linked++;
-                        else if (n == "GetStatOffsetFromList" && dt == typeof(StatUtility)) statOffset++;
-                        else if (n == "get_Props" && dt == typeof(CompReportWorkSpeed)) propsGetter++;
+                        specCalls++;
+                        continue;
                     }
-                    else if (op == 0x7B)
-                    {
-                        FieldInfo fi = null;
-                        try { fi = mod.ResolveField(token); } catch (Exception) { fi = null; }
-                        if (fi == null || fi.DeclaringType == null) continue;
-                        if (fi.Name == "statBases" && fi.DeclaringType.IsAssignableFrom(typeof(ThingDef))) statBasesLoads++; 
-                        else if (fi.Name == "workSpeedStat" && fi.DeclaringType == typeof(CompProperties_ReportWorkSpeed)) workSpeedLoads++;
-                    }
-                    else
-                    {
-                        MemberInfo mi = null;
-                        try { mi = mod.ResolveMember(token); } catch (Exception) { mi = null; }
-                        Type tt = mi as Type;
-                        if (tt != null) isinstTypes.Add(tt);
-                    }
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                    MethodBase mb = _member as MethodBase;
+                    if (mb == null || mb.DeclaringType == null) continue;
+                    Type dt = mb.DeclaringType;
+                    string n = mb.Name;
+                    if (n == "get_AllDefsListForReading") allDefs++;
+                    else if (n == "IsDisabledFor" && dt == typeof(StatWorker)) isDisabled++;
+                    else if (n == "GetStatValue" && dt == typeof(StatExtension)) statValue++;
+                    else if (n == "Applies" && (dt == typeof(StatPart_WorkTableOutdoors)
+                        || dt == typeof(StatPart_WorkTableTemperature)
+                        || dt == typeof(StatPart_WorkTableUnpowered)
+                        || dt == typeof(StatPart_WorkTableRoomRole))) applies++;
+                    else if (n == "Translate" && (dt == typeof(Translator) || dt == typeof(TranslatorFormattedStringExtensions))) translate++;
+                    else if (n == "ToStringPercent" && dt == typeof(GenText)) percent++;
+                    else if (n == "get_LabelCap") labelCap++;
+                    else if (n == "get_LinkedFacilitiesListForReading") linked++;
+                    else if (n == "GetStatOffsetFromList" && dt == typeof(StatUtility)) statOffset++;
+                    else if (n == "get_Props" && dt == typeof(CompReportWorkSpeed)) propsGetter++;
                 }
+                else if (op == 0x7B)
+                {
+                    MemberInfo _memberF; string _errF;
+                    if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _memberF, out _errF)) continue;
+                    FieldInfo fi = _memberF as FieldInfo;
+                    if (fi == null || fi.DeclaringType == null) continue;
+                    if (fi.Name == "statBases" && fi.DeclaringType.IsAssignableFrom(typeof(ThingDef))) statBasesLoads++;
+                    else if (fi.Name == "workSpeedStat" && fi.DeclaringType == typeof(CompProperties_ReportWorkSpeed)) workSpeedLoads++;
+                }
+                else
+                {
+                    MemberInfo _memberT; string _errT;
+                    if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _memberT, out _errT)) continue;
+                    Type tt = _memberT as Type;
+                    if (tt != null) isinstTypes.Add(tt);
+                }
+            }
                 if (allDefs < 1 || isDisabled != allDefs)
                     return "G9265 锚点失败：AllDefs 读取 " + allDefs + " / IsDisabledFor " + isDisabled + " 不配对（全表扫描循环形态已漂移）";
                 if (statValue != allDefs)

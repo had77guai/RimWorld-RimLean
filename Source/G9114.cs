@@ -271,13 +271,13 @@ namespace RimLean
             byte[] il = IlBytes(recordMethod);
             if (il == null || il.Length != AnchorIlBytes)
                 return "G9114 Record 方法体长度=" + (il == null ? -1 : il.Length) + "，要求 " + AnchorIlBytes + "（宿主 IL 已漂移）";
-            if (AnchorCount(il, "get_Extent") != AnchorGetterCalls)
+            if (AnchorCount("get_Extent") != AnchorGetterCalls)
                 return "G9114 Record 内 get_Extent 锚点数不为 1（转译锚点已漂移）";
-            if (AnchorCount(il, "get_CommandBuffer") != AnchorGetterCalls)
+            if (AnchorCount("get_CommandBuffer") != AnchorGetterCalls)
                 return "G9114 Record 内 get_CommandBuffer 锚点数不为 1（转译锚点已漂移）";
-            if (AnchorCount(il, "get_Resources") != AnchorGetterCalls)
+            if (AnchorCount("get_Resources") != AnchorGetterCalls)
                 return "G9114 Record 内 get_Resources 锚点数不为 1（转译锚点已漂移）";
-            if (AnchorCount(il, "get_RenderContext") != AnchorGetterCalls)
+            if (AnchorCount("get_RenderContext") != AnchorGetterCalls)
                 return "G9114 Record 内 get_RenderContext 锚点数不为 1（转译锚点已漂移）";
             return null;
         }
@@ -311,26 +311,31 @@ namespace RimLean
 
         // 跨程序集锚点计数：在宿主 IL 上滑窗取候选 token（MemberRef/MethodDef/MethodSpec 高位字节），
         // 经宿主模块解析为成员后，只数声明类型为 FrameContext 的目标 getter。解析失败即跳过（宁少计不误计）。
-        private static int AnchorCount(byte[] il, string memberName)
+        private static int AnchorCount(string memberName)
+    {
+        if (recordMethod == null) return -1;
+        IlBody decoded;
+        if (!SafeIlReader.TryDecode(recordMethod, new IlWorkBudget(), out decoded) || decoded == null || decoded.Instructions == null) return -1;
+            Type[] typeArgs = null;
+            if (recordMethod.DeclaringType != null && recordMethod.DeclaringType.IsGenericType) typeArgs = recordMethod.DeclaringType.GetGenericArguments();
+            Type[] methodArgs = null;
+            MethodInfo gmi = recordMethod as MethodInfo;
+            if (gmi != null && gmi.IsGenericMethod) methodArgs = gmi.GetGenericArguments();
+        int n = 0;
+        for (int i = 0; i < decoded.Instructions.Length; i++)
         {
-            if (il == null || recordMethod == null) return -1;
-            Module mod = recordMethod.Module;
-            if (mod == null) return -1;
-            int n = 0;
-            for (int i = 0; i + 3 < il.Length; i++)
-            {
-                int top = il[i + 3];
-                if (top != 0x0A && top != 0x06 && top != 0x1B) continue;
-                int token = il[i] | (il[i + 1] << 8) | (il[i + 2] << 16) | (top << 24);
-                MemberInfo mem;
-                try { mem = mod.ResolveMember(token); }
-                catch (Exception) { continue; }
-                MethodBase mb = mem as MethodBase;
-                if (mb == null) continue;
-                if (mb.Name == memberName && mb.DeclaringType == typeof(FrameContext)) n++;
-            }
-            return n;
+            IlInstruction ins = decoded.Instructions[i];
+            if (ins.Class != IlOperandClass.Token) continue;
+            int top = (ins.Token >> 24) & 0xFF;
+            if (top != 0x0A && top != 0x06 && top != 0x1B) continue;
+            MemberInfo mem; string resolveError;
+            if (!SafeIlReader.TryResolveToken(decoded, ins, typeArgs, methodArgs, out mem, out resolveError)) continue;
+            MethodBase mb = mem as MethodBase;
+            if (mb == null) continue;
+            if (mb.Name == memberName && mb.DeclaringType == typeof(FrameContext)) n++;
         }
+        return n;
+    }
 
         private static void ClearSlot()
         {

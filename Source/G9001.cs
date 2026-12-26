@@ -246,16 +246,14 @@ namespace RimLean
         private static int TokenCount(MethodBase host, int token)
         {
             if (host == null) return -1;
-            MethodBody body;
-            try { body = host.GetMethodBody(); }
-            catch (Exception) { return -1; }
-            if (body == null) return -1;
-            byte[] il = body.GetILAsByteArray();
-            if (il == null) return -1;
-            byte b0 = (byte)token, b1 = (byte)(token >> 8), b2 = (byte)(token >> 16), b3 = (byte)(token >> 24);
+            IlBody body;
+            if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return -1;
             int n = 0;
-            for (int i = 0; i + 3 < il.Length; i++)
-                if (il[i] == b0 && il[i + 1] == b1 && il[i + 2] == b2 && il[i + 3] == b3) n++;
+            for (int i = 0; i < body.Instructions.Length; i++)
+            {
+                IlInstruction ins = body.Instructions[i];
+                if (ins.Token == token) n++;
+            }
             return n;
         }
 
@@ -264,25 +262,21 @@ namespace RimLean
         private static int CountComparerDictCtorRefs(MethodBase host)
         {
             if (host == null) return -1;
-            MethodBody body;
-            try { body = host.GetMethodBody(); }
-            catch (Exception) { return -1; }
-            if (body == null) return -1;
-            byte[] il = body.GetILAsByteArray();
-            if (il == null) return -1;
-            Module mod = host.Module;
+            IlBody body;
+            if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return -1;
             Type[] ta = null, ma = null;
             try { ta = host.DeclaringType != null && host.DeclaringType.IsGenericType ? host.DeclaringType.GetGenericArguments() : null; }
             catch (Exception) { ta = null; }
             try { ma = host.IsGenericMethod ? host.GetGenericArguments() : null; }
             catch (Exception) { ma = null; }
             int n = 0;
-            for (int i = 0; i + 4 < il.Length; i++)
+            for (int i = 0; i < body.Instructions.Length; i++)
             {
-                if (il[i] != 0x73) continue; 
-                MemberInfo mi = null;
-                try { mi = mod.ResolveMember(BitConverter.ToInt32(il, i + 1), ta, ma); }
-                catch (Exception) { mi = null; }
+                IlInstruction ins = body.Instructions[i];
+                if (ins.OpCode != 0x73) continue;
+                MemberInfo mi;
+                string error;
+                if (!SafeIlReader.TryResolveToken(body, ins, ta, ma, out mi, out error)) continue;
                 ConstructorInfo ci = mi as ConstructorInfo;
                 if (ci == null) continue;
                 ParameterInfo[] ps = ci.GetParameters();

@@ -92,16 +92,7 @@ namespace RimLean
 
         // 安全阀内容（首句即『安全阀：』；无收益百分比预测）。
         public const string ContractDescription =
-            "安全阀：仅在 1.7 实测形态逐字成立时改写——靶法 Verse.Sound.SampleOneShotManager.SampleOneShotManagerUpdate\n" +
-            "为实例 void/0 参/Assembly-CSharp.dll/codeSize=262；RemoveAll 四连形态唯一；\n" +
-            "call Find::get_TickManager + callvirt TickManager::get_Paused 链唯一；Clear 调用唯一；\n" +
-            "全方法体内对 Verse.TickManager 的成员调用恰 1 处且为纯 get_Paused（证明循环内不改暂停态）；\n" +
-            "SampleOneShot 未覆写 Equals/GetHashCode；负对照命中为 0。\n" +
-            "任一不符/解析失败/异常 ⇒ 原样返回原始指令表（原版逐字执行，成本复现，NOP 降级），绝不 return null。\n" +
-            "单 transpiler 三段全程无裸 RemoveAt：RemoveAll 四连原地改 PruneFast（保留哈希剪枝等价效果）；\n" +
-            "循环内 Paused 链原地改 ldloc paused+nop，求值提到 Clear 之后、第二遍循环之前一次。\n" +
-            "Validate 纯静态、无 State 无 Gate 前置；State.Blocked 守卫只在 Prefix；catch 绝不 return false。\n" +
-            "合同不含任何预计提升百分比数字。补丁目标只有 SampleOneShotManagerUpdate 一个（OnGUI 为入口链非独立成本面）。 同一目标组仅保留本模块，G8113 已停用（见类头声明）。";
+            "已停用，不生效。开启也不会生效，本模块不提供优化。原计划：一次性音效更新完整改为哈希剪枝并只查一次暂停状态。与 G2167 同目标，两者不叠加，现行同类处理由 G2167 承担。";
 
         // ---- 1.7 指纹（仅报告；判据走成员身份 + codeSize + 结构，不比 MetadataToken / 不写死字节锚）----
         private const int CodeSizeTarget = 262;
@@ -120,7 +111,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
 
-        // ★ RimLean 性能探针：Slot=清单行号(242)，记录点见 PruneFast（由 Transpiler 织入的自身调用方法，与 G2167 做法相同）：Entered=入口 / Hit=整趟哈希剪枝完成；其内无 Gate 放行门⇒Fallback 不适用；m==0 早退被宿主 cleanupList.Count 大于0 守卫挡在改写调用点外不可达⇒Miss 不适用（不埋恒为 0 的虚假记录点）。ReadPausedOnce 为纯读、Postfix 仅计数、Guard 记录均不设点。
+        // ★ RimLean 性能探针：Slot=清单 0 基行号(241)，记录点见 PruneFast（由 Transpiler 织入的自身调用方法，与 G2167 做法相同）：Entered=入口 / Hit=整趟哈希剪枝完成；其内无 Gate 放行门⇒Fallback 不适用；m==0 早退被宿主 cleanupList.Count 大于0 守卫挡在改写调用点外不可达⇒Miss 不适用（不埋恒为 0 的虚假记录点）。ReadPausedOnce 为纯读、Postfix 仅计数、Guard 记录均不设点。
         private const int Slot = 241;
 
         private static void Resolve()

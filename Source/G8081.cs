@@ -91,17 +91,7 @@ namespace RimLean
 
         
         public const string ContractDescription =
-            "改什么：条目 （D1.4-DD1-030）点名读档回填成本——ApplyLoadedDataToRegions 对每个有 Room 的 region " +
-            "执行 cellIndices.CellToIndex(item.Cells.First)，只取包围盒第一个归属格，却要构造整个 Region.Cells 迭代器并推进。" +
-            "transpiler 把体内唯一一处 callvirt Region::get_Cells 加 call Enumerable.First 原地改为 call FirstCellOf(Region)" +
-            "（按 extentsClose 顺序直达首个归属格），后一条置 NOP，栈形净差 0；DoExposeWork 同一目标只读守卫覆盖（NOP 降级）。" +
-            "好处：每个 region 不再付迭代器状态机构造、Enumerable.First 泛型调用与枚举器分配，读档回填由 helper 按同一顺序扫描返回首格，不再整段枚举。" +
-            "代价：运行期 helper 需按包围盒顺序逐格做归属校验直至命中首格（与原迭代器首个 yield 同一扫描范围）；" +
-            "且依赖 extentsClose 与 regionGrid 的归属语义与 Region.Cells 迭代器完全一致，未知 mod 若在回填期改写二者，两法结果可能不同。" +
-            "安全网：仅当 1.7 实测形态逐字成立才改写（Apply codeSize=188 且起始字节与 get_Cells/First/CellToIndex 锚点、" +
-            "DoExposeWork codeSize=706 且起始 14 0A 14 0B 7E、方法签名、所属模块 Assembly-CSharp.dll 与负对照全部核对通过）；" +
-            "任一漂移、重写点数不等于 1、State.Blocked、解析不到或异常一律放行原版 IL（NOP 降级），绝不半改写、绝不抛；" +
-            "Validate 只做锚点静态校验，绝不检查 State、不加 Gate 前置。本模块不报帧时间或百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：读档恢复格子时直接找第一个格子，不再枚举整个包围盒。与 G8018 目标重复，现行同类处理由 G8018 承担。";
 
         private const int CodeSizeApply = 188;
         private const int CodeSizeExpose = 706;

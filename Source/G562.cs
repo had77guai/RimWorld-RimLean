@@ -73,60 +73,7 @@ namespace RimLean
         public const string ContractId = "G562.D13.4.forcecomplete-persistent-jobhandle-array.v1";
 
         public const string ContractDescription =
-            "本模块消除该条列出的成本：Verse.PathFinder\n" +
-            ".ForceCompleteScheduledJobs 每 tick 以 Allocator.Persistent 分配一个 NativeArray<JobHandle>，\n" +
-            "逐槽填入句柄、JobHandle.CompleteAll、再立刻 Dispose —— 最重的原生分配器被用在一段\n" +
-            "只活几微秒的临时句柄列表上。\n" +
-            "1.7 IL 实读（自写解码器，三条硬门自证 PASS）：该方法体 66 条指令，\n" +
-            "  ldloca.s arr / count / ldc.i4.4(Allocator.Persistent) / ldc.i4.1\n" +
-            "                call NativeArray<JobHandle>::.ctor(int,Allocator,NativeArrayOptions)\n" +
-            "  循环 arr[i] = scheduledPathJobs[i].handle\n" +
-            "  循环 arr[pathCount+i] = scheduledGridJobs[i].handle\n" +
-            "  call JobHandle::CompleteAll(arr)\n" +
-            "  call NativeArray<JobHandle>::Dispose\n" +
-            "  ret\n" +
-            "该方法除「等完所有在飞句柄」外不做任何别的事（无字段写入、无返回值、无副作用）。\n" +
-            "逐条实测（6 条路径，cost 三元组 = NativeArray<JobHandle>.ctor / .Dispose /\n" +
-            "JobHandle.CompleteAll 的命中数）\n" +
-            "  ForceCompleteScheduledJobs：1 / 1 / 1   ← 成本唯一所在\n" +
-            "  PathFinderTick：0 / 0 / 0\n" +
-            "  FinalizeRecyclePathJobData：0 / 0 / 0\n" +
-            "  EmitPath：0 / 0 / 0\n" +
-            "  ComputeWorkThisTick：0 / 0 / 0\n" +
-            "  PathFinderMapData::GatherData：0 / 0 / 0\n" +
-            "把后 5 条写在「PathFinderTick 四段链…中该分配位于每 tick 固定路径上」，\n" +
-            "即它们定义的是每 tick 的触发频率与调用链上下文（用词「该分配」为单数），\n" +
-            "而非各自另有一处分配点。本机制消除唯一那一处 ⇒ 该条列出的成本在全部列出的路径上消失。\n" +
-            "改什么：加一个 prefix。门未开 / 任何一步失败 ⇒ 返回 false，原版一字不改地跑。\n" +
-            "门开 ⇒ 以逐句柄 Complete 取代「临时数组 + CompleteAll」：对 scheduledPathJobs 与\n" +
-            "scheduledGridJobs 逐个读 handle，IsCompleted 为真则跳过，否则原样 h.Complete。\n" +
-            "省掉：Allocator.Persistent 的原生 malloc + free、逐槽 set_Item 写入、CompleteAll 原生批量\n" +
-            "入口与随之而来的 NativeArray 容器状态机成本。\n" +
-            "语义等价性：原版返回时「全部在飞句柄已完成」这一后置条件，本机制逐句柄 Complete 同样\n" +
-            "保证（IsCompleted 只用于决定是否省掉一次空转的 Complete，不用于决定是否等待）\n" +
-            "⇒ 任何调用方在本方法之后读作业结果的时序不变，寻路结果可见性不变。\n" +
-            "覆盖边界（逐字写明，不得默认成本已消失）\n" +
-            "  · 本模块**不**改寻路调度形态：ScheduleBatchedPathJobs / ScheduleGridJob(s) / FindPathNow\n" +
-            "    的句柄传递、依赖链、Complete 时点一字未动。\n" +
-            "  · 本模块**不**声称消除「每 tick 开头同步墙」——那一条是同步**时点**问题，\n" +
-            "    本模块只去掉为达成该等待而付出的原生分配税，二者不同轴、不可互相顶替。\n" +
-            "  · 本模块**不**缓存 / 不复用任何 NativeArray：代价结构被整体删除，而不是被搬走，\n" +
-            "    因此不存在池容量上限、跨 tick 残留或 Dispose 时机问题。\n" +
-            "安全阀\n" +
-            "  · 退避上限：本模块**无退避上限可写**——它不按次数或时间累计放行，是一个无状态门\n" +
-            "    （未启用 ⇒ 返回 false 走原版；启用 ⇒ 逐句柄判定）。\n" +
-            "  · 超时熔断：无需超时。判据是 JobHandle.IsCompleted 这一个即时读数，无挂起状态。\n" +
-            "  · 与其他补丁不抢共享退避预算：本模块**不持有任何共享退避预算**，因此不存在与其他\n" +
-            "    补丁争抢、导致有效跳过率塌陷的可能。\n" +
-            "  · 生效形态限制：仅对 Verse.PathFinder.ForceCompleteScheduledJobs 这一个 0 参实例方法生效。\n" +
-            "  · 任一反射步骤取不到（字段改名 / 嵌套类型漂移 / 列表被换型）⇒ 返回 false 走原版\n" +
-            "    （fail-closed 到原版成本，绝不半途跳过等待）。\n" +
-            "  · prefix 内出现任何异常 ⇒ 自我 Block 并返回 false，原版完整执行。\n" +
-            "  · 锚点三元组不是 1/1/1、或指令条数 ≠66、或负对照宿主 PathFinderTick 的同一\n" +
-            "    三元组不是 0/0/0 ⇒ Validate 返回非 null ⇒ 模块自我 Block，成本复现。\n" +
-            "R4 生效性闸：本机制**不含**时间窗口 / 节奏门 / 计数门——它只读 JobHandle 的即时状态\n" +
-            "  （IsCompleted）并按句柄个数原样遍历，没有窗口常量、没有周期常量、没有累计阈值，\n" +
-            "  R4 不适用。此处显式写明「无窗口」，以免下游误套别片的节奏数字。\n";
+            "这项已经退役不再生效。原先想去掉的是每刻用原生分配器新开一个只活极短时间的临时句柄数组。";
 
         // 在 1.7 实测的方法体指令条数（自写解码器，三门自证 PASS）。
         private const int ExpectedForceCompleteInstr = 66;

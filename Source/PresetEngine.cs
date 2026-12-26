@@ -53,11 +53,16 @@ namespace RimLean
         public const string CodeDepBlocked = "DEP_BLOCKED";
         public const string CodeYield = "YIELD";
         public const string CodeRuntimeOther = "RUNTIME_OTHER";
+        // T12-A §8.1：等待启用确认 / 共存拦截 / 共存让渡 三码（既有 7 码保留不变）
+        public const string CodeWaitingConsent = "WAITING_CONSENT";
+        public const string CodeCoexistBlock = "COEXIST_BLOCK";
+        public const string CodeCoexistYield = "COEXIST_YIELD";
 
         private static readonly string[] AllCodes =
         {
             CodeKillSwitch, CodeHostGen, CodeValidateBlock, CodeNoTarget,
-            CodeDepBlocked, CodeYield, CodeRuntimeOther
+            CodeDepBlocked, CodeYield, CodeRuntimeOther,
+            CodeWaitingConsent, CodeCoexistBlock, CodeCoexistYield
         };
 
         public static PresetOutcome LastOutcome;
@@ -321,8 +326,19 @@ namespace RimLean
                 {
                     blocked++;
                     string code = ClassifyActualBlockCode(s, id, killActive, outcome);
-                    string reason = s != null && !string.IsNullOrEmpty(s.Reason) ? s.Reason
-                        : (outcome.PredictedReasons.ContainsKey(id) ? outcome.PredictedReasons[id] : code);
+                    string reason;
+                    if (code == CodeWaitingConsent && s != null)
+                    {
+                        // §8.1：等待启用确认（合同 xxx）；保留原 reason 尾注，不掩盖 R01/R02/R08 的 DEP 原因。
+                        string contract = string.IsNullOrEmpty(s.ContractId) ? "-" : s.ContractId;
+                        string tail = string.IsNullOrEmpty(s.Reason) ? "" : "；" + s.Reason;
+                        reason = "等待启用确认（合同 " + contract + "）" + tail;
+                    }
+                    else
+                    {
+                        reason = s != null && !string.IsNullOrEmpty(s.Reason) ? s.Reason
+                            : (outcome.PredictedReasons.ContainsKey(id) ? outcome.PredictedReasons[id] : code);
+                    }
                     outcome.BucketCounts[code] = outcome.BucketCounts[code] + 1;
                     if (outcome.BucketSamples[code].Count < 5) outcome.BucketSamples[code].Add(id);
                     outcome.Entries.Add(new PresetEntry
@@ -364,6 +380,15 @@ namespace RimLean
                 var pm = attrs[0] as LeanModuleAttribute;
                 if (pm != null && (pm.Hosts & Gate.HostGeneration) == 0) return CodeHostGen;
             }
+            // §8.1 优先级 3–5：等待启用确认 → 共存拦截 → 共存让渡；其后才走既有子串逻辑（与 ClassifyActualBlockCode 口径一致）。
+            if (s.WaitingConsent) return CodeWaitingConsent;
+            // T12-A：ComputePlan 读取新写入的共存码（BlockCode 由 Gate.BlockWithCode 落盘），
+            // 口径与 ClassifyActualBlockCode 一致（HostGen 之后、既有子串判定之前）；既有路径不受影响。
+            if (!string.IsNullOrEmpty(s.BlockCode))
+            {
+                if (s.BlockCode == CodeCoexistBlock) return CodeCoexistBlock;
+                if (s.BlockCode == CodeCoexistYield) return CodeCoexistYield;
+            }
             if (Gate.HostGeneration == HostGen.None) return CodeHostGen;
             if (s.Targets == null || s.Targets.Length == 0 || (meta != null && meta.IsRetired)) return CodeNoTarget;
             if (s.Blocked && s.BlockSeverity == BlockKind.Soft)
@@ -395,6 +420,10 @@ namespace RimLean
                 var pm = attrs[0] as LeanModuleAttribute;
                 if (pm != null && (pm.Hosts & Gate.HostGeneration) == 0) return CodeHostGen;
             }
+            // §8.1 优先级 3–5：等待启用确认 → 共存拦截 → 共存让渡；其后才走既有子串逻辑。
+            if (s.WaitingConsent) return CodeWaitingConsent;
+            if (!string.IsNullOrEmpty(s.BlockCode) && s.BlockCode == CodeCoexistBlock) return CodeCoexistBlock;
+            if (!string.IsNullOrEmpty(s.BlockCode) && s.BlockCode == CodeCoexistYield) return CodeCoexistYield;
             string r = s.Reason ?? "";
             if (r.IndexOf("仅适配", StringComparison.Ordinal) >= 0 || r.IndexOf("游戏二进制", StringComparison.Ordinal) >= 0)
                 return CodeHostGen;

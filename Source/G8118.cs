@@ -104,21 +104,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8118.D8.4.removeallflecks-reverseremoveat-compact.v1";
         public const string ContractDescription =
-            "安全阀：仅当 1.7 实测形态逐字成立（RemoveAllFlecks codeSize=123 / 实例 void(Predicate<IFleck>) / " +
-            "Verse.FleckSystemBase<T> / Assembly-CSharp.dll / 首 0x02 末 0x2A / 恰两处 List<T>::RemoveAt 各近邻 Predicate.Invoke / " +
-            "指令级结构计数 ldarg.0=6 ldarg.1=2 ldloc.0=4 ldloc.1=4 stloc.0=2 stloc.1=2 ldc.i4.0=2 ldc.i4.1=4 " +
-            "sub=4 callvirt=8 ldfld=6 box=2 br.s=2 brfalse.s=2 bge.s=2 ret=1 / 负对照不存在）才改写；" +
-            "任一漂移/解析失败/形态不符/异常一律返回原始 IL（NOP 降级，等价于执行原版）。\n" +
-            "Validate 只做锚点静态校验，绝不检查 State、不加运行时门前置。\n" +
-            "消除的目标成本主体：RemoveAllFlecks 对 dataGametime/dataRealtime " +
-            "逆序循环内每命中一次 List<T>.RemoveAt(num) 前移其后全部元素（批量清除 k 项 O(k*n)）。\n" +
-            "机制=transpiler 整段 opcode/operand 改写（先深拷贝快照再改副本；零 RemoveAt CodeInstruction、零 Label 当 OpCode、保留 label）：" +
-            "首两指令改 ldarg.0/ldarg.1、其余 Nop、尾部追加 call RemoveAllFlecksCompact<T> + ret；" +
-            "泛型 helper 现场 MakeGenericMethod 闭合，对两列表各做逆序保序单遍压缩、一次 RemoveRange 删除死项区。\n" +
-            "谓词调用次数/顺序/装箱语义与剩余元素相对顺序逐项不变（保序版比批量无序删除更保守）。" +
-            "复议：策略列『不施工』为无实质技术否定结论的弱否定，已裁定可复议；" +
-            "点名方法 GenCollection::RemoveBatchUnordered 是逐字点名的批量删除正确解/对照原语，本补丁正面实现等效压缩。\n" +
-            "不含任何预计提升百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：特效系统批量清理改为原地压缩，不再逐个搬移。与 G8117 目标重复，现行同类处理由 G8117 承担。";
 
         private const int RemoveAllCodeSize = 123;
         private const string SyntheticCheck = "RemoveAllFlecks_G8118_SYNTHETIC_zzz";
@@ -145,7 +131,7 @@ namespace RimLean
         // 私有字段（>=2 次引用，规避 CS0169）。
         private static long rewrites, nops, faults, compacts, scanned, removed;
 
-        // ★ RimLean 特敏探针：Slot=manifest行号(488)，打点见 RemoveAllFlecksCompact（Probe.S2SlotsReady 门控）。
+        // ★ RimLean 特敏探针：Slot=manifest 0 基行号(487)，打点见 RemoveAllFlecksCompact（Probe.S2SlotsReady 门控）。
         private const int Slot = 487;
         public static void Bind(ModuleState state) { State = state; }
 

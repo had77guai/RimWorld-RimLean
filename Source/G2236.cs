@@ -490,7 +490,7 @@ namespace RimLean
             {
                 List<CodeInstruction> snapshot;
                 try { snapshot = instructions.ToList(); }
-                catch (Exception) { return instructions; }
+                catch (Exception e) { Probe.ReportException(Slot, "G2236", e); return instructions; }
 
                 try
                 {
@@ -545,8 +545,9 @@ namespace RimLean
                     output.Add(new CodeInstruction(OpCodes.Ret));
                     return output;
                 }
-                catch (Exception)
+                catch (Exception e)
                 {
+                    Probe.ReportException(Slot, "G2236", e);
                     return snapshot;
                 }
             }

@@ -74,50 +74,7 @@ namespace RimLean
         public const string ContractId = "G1372.D8.1.mapdrawer-second-pass-deadcode.v1";
 
         public const string ContractDescription =
-            "本模块消除以下空转扫描成本\n" +
-            "Verse.MapDrawer::MapMeshDrawerUpdate_First 每帧的第二遍「等范围重扫」是结构性死代码。\n" +
-            "MapMeshDrawerUpdate_First 的方法体结构如下：\n" +
-            "  MapMeshDrawerUpdate_First  codeSize=278 instr=126\n" +
-            "    全局层循环门（globalDirtyFlags != 0）；随后逐个 global[i] 重算 Dirty 并 Regenerate\n" +
-            "    第一遍：按数组真实界 GetUpperBound/GetLowerBound 双层循环调 Section.TryUpdate，无 break\n" +
-            "    有重建即 ret；第二遍：按 SectionCount.x/z 从 0 起的同形循环，遇第一个 true 即 ret\n" +
-            "  Section.TryUpdate  codeSize=382 instr=149\n" +
-            "    dirtyFlags==0 时首行即 ldc.i4.0/ret（**无任何副作用**）\n" +
-            "    返回前**无条件** dirtyFlags=0\n" +
-            "  ⇒ 第一遍结束后全网格 dirtyFlags 必为 0，第二遍的每个 TryUpdate 必然首行早退返回 false，\n" +
-            "    第二遍的 flag 永为假、ret 不可达 ⇒ 纯冗余扫描。\n" +
-            "改什么：挂 Prefix，把「全局层循环 + 第一遍 + 第二遍」用托管代码逐条等价复刻；\n" +
-            "  第一遍跑完后**实测扫描**第二遍将访问的每个节的 dirtyFlags，全为 0 才不执行第二遍。\n" +
-            "  任一非 0 ⇒ 逐条忠实重放第二遍。\n" +
-            "为什么这样设计：跳过一段循环需要新增分支标签 ⇒ 改写指令流才有风险面；\n" +
-            "  Prefix 路线完全不改写指令流 ⇒ 无分支标签/异常子句/局部槽风险，也不依赖 coreclr 下未验证的 Transpiler。\n" +
-            "正确性是运行期自证的：跳过条件 == 原版第二遍必然空转的充要条件，不依赖任何外部静态推理。\n" +
-            "静态佐证（不作正确性前提）：全程序集 MapMeshDirty 调用点扫描（分母 73,270）得 56 个调用方法，\n" +
-            "  无一属于 SectionLayer / MapDrawLayer 家族 ⇒ 层重建无法把节重新弄脏。\n" +
-            "守卫成本：第二遍每节约 15 条指令 + 2 次不可内联调用；守卫每节约 4 条指令、无调用\n" +
-            "  ⇒ 净消除第二遍成本的约 3/4（非 100%）；第一遍界与 SectionCount 不一致时退化为独立扫描（净约 2/3）。\n" +
-            "\n" +
-            "行为差异面（逐条）\n" +
-            "  ① 有脏节重建的帧：第一遍与全局层循环逐条等价复刻 ⇒ 网格行为与原版完全一致。\n" +
-            "  ② 无脏节的稳态帧：第一遍全部早退；守卫读到全零 ⇒ 原版第二遍此时同样全部早退、flag 恒假、\n" +
-            "     ret 不可达 ⇒ 跳过它**不产生任何可观测差异**。\n" +
-            "  ③ 守卫发现任一节非零 ⇒ 逐条忠实重放第二遍（含「遇第一个 true 即 ret」的提前返回语义）。\n" +
-            "  ④ sections[i,j] 为 null：复刻代码与原版一样会在该下标上抛 NullReferenceException ⇒ 差异方向为「同样抛」。\n" +
-            "  ⑤ **不缩小任何功能**：原版第二遍本就不产生任何有效功；网格重建、失效、绘制路径一字未改。\n" +
-            "  ⑥ 本模块**不触碰** globalDirtyFlags 的语义（仍只 |= 不清零）， 相关的全局层生命周期问题原样保留。\n" +
-            "安全阀\n" +
-            "  · 退避上限：无。本模块不持有集合，只读既有字段。\n" +
-            "  · 超时熔断：守卫是一次 O(节数) 的数组索引 + ulong 读取，与 tick 常量解耦。\n" +
-            "  · 生效形态限制：仅对 Verse.MapDrawer.MapMeshDrawerUpdate_First 生效（单一补丁目标）。\n" +
-            "  · 锚点必须精确命中：指令条数/码长/TryUpdate 调用点数/Section[,]::Get 调用点数/\n" +
-            "    SectionCount 取用点数/GetUpperBound 与 GetLowerBound 取用点数/globalDirtyFlags 读取数/\n" +
-            "    MapDrawLayer.Regenerate 调用点数 逐项锁死，\n" +
-            "    且 Section.TryUpdate 的 dirtyFlags 读 2 写 1 / Overlaps 1 / get_CellRect 1 逐项锁死，\n" +
-            "    任一不符即 Validate 返回原因 ⇒ Block 绝不安装（fail-closed）。\n" +
-            "  · 运行期任何异常 ⇒ return true 放行原方法，成本复现，并 Gate.Block 记一次。\n" +
-            "  · 复刻异常的安全性：TryUpdate 返回前无条件清零 dirtyFlags ⇒ 部分复刻后回落到原方法时，\n" +
-            "    第一遍对已处理节全部早退，不会重复重建。\n" +
-            "生效性闸：本机制不含时间窗口/节奏门/计数门，与任何 tick 常量解耦。";
+            "这个模块已经退役，开启也不会生效，不提供任何优化。";
 
         // ── 方法体结构指纹 ──
         private const int UpdateInstr = 126, UpdateCode = 278;

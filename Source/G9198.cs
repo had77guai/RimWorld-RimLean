@@ -274,13 +274,22 @@ namespace RimLean
         {
             if (wanted == null) return -1;
             int count = 0;
-            for (int i = 0; i + 5 <= il.Length; i++)
+            if (il == null || targetMethod == null) return -1;
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = targetMethod.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (targetMethod.IsGenericMethod) _methodArgs = targetMethod.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(targetMethod, null, out _body) || _body == null || _body.Instructions == null) return -1;
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                if (il[i] != 0x28 && il[i] != 0x6F && il[i] != 0x73) continue;
-                int token = BitConverter.ToInt32(il, i + 1);
-                MethodBase called;
-                try { called = targetMethod.Module.ResolveMethod(token); }
-                catch (Exception e) { Probe.ReportException(Slot, "G9198", e); continue; }
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x28 && _ins.OpCode != 0x6F && _ins.OpCode != 0x73) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                MethodBase called = _member as MethodBase;
                 if (called == null || called.Name != wanted.Name) continue;
                 ParameterInfo[] a = called.GetParameters();
                 ParameterInfo[] b = wanted.GetParameters();

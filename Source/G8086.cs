@@ -98,15 +98,7 @@ namespace RimLean
         public const string ContractId = "G8086.D1.4.roomlookup-deadwrite-elim.v1";
 
         public const string ContractDescription =
-            "安全阀：消除的成本（D1.4-DD1-025）：Room.MakeNew 与" +
-            "CreateOrAttachToExistingRooms 每次向 RegionAndRoomUpdater.roomLookup 写一个 Room.ID→Room，" +
-            "而该字典在 1.7 上零内容读取、零删除、零 Clear（RegionGrid 侧另有正确增删的副本）。" +
-            "长会话中每个已销毁 Room 连同 RoomTempTracker/districts 被永久强引用、随改建次数单调累积。" +
-            "机制：transpiler 把两处 callvirt Dictionary<int,Room>::set_Item(int32,Room) 替换为 3×pop" +
-            "（参数构造指令保留，只读无副作用），栈中性删除死写入；行为完全等价（写入不可观察）。" +
-            "安全阀：Validate 静态形态/字节/签名/字段/负对照锚点任一漂移即 Block；Validate 不查 State、无 Gate 前置；" +
-            "transpiler 与 Prefix 任何异常/Blocked 一律 fail-open（原样 IL / return true，catch 绝不 return false）。" +
-            "覆盖 c12=4：两写点真改，RoomAdded/RoomRemoved 为 RegionGrid 侧正确簿记、只读守卫对同一目标方法 NOP 降级。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：不再把新建房间塞进只写不读的字典。与 G8074 目标方法重复，现行同类处理由 G8074 承担。";
 
         private const int CodeSizeMakeNew = 67;
         private const int CodeSizeAttach = 347;

@@ -4,11 +4,19 @@
 
 English | [简体中文](README.md)
 
-> **Status Notice (v0.7.0 Pre-Release · Open-Source Only, Not Yet on Steam Workshop)**  
-> Due to the author's academic schedule, **in-game verification may not be completed within the next few days after release**. Once live in-game testing begins, **large-scale changes, fixes, or restructuring are very likely**. Please avoid relying on this build for irreplaceable long-term saves and always back up your saves.  
+> **Status Notice (v0.7.1 Pre-Release · Hotfix · Open-Source Only, Not Yet on Steam Workshop)**  
+> This hotfix addresses major issues uncovered during the first live `v0.7.0` launch (259 mods), most notably 256 active modules mistakenly disabling themselves after startup. It has passed offline unit tests plus synthetic and real Harmony Transpiler harness tests, while **extended in-game save verification is still pending**. Further changes or fixes remain likely during live testing; please avoid relying on this build for irreplaceable long-term saves and always back up your saves.  
 > The Steam Workshop release will only follow once testing stabilizes and **`1.0.0`** is ready.
 
 A strict behavior-preserving performance-optimization mod for RimWorld 1.7 featuring **905 independent Harmony patch modules** (covering hot paths such as grids, think trees, pathfinding, rendering, and map generation), with per-module toggles, yield records, and diagnostics export. Only **21 core modules** are enabled by default (others can be toggled individually in Mod Settings). The package also includes **2 optional, default-off vanilla bug-fix modules** (`VBF01` / `VBF02`) that are explicitly marked as non-behavior-equivalent.
+
+## v0.7.1 Hotfix Summary
+
+- **Fixed 256 active modules self-disabling after startup (critical)**: Split Window A (pristine baseline snapshot, preferring on-disk PE IL) from Window B (`AuditAll(true)` snapshot integrity and foreign-patch verification) so Harmony 3 wrapper IL no longer triggers false vanilla-anchor failures after patching.
+- **Smart coexistence adjudication engine for unknown mods**: Added `SafeIlReader`, `OriginalIlSource`, `ForeignPatchProfiler`, and `CoexistPolicy`; populated the full `905/905` module archetype registry (`28` deep-review modules kept strictly conservative); wired `75` disk-verified unique local instruction anchors (`18` risk-stripped modules remain whole-method guarded); closed the `Conditional` in-place verification gap; tightened `OwnsGeneratedAssembly` to exact module ownership; and made registry initialization thread-safe.
+- **Fixed live and static defects**: Fixed the `SettingsUI` static-constructor translation error, `G9141`/`G9232` local-index conversion throws causing silent no-ops, `G2438` `Ldc_I4_S` safe unboxing, and migrated `47` bare-stepping IL scanners to `SafeIlReader`; added exception reporting to `10` silent-fallback transpilers; added hook-binding data rows for `4` modules in `ConflictEngine`; moved `RuntimeGC fork` from the hard exclusion list to a neutral notice; and deferred the conflict popup until `Find.WindowStack` is ready.
+- **Label & localization fixes**: Updated `38` stale or contradictory retired/no-target module labels across all 8 languages (16 XMLs, unchanged key sets; modules kept until post-test pruning) and fixed text/unit-order mistakes in `G1012`, `G1858`, and `G9040`.
+- **Verification note**: `v0.7.1` builds with `/warnaserror+` (0 errors, 0 warnings) and passes offline core-wiring tests (30/30), real Harmony Transpiler Window B tests (4/4), and regression suites (348 passed / 0 failed). Extended in-game save verification is still pending; back up saves before testing.
 
 ## Highlights
 
@@ -29,10 +37,10 @@ The vast majority of execution work in this project (code review, patch authorin
 We understand why players and maintainers are skeptical of low-effort "AI slop" mods. Rather than asking for blind trust, this project relies on verifiable engineering gates instead of single-pass generation:
 
 - **Strict compilation & real-assembly verification**: The full repository must build under `/warnaserror+` (0 errors, 0 warnings). Target signatures and IL patches are checked against the real RimWorld 1.7 assemblies and fail-closed to vanilla behavior on mismatch.
-- **Isolated host loading & forced JIT gate**: Every module is exercised in a headless isolated host covering load-time self-checks, `Harmony` patching, and forced JIT compilation (**1,535** inspected replacement paths, `invalid_il=0`), backed by **3 synthetic negative controls** (missing `ret`, stack underflow) to prove the gate itself actually catches bad IL.
+- **Isolated host loading & forced JIT gate (`v0.7.0` baseline)**: Every module is exercised in a headless isolated host covering load-time self-checks, `Harmony` patching, and forced JIT compilation (**1,535** inspected replacement paths, `invalid_il=0`), backed by **3 synthetic negative controls** (missing `ret`, stack underflow) to prove the gate itself actually catches bad IL.
 - **Independent blind cross-review (no reused reviewers)**: After each stage, **3 independent read-only reviewers** who did not write the code inspect the deliverables using **identical review prompts**. Whenever a real blocking defect is found and fixed, **a brand-new set of reviewers** must re-verify the stage so prior context bias cannot carry over.
 - **Real bugs caught before release (`v0.7.0` review cycle)**: This deliberately strict pipeline caught and eliminated subtle defects that pass casual inspection, including: **776** diagnostic slot constants shifted by `+1` (which silently disabled runtime telemetry), a missing brace in a transpiler helper that biased weighted selection alongside an inverted filter condition and an RNG branch-model mismatch, a boxed-enum `ReferenceEquals` bug causing permanent cache misses, **39** retired/disabled module descriptions overclaiming active gains, and legacy retired IDs left in the default-enabled list.
-- **Trimming by measurement, not inflating module counts**: `v0.7.0` is a pre-release baseline. Once live profiling data from heavily modded saves is collected, zero-hit, noise-level, or RyuJIT-redundant micro-optimizations will be pruned ahead of `1.0.0`, paired with reproducible benchmarks.
+- **Trimming by measurement, not inflating module counts**: `0.7.x` remains a pre-release series. Once live profiling data from heavily modded saves is collected, zero-hit, noise-level, or RyuJIT-redundant micro-optimizations will be pruned ahead of `1.0.0`, paired with reproducible benchmarks.
 
 Special thanks go to providers such as MiniMax, OpenCode Go, WorkBuddy, and Zcode for the large volumes of low-cost Flash model capacity that made rigorous review and iteration at this scale possible.
 

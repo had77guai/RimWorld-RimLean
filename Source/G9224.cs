@@ -25,8 +25,7 @@ namespace RimLean
         public static ModuleState State;
         private const int Slot = 805;
         public const string ContractId = "G9224.ModContentHolder.ReloadAll.v1";
-        public const string ContractDescription =
-            "承载 ModContentHolder ReloadAll 的逐条路径键计算：Transpiler 原位替换路径段为一次成键（ArrayPool 借还缓冲、最终键一次分配），最终键与原版逐字符相等；循环枚举、Dictionary 与 Trie 写入、重复告警全部保留原生（路径段主张面全覆盖，循环与写入面保留原生）；模式失配整表原样返回，计算异常回落原生字符串算法。";
+        public const string ContractDescription = "已退役，不生效。开启也不会生效，本模块不提供优化。原想在音频、纹理和文本内容重载时一次算出路径键、减少逐段拼接，但当前游戏版本中没有找到可安全替换的形态，所以不会改变加载结果。";
 
         private static MethodInfo[] targetMethods;
         private static bool resolved;

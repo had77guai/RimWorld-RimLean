@@ -240,47 +240,58 @@ namespace RimLean
                 int posPawn = -1, posGetTooltip = -1, posUses = -1, posCooldown = -1, posTranslate = -1;
                 int posEffect = -1, posExtra = -1, posNullOrEmpty = -1;
 
-                for (int i = 0; i + 4 < il.Length; i++)
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = targetMethod.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (targetMethod.IsGenericMethod) _methodArgs = targetMethod.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(targetMethod, null, out _body) || _body == null || _body.Instructions == null) return false;
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
+            {
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                ushort op = _ins.OpCode;
+                if (op != 0x28 && op != 0x6F && op != 0x7B) continue;
+                int token = _ins.Token;
+                int i = _ins.Offset;
+                if (op == 0x28 || op == 0x6F)
                 {
-                    byte op = il[i];
-                    if (op != 0x28 && op != 0x6F && op != 0x7B && op != 0x72) continue;
-                    int token = BitConverter.ToInt32(il, i + 1);
-                    if (op == 0x28 || op == 0x6F)
+                    if (((token >> 24) & 0xFF) == 0x2B)
                     {
-                        if (((token >> 24) & 0xFF) == 0x2B)
-                        {
-                            genericCalls++;
-                            continue;
-                        }
-                        MethodBase mb = null;
-                        try { mb = targetMethod.Module.ResolveMethod(token); } catch (Exception e) { Probe.ReportException(Slot, "G9272", e); mb = null; }
-                        if (mb == null) continue;
-                        string n = mb.Name;
-                        if (n == "GetTooltip") { getTooltipCalls++; if (posGetTooltip < 0) posGetTooltip = i; }
-                        else if (n == usesChargesGetter.Name) { usesCalls++; if (posUses < 0) posUses = i; }
-                        else if (n == "Translate") { translateCalls++; if (posTranslate < 0) posTranslate = i; }
-                        else if (n == "ExtraTooltipPart") { extraCalls++; if (posExtra < 0) posExtra = i; }
-                        else if (n == "NullOrEmpty") { nullOrEmptyCalls++; if (posNullOrEmpty < 0) posNullOrEmpty = i; }
-                        else if (n == "get_EffectComps") { effectGetterCalls++; if (posEffect < 0) posEffect = i; }
-                        else if (n == ".ctor")
-                        {
-                            Type dt = mb.DeclaringType;
-                            if (dt != null && dt.Name == "DefaultInterpolatedStringHandler") handlerCtors++;
-                        }
+                        genericCalls++;
+                        continue;
                     }
-                    else if (op == 0x7B)
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                    MethodBase mb = _member as MethodBase;
+                    if (mb == null) continue;
+                    string n = mb.Name;
+                    if (n == "GetTooltip") { getTooltipCalls++; if (posGetTooltip < 0) posGetTooltip = i; }
+                    else if (n == usesChargesGetter.Name) { usesCalls++; if (posUses < 0) posUses = i; }
+                    else if (n == "Translate") { translateCalls++; if (posTranslate < 0) posTranslate = i; }
+                    else if (n == "ExtraTooltipPart") { extraCalls++; if (posExtra < 0) posExtra = i; }
+                    else if (n == "NullOrEmpty") { nullOrEmptyCalls++; if (posNullOrEmpty < 0) posNullOrEmpty = i; }
+                    else if (n == "get_EffectComps") { effectGetterCalls++; if (posEffect < 0) posEffect = i; }
+                    else if (n == ".ctor")
                     {
-                        FieldInfo fi = null;
-                        try { fi = targetMethod.Module.ResolveField(token); } catch (Exception e) { Probe.ReportException(Slot, "G9272", e); fi = null; }
-                        if (fi == null) continue;
-                        if (fi.Name == defField.Name && fi.DeclaringType == typeof(Ability)) defLoads++;
-                        else if (fi.Name == pawnField.Name && fi.DeclaringType == typeof(Ability)) { pawnLoads++; if (posPawn < 0) posPawn = i; }
-                        else if (fi.Name == chargesField.Name && fi.DeclaringType == typeof(Ability)) chargesLoads++;
-                        else if (fi.Name == maxChargesField.Name && fi.DeclaringType == typeof(Ability)) maxLoads++;
-                        else if (fi.Name == cooldownField.Name && fi.DeclaringType == typeof(AbilityDef)) { cooldownLoads++; if (posCooldown < 0) posCooldown = i; }
+                        Type dt = mb.DeclaringType;
+                        if (dt != null && dt.Name == "DefaultInterpolatedStringHandler") handlerCtors++;
                     }
                 }
-
+                else if (op == 0x7B)
+                {
+                    MemberInfo _memberF; string _errF;
+                    if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _memberF, out _errF)) continue;
+                    FieldInfo fi = _memberF as FieldInfo;
+                    if (fi == null) continue;
+                    if (fi.Name == defField.Name && fi.DeclaringType == typeof(Ability)) defLoads++;
+                    else if (fi.Name == pawnField.Name && fi.DeclaringType == typeof(Ability)) { pawnLoads++; if (posPawn < 0) posPawn = i; }
+                    else if (fi.Name == chargesField.Name && fi.DeclaringType == typeof(Ability)) chargesLoads++;
+                    else if (fi.Name == maxChargesField.Name && fi.DeclaringType == typeof(Ability)) maxLoads++;
+                    else if (fi.Name == cooldownField.Name && fi.DeclaringType == typeof(AbilityDef)) { cooldownLoads++; if (posCooldown < 0) posCooldown = i; }
+                }
+            }
                 if (getTooltipCalls != 1 || usesCalls != 1 || extraCalls != 1 || nullOrEmptyCalls != 1) return false;
                 if (defLoads < 1 || pawnLoads != 1 || cooldownLoads != 1) return false;
                 if (chargesLoads < 1 || chargesLoads != maxLoads) return false;

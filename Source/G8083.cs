@@ -95,12 +95,7 @@ namespace RimLean
 
         
         public const string ContractDescription =
-            "安全阀：消除的成本主体——GenClosest.ClosestThing_Global 全局线性" +
-            "最近搜索内，对每个候选逐项调用的 IntVec3.InHorDistOf 最大距离判定（纯函数，1.7 IL 实读仅 ldfld/sub/conv/mul/" +
-            "add/cgt/ceq/ret，零写零调用）。机制=帧级纯函数记忆：键 (TicksGame 当前帧, center 的 x/z, candidate 的 x/z, " +
-            "radius 位模式)，全部值类型按值比较、不碰任何泛型集合 _version（G8012 正面规避），帧变即 Clear（G8004/G6940 正面规避）。" +
-            "命中同帧同参 return false 跳掉 44 字节纯函数体，miss/异常/Blocked/表满一律 return true 放行原版，catch 绝不 return false。" +
-            "ClosestThing_Global(355B, static) 作 2/2 覆盖挂载点（只读 NOP 降级守卫，不改搜索结构）。本文件不含任何预计提升百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：线性最近搜索的距离判定按值键同帧复用。与 G8034 目标重复，现行同类处理由 G8034 承担。";
 
         private const int CodeSizeIHD = 44;
         private const int CodeSizeCTG = 355;

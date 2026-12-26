@@ -15,6 +15,7 @@ namespace RimLean
     [LeanModule("P10", "特敏探针框架", 2), HarmonyPatch]
     public static class Probe
     {
+        static Probe() { CoexistPolicyRegistryData.PopulateRegistry(); }
         public static ModuleState State;
         public const string ContractId = "P10.A0.probe-framework.v1";
         public const string ContractDescription = "这是随行记录器：开启后把各模块的运行情况写进日志（每个会话一个文件，放在存档 Config 文件夹的 RimLeanLogs 里），出问题时留下排查线索。\n对游戏的影响：无——它只在禁用、周期与退出三个关口上追加日志行，不改任何游戏内容；文件通道出问题时它自己静默停用，其它模块不受影响。\n代价：极小的写日志开销；每个会话的日志写到 8MB 就停写，只保留最近 8 个会话文件，超限自动删除最旧。\n适合常开；本项默认关闭。";
@@ -38,12 +39,18 @@ namespace RimLean
         private static int lastTicks;
         private static float nextRealtime;
         private static readonly Dictionary<string, MethodInfo> DetailCache = new Dictionary<string, MethodInfo>();
+        private static readonly HashSet<string> s_detailFailed = new HashSet<string>(StringComparer.Ordinal);
         private static string s_logDirCache;
         private static string s_logDirFallbackReason = "";
         private static readonly string[] OwnLogPrefixes = new[] { "rimlean-probe-", "RimLean_探针_", "RimLeanExceptions" };
         private static readonly Dictionary<string, int> s_errCounts = new Dictionary<string, int>();
         private static int s_errTotal, s_errWritten, s_errSuppressed, s_errOverflow, s_errWriteFail, s_errReentrant;
         [ThreadStatic] private static bool s_reportBusy;
+        // T12-A §8.3：共存码本地有界计数（按码 top3 展示用）。聚合真值在 CoexistStats（W5），
+        // 本档只保留「哪个放行/拦截/让渡规则码出现过几次」，供周期行/细行 top 序列输出。
+        private const int CoexistCodeCap = 64;
+        private static readonly Dictionary<string, int> s_coexistAllowCodes = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, int> s_coexistBlockCodes = new Dictionary<string, int>(StringComparer.Ordinal);
 
         public static void Bind(ModuleState s) { State = s; }
         // ★ RimLean 特敏探针(串行执行·P10 装置)：本类计量轴本体(S2采样/Post*观察Gate事件)，无模块级Hit/Miss语义分支 ⇒ ProbeNoCallPoint，不声明Slot、不自指计数(防装置自证)。
@@ -72,7 +79,7 @@ namespace RimLean
         }
         public static void Clear()
         {
-            lock (Sync) { CloseFile(); lastActive = null; lastBlocked = null; lastHits = null; lastMisses = null; DetailCache.Clear(); }
+            lock (Sync) { CloseFile(); lastActive = null; lastBlocked = null; lastHits = null; lastMisses = null; DetailCache.Clear(); s_detailFailed.Clear(); }
         }
         public static string Report()
         {
@@ -325,9 +332,55 @@ namespace RimLean
                 + "｜G0事件=" + (m.Blocked ? m.Reason.Replace('｜', '/') : "无"));
         }
 
+        // T12-A §8.3：共存码打点入口（由 Core/W7 的 Adjudicate 路径调用）；有界 64 键、锁保护，只计不判。
+        public static void NoteCoexistAllow(string code) { NoteCoexistCode(s_coexistAllowCodes, code); }
+        public static void NoteCoexistBlock(string code) { NoteCoexistCode(s_coexistBlockCodes, code); }
+
+        private static void NoteCoexistCode(Dictionary<string, int> table, string code)
+        {
+            if (string.IsNullOrEmpty(code)) return;
+            lock (Sync)
+            {
+                int n;
+                if (table.TryGetValue(code, out n)) table[code] = n + 1;
+                else if (table.Count < CoexistCodeCap) table[code] = 1;
+            }
+        }
+
+        // top3 "CODE:n" 以 "," 连接；空表返回 "-"。
+        private static string TopCodes(Dictionary<string, int> table)
+        {
+            List<KeyValuePair<string, int>> top;
+            lock (Sync) { top = table.ToList(); }
+            if (top.Count == 0) return "-";
+            top.Sort((a, b) => b.Value.CompareTo(a.Value));
+            int n = Math.Min(3, top.Count);
+            var parts = new List<string>(n);
+            for (int i = 0; i < n; i++) parts.Add(top[i].Key + ":" + top[i].Value.ToString(CultureInfo.InvariantCulture));
+            return string.Join(",", parts.ToArray());
+        }
+
+        // 该模块在本会话的异常总次数（只计不判；键前缀 moduleId｜typeName）。
+        private static int ErrCountOf(string moduleId)
+        {
+            if (string.IsNullOrEmpty(moduleId)) return 0;
+            string prefix = moduleId + "｜";
+            int total = 0;
+            lock (Sync)
+            {
+                foreach (var kv in s_errCounts)
+                {
+                    if (kv.Key != null && kv.Key.StartsWith(prefix, StringComparison.Ordinal)) total += kv.Value;
+                }
+            }
+            return total;
+        }
+
+        // 周期行＝各模块状态/计数快照；细行＝模块自身 Diagnostics() 文本。两行口径独立，不互为因果。
         private static void EmitPeriodic(int ticks)
         {
-            
+            // 周期行内各计数字段为「本窗口计数」：读数为 0 只表示该窗口无对应事件，不等于模块未运行；
+            // 未运行与否以 StateField（Active/Blocked）为准。
             Emit("速率｜" + sessionId + "｜" + ticks.ToString(CultureInfo.InvariantCulture)
                 + "｜事件类型=速率样本｜" + RateField());
             for (int i = 0; i < Gate.Modules.Count; i++)
@@ -338,7 +391,14 @@ namespace RimLean
                     + "｜事件类型=周期｜" + StateField(m)
                     + "｜调用计数=" + (m.Hits + m.Misses) + "｜命中·回退=" + m.Hits + "/" + m.Misses
                     + "｜G0事件=" + (m.Blocked ? "已禁用:" + m.Reason.Replace('｜', '/') : "无")
-                    + "｜异常计数=-");
+                    + "｜异常计数=" + ErrCountOf(m.Id)
+                    + "｜共存放行=" + CoexistStats.CoexistAllow
+                    + "｜共存放行策略=" + TopCodes(s_coexistAllowCodes)
+                    + "｜共存拦截=" + CoexistStats.CoexistBlock
+                    + "｜共存让渡=" + CoexistStats.CoexistYield
+                    + "｜画像ms=" + CoexistStats.ProfileMs
+                    + "｜画像缓存=" + CoexistStats.ProfileCacheHits + "/" + CoexistStats.ProfileCacheMisses
+                    + "｜局部锚点核验=" + CoexistStats.LocalAnchorVerified + "/" + CoexistStats.LocalAnchorFailed);
                 EmitDetail(m);
             }
         }
@@ -357,9 +417,22 @@ namespace RimLean
                 string text = info.Invoke(null, null) as string;
                 if (string.IsNullOrEmpty(text)) return;
                 text = text.Replace("\r", " ").Replace("\n", " ⏎ ").Replace('｜', '/');
-                Emit("细｜" + m.Id + "｜" + sessionId + "｜" + TickField() + "｜" + text);
+                string coexistTail = "｜共存放行: " + TopCodes(s_coexistAllowCodes)
+                    + "｜共存拦截: " + TopCodes(s_coexistBlockCodes) + "｜最近: " + (string.IsNullOrEmpty(m.BlockCode) ? "-" : m.BlockCode);
+                Emit("细｜" + m.Id + "｜" + sessionId + "｜" + TickField() + "｜" + text + coexistTail);
             }
-            catch { DetailCache[m.Id] = null; }
+            catch (Exception e)
+            {
+                // P2-04：Diagnostics() 抛异常时落具名缺失占位行，不再静默置 null；失败模块只记一次，
+                // 避免后续周期重复反射调用并反复抛异常。
+                DetailCache[m.Id] = null;
+                if (!s_detailFailed.Contains(m.Id))
+                {
+                    s_detailFailed.Add(m.Id);
+                    string placeholder = ("诊断不可用：" + Gate.Desc(e)).Replace('｜', '/');
+                    Emit("细｜" + m.Id + "｜" + sessionId + "｜" + TickField() + "｜" + placeholder);
+                }
+            }
         }
 
         [HarmonyPostfix]
@@ -1313,6 +1386,8 @@ namespace RimLean
             sb.Append(",\"ev_block_n_caveat\":\"production_path_n_always_1(Gate.Block_returns_early_on_s.Blocked_before_NoteBlock);"
                 + "dedup_by_key_still_applies_but_same_ModuleState_blocks_only_once\"");
             sb.Append(",\"pend_010\":\"SchemaVersion v2→v3：PEND-010 尚无结论，按默认接受作废；v2 与 v3 不可 join\"");
+            sb.Append(",\"coexist_policy_version\":\"").Append(CoexistPolicy.PolicyVersion).Append('"');
+            sb.Append(",\"zero_not_inactive\":\"各计数字段为窗口计数；读数 0 仅表示本窗口无对应事件，不等于模块未运行，未运行与否以 StateField（Active/Blocked）为准\"");
             sb.Append(",\"ab_mask_hex\":\"0x");
             // ⚠ ab_mask_hex 只装 6 个掩码字里的第 0 个（bit 0..63），不是全掩码；
             //   完整位计数见 ab_mask_bits。
@@ -1368,6 +1443,7 @@ namespace RimLean
             s2tickBaseSet = false; s2lastGameTicks = 0; s2lastScheduled = 0; s2lastRealtime = 0f; s2nextFlush = 0f;
             MetaCalls = 0; MetaTicks = 0; s2lastMetaCalls = 0; s2lastMetaTicks = 0;
             s_errCounts.Clear(); s_errTotal = 0; s_errWritten = 0; s_errSuppressed = 0; s_errOverflow = 0; s_errWriteFail = 0; s_errReentrant = 0;
+            s_coexistAllowCodes.Clear(); s_coexistBlockCodes.Clear();
         }
     }
 }

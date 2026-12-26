@@ -152,8 +152,8 @@
   <RimLean.Mod.G8017.Desc>While the same batch of health records is unchanged, whether the same body part is missing is looked up only once. Any health-record change triggers a fresh lookup.</RimLean.Mod.G8017.Desc>
   <RimLean.Mod.G8019.Title>[Disabled] Type-check cache in quest-target reservations</RimLean.Mod.G8019.Title>
   <RimLean.Mod.G8019.Desc>Disabled and inactive. Enabling it will not take effect, and this module provides no optimisation. The generic path carrying the type-check cache is not mounted; this module is now disabled and archived, and runs no type-check-cache processing.</RimLean.Mod.G8019.Desc>
-  <RimLean.Mod.G8025.Title>[Not enabled] Reuse trigger lists during per-cell explosion processing</RimLean.Mod.G8025.Title>
-  <RimLean.Mod.G8025.Desc>Not enabled and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target duplicates G8022; equivalent handling is now provided by G8022.</RimLean.Mod.G8025.Desc>
+  <RimLean.Mod.G8025.Title>[Retired] Reuse trigger lists during per-cell explosion processing</RimLean.Mod.G8025.Title>
+  <RimLean.Mod.G8025.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target duplicates G8022; equivalent handling is now provided by G8022.</RimLean.Mod.G8025.Desc>
   <RimLean.Mod.G8032.Title>Genepack assembly complexity cached per facility</RimLean.Mod.G8032.Title>
   <RimLean.Mod.G8032.Desc>Repeatedly reading gene-complexity increments for the same facility within one check computes only once, later reads reusing directly. Failures compute as in the original.</RimLean.Mod.G8032.Desc>
   <RimLean.Mod.G8037.Title>Removing all reservations and marks reads the map once</RimLean.Mod.G8037.Title>
@@ -785,15 +785,15 @@
   <RimLean.Mod.G8072.Title>The same global value is not re-set every game tick</RimLean.Mod.G8072.Title>
   <RimLean.Mod.G8072.Desc>Every game tick originally wrote engine globals and debug visibility flags twice, though within one frame only the last write counts. Now they sync only once per frame. Across frames they still update by game time, and visuals and display state are unchanged.</RimLean.Mod.G8072.Desc>
   <RimLean.Mod.G8076.Title>[Retired] Pawn portrait texture lookups drop temporary delegate allocations</RimLean.Mod.G8076.Title>
-  <RimLean.Mod.G8076.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target and mechanism duplicate the mounted G8047; equivalent handling is now provided by G8047.</RimLean.Mod.G8076.Desc>
+  <RimLean.Mod.G8076.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target and mechanism duplicate G8047; equivalent handling is provided by G8047 (subject to its current enabled state).</RimLean.Mod.G8076.Desc>
   <RimLean.Mod.G8078.Title>[Retired] Health-issue hover descriptions cached by state, not rebuilt</RimLean.Mod.G8078.Title>
   <RimLean.Mod.G8078.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. The corresponding description field no longer exists in the current version, so its cache basis cannot be resolved, and its target duplicates G8087; this module cannot run.</RimLean.Mod.G8078.Desc>
   <RimLean.Mod.G8080.Title>[Retired] Thing cover maps read the current map once per frame</RimLean.Mod.G8080.Title>
   <RimLean.Mod.G8080.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target duplicates G8035; equivalent handling is now provided by G8035.</RimLean.Mod.G8080.Desc>
   <RimLean.Mod.G8087.Title>[Retired] Health-issue hover descriptions cached by state, not rebuilt</RimLean.Mod.G8087.Title>
-  <RimLean.Mod.G8087.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. The corresponding display field no longer exists in the current version, so already-generated hover descriptions cannot be reused by the original field. Equivalent handling is now provided by G8026.</RimLean.Mod.G8087.Desc>
+  <RimLean.Mod.G8087.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. The corresponding display field no longer exists in the current version, so already-generated hover descriptions cannot be reused by the original field. Equivalent handling is provided by G8026 (subject to its current enabled state).</RimLean.Mod.G8087.Desc>
   <RimLean.Mod.G8088.Title>[Retired] Pawn portrait texture lookups drop temporary delegate allocations</RimLean.Mod.G8088.Title>
-  <RimLean.Mod.G8088.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target duplicates G8047; equivalent handling is now provided by G8047.</RimLean.Mod.G8088.Desc>
+  <RimLean.Mod.G8088.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target duplicates G8047; equivalent handling is provided by G8047 (subject to its current enabled state).</RimLean.Mod.G8088.Desc>
   <RimLean.Mod.G8120.Title>Delayed text-box widget names reused by coordinate result</RimLean.Mod.G8120.Title>
   <RimLean.Mod.G8120.Desc>Every UI event originally assembled the text-box name string twice. Now widget names are cached by coordinate and focus state, and hits reuse them directly. The cache is capped and lock-protected. Errors fall back to the original string assembly.</RimLean.Mod.G8120.Desc>
   <RimLean.Mod.G8121.Title>Status-line drawing reuses and resets the same row widget</RimLean.Mod.G8121.Title>
@@ -896,8 +896,8 @@
   <RimLean.Mod.M07.Desc>Combat-log capacity trimming now counts unabsorbed combats directly item by item, instead of going through condition filtering. Results match the original. Unexpected judgement conditions pass through to the original method.</RimLean.Mod.M07.Desc>
   <RimLean.Mod.M08.Title>[Obsolete] Text character value cache</RimLean.Mod.M08.Title>
   <RimLean.Mod.M08.Desc>This module is retired, currently inactive. It does not cache coloured-text tag processing results, nor does it take part in height, size and other typography measurements.</RimLean.Mod.M08.Desc>
-  <RimLean.Mod.N15.Title>Inspect panel inspects string frame reuse</RimLean.Mod.N15.Title>
-  <RimLean.Mod.N15.Desc>The number of times duplicate text is constructed in the inspector panel within the same frame has decreased, and when reused, string concatenation and low-priority queries are no longer repeated.</RimLean.Mod.N15.Desc>
+  <RimLean.Mod.N15.Title>[Retired] Inspect panel inspects string frame reuse</RimLean.Mod.N15.Title>
+  <RimLean.Mod.N15.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target duplicates G2394; equivalent handling is provided by G2394 (subject to its current enabled state).</RimLean.Mod.N15.Desc>
   <RimLean.Mod.R02.Title>Reduce the frequency of fetching data in the resource bar</RimLean.Mod.R02.Title>
   <RimLean.Mod.R02.Desc>Once enabled, resource-bar counts reuse the number fetched at the previous query every other query. More resource kinds and larger maps save more repeated queries. Cost: the staleness window is one notch wider than the original implementation; other drawing in the UI-redraw phase of the same frame may read this snapshot value (numbers come from this frame's previous query, never across frames); building, bills and other non-redraw-phase reads still query live and are unaffected. This is this module's only semantic difference. Consent is required on first enable.</RimLean.Mod.R02.Desc>
   <RimLean.Mod.R13.Title>Batch submission of adjacent opaque draws</RimLean.Mod.R13.Title>
@@ -973,7 +973,7 @@
   <RimLean.Mod.G8042.Title>Single-parameter speed adjustment no longer allocates single-element arrays</RimLean.Mod.G8042.Title>
   <RimLean.Mod.G8042.Desc>Single-parameter forced-normal-speed calls originally allocated a one-element small array every time and made identity comparisons. That allocation is eliminated directly now, with numeric results unchanged.</RimLean.Mod.G8042.Desc>
   <RimLean.Mod.G8071.Title>[Retired] Container reverse-order destruction removed by index</RimLean.Mod.G8071.Title>
-  <RimLean.Mod.G8071.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target and mechanism duplicate the enabled G8021; equivalent handling is now provided by G8021.</RimLean.Mod.G8071.Desc>
+  <RimLean.Mod.G8071.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target and mechanism duplicate G8021; equivalent handling is provided by G8021 (subject to its current enabled state).</RimLean.Mod.G8071.Desc>
   <RimLean.Mod.G8075.Title>Song-selection filtering uses index scans</RimLean.Mod.G8075.Title>
   <RimLean.Mod.G8075.Desc>The two condition filters for picking the next song originally created fresh filters and new lists every time. Now filtering scans by index directly, with no filter allocations, and results match the original.</RimLean.Mod.G8075.Desc>
   <RimLean.Mod.G8079.Title>[Retired] Gene-pack deterioration rates cached by state version</RimLean.Mod.G8079.Title>
@@ -1112,7 +1112,7 @@
   <RimLean.Mod.G8033.Desc>Component things call every component's update method every tick, though many components' base updates are empty. An intent bitmap now calls only truly needed components, saving pointless virtual calls. Results are unchanged.</RimLean.Mod.G8033.Desc>
   <RimLean.Mod.G8039.Title>Save/load memory-record cleanup drops the slow loop for reverse-order removal</RimLean.Mod.G8039.Title>
   <RimLean.Mod.G8039.Desc>Saving or loading memory records originally searched repeatedly and slowly for items to delete. Now items are picked off directly from the back, clearing in one pass.</RimLean.Mod.G8039.Desc>
-  <RimLean.Mod.G8081.Title>[Retired] Save-load backfill finds the first cell directly, no whole-box enumeration</RimLean.Mod.G8081.Title>
+  <RimLean.Mod.G8081.Title>[Retired] Save-load restore finds the first cell directly, no whole-box enumeration</RimLean.Mod.G8081.Title>
   <RimLean.Mod.G8081.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target duplicates G8018; equivalent handling is now provided by G8018.</RimLean.Mod.G8081.Desc>
   <RimLean.Mod.G8410.Title>Nested-list access caches generic methods by element type, skipping repeated reflection</RimLean.Mod.G8410.Title>
   <RimLean.Mod.G8410.Desc>Saving nested lists originally reflectively created generic methods every time. Now results are cached by element type and repeated accesses reuse them directly — but only enabled when the method form checks match, otherwise the original runs.</RimLean.Mod.G8410.Desc>
@@ -1371,13 +1371,13 @@
   <RimLean.Mod.G8031.Title>Wild-plant generation no longer idly evaluates the steady-state single-point curve</RimLean.Mod.G8031.Title>
   <RimLean.Mod.G8031.Desc>Wild-plant generation checks cell by cell: encountering a density curve with a single steady-state point uses that steady value directly, without full evaluation. Both generation entries apply; uncertain curve forms or errors run the original way, never interrupting the game.</RimLean.Mod.G8031.Desc>
   <RimLean.Mod.G8043.Title>[Disabled] Multi-map temperature equalisation staggered by map id</RimLean.Mod.G8043.Title>
-  <RimLean.Mod.G8043.Desc>Disabled and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target duplicates G8016; equivalent handling is now provided by G8016.</RimLean.Mod.G8043.Desc>
+  <RimLean.Mod.G8043.Desc>Disabled and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target duplicates G8016; equivalent handling is provided by G8016 (subject to its current enabled state).</RimLean.Mod.G8043.Desc>
   <RimLean.Mod.G8052.Title>World UI drawing: duplicate second call removed</RimLean.Mod.G8052.Title>
   <RimLean.Mod.G8052.Desc>After the UI base chain ran, the original called world drawing once more. This module deletes that second duplicate call. The base chain's first call is kept whole, and the world still draws once per frame; any extra actions other patches hung on the deleted call will no longer fire a second time.</RimLean.Mod.G8052.Desc>
   <RimLean.Mod.G8058.Title>Connected powered-building finalisation collects lists without new filters</RimLean.Mod.G8058.Title>
   <RimLean.Mod.G8058.Desc>Finalisation takes power components from connected powered buildings one by one into an array; the original created delegates, iterators and arrays every time. This module enumerates the existing set directly and fills the array, with order and results the same and no delegate or iterator allocations.</RimLean.Mod.G8058.Desc>
-  <RimLean.Mod.G8059.Title>[Not enabled] Connected-building power components collected by filling arrays directly</RimLean.Mod.G8059.Title>
-  <RimLean.Mod.G8059.Desc>Not enabled and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target is the same as G8058; equivalent handling is now provided by G8058.</RimLean.Mod.G8059.Desc>
+  <RimLean.Mod.G8059.Title>[Retired] Connected-building power components collected by filling arrays directly</RimLean.Mod.G8059.Title>
+  <RimLean.Mod.G8059.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. Its target is the same as G8058; equivalent handling is now provided by G8058.</RimLean.Mod.G8059.Desc>
   <RimLean.Mod.G8060.Title>Cultivated-plant neighbour block checks create no new enumerators</RimLean.Mod.G8060.Title>
   <RimLean.Mod.G8060.Desc>Per-cell parsing checks whether neighbouring positions block; the original created closures and enumerators every time. This module traverses by index directly and restates the same judgement, with judgement order, short-circuiting and member access fully identical, and no closure or enumerator allocations.</RimLean.Mod.G8060.Desc>
   <RimLean.Mod.G8064.Title>Trap-released entity filtering loops by direct index traversal</RimLean.Mod.G8064.Title>
@@ -1474,8 +1474,8 @@
   <RimLean.Mod.G9099.Desc>Before maintenance dispatch, maintenance state is read only once, then dispatched by original branch semantics: values 1 or 3 write the last maintenance tick, value 2 writes the last maintenance frame, other values write no fields. Ended sustained sounds still hand back to the original error logging.</RimLean.Mod.G9099.Desc>
   <RimLean.Mod.G9140.Title>Developer music debug window skipped entirely on layout events</RimLean.Mod.G9140.Title>
   <RimLean.Mod.G9140.Desc>Layout events produce no pixels and buttons do not respond to input. This module skips the whole window method body only on layout events; drawing and all mouse/keyboard events still run normally. String-interpolation rewriting and static label caching are not yet implemented; that part of allocations still comes from the original path.</RimLean.Mod.G9140.Desc>
-  <RimLean.Mod.G9224.Title>Mod-content loading path-key calculation accelerated (not currently enabled)</RimLean.Mod.G9224.Title>
-  <RimLean.Mod.G9224.Desc>This feature is not mounted currently and in fact has no effect. By design it originally meant to compute path keys once on audio, texture and text content reloads, reducing segment-by-segment assembly, but no safely replaceable form was found in the current game version, so loading results will not change.</RimLean.Mod.G9224.Desc>
+  <RimLean.Mod.G9224.Title>[Retired] Mod-content loading path-key calculation accelerated</RimLean.Mod.G9224.Title>
+  <RimLean.Mod.G9224.Desc>Retired and inactive. Enabling it will not take effect, and this module provides no optimisation. It originally meant to compute path keys once on audio, texture and text content reloads, reducing segment-by-segment assembly, but no safely replaceable form was found in the current game version, so loading results will not change.</RimLean.Mod.G9224.Desc>
   <RimLean.Mod.G9225.Title>Shadow texture file lookups completed in one pass</RimLean.Mod.G9225.Title>
   <RimLean.Mod.G9225.Desc>Content prefetch only walks once to find shadow texture files with the .dds suffix, building a set for later judgements. File ranges, set contents and return results match the original.</RimLean.Mod.G9225.Desc>
   <RimLean.Mod.M05.Title>Audio parameters: table lookup only once</RimLean.Mod.M05.Title>

@@ -85,13 +85,7 @@ namespace RimLean
         public const string ContractId = "G8080.D9.1.thingoverlays-currentmap-perframe-memo.v1";
 
         public static string ContractDescription =
-            "安全阀：仅在 1.7 实测形态（ThingOverlaysOnGUI codeSize=167/实例 void/指令首 28 末 2A/ret×5/call×7/callvirt×11/ldfld×2/" +
-            "ldc.i4.s×1/ldc.i4.0×1/ldc.i4.1×1/真实字节 0x19 与 0x46 两处 call get_CurrentMap、全方法恰好 2 处；Assembly-CSharp.dll；" +
-            "负对照不存在）逐字成立时安装；Validate 只做锚点静态校验、绝不引用运行时 State。运行时降级（State 非 Active/Blocked/" +
-            "反射缺失/调用点漂移/异常）只在 Transpiler 里，一律 fail-open 原样返回 codes（NOP 降级）、catch 绝不 return false、绝不抛。" +
-            "消除的目标成本：逐物件循环内重复 Find.CurrentMap 静态查找（Find.CurrentMap...雾检测段）。" +
-            "机制=逐帧单次读取+同帧记忆：窗口=单次方法调用内（每次入口重写），循环内 N 次重入同窗命中，无跨帧陈旧、无失效合同；" +
-            "缓存 Map 引用每帧入口整体重写（规避 G8004/G8012/G8022/G8023）。不含任何收益百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：物件覆盖图每帧只读取一次当前地图。与 G8035 目标重复，现行同类处理由 G8035 承担。";
 
         private const int CodeSizeOnGUI = 167;
         private const string SyntheticName = "ThingOverlaysOnGUI_G8080_SYNTHETIC_zzz";

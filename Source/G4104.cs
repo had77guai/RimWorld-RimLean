@@ -59,17 +59,7 @@ namespace RimLean
         public const string ContractId = "G4104.D13.6.mapdrawer-second-scan-redundancy.v1";
 
         public const string ContractDescription =
-            "G4104 removes the provably-redundant SECOND full-section TryUpdate scan inside " +
-            "Verse.MapDrawer::MapMeshDrawerUpdate_First on host 11d7c9faf52be229 (v1.7.9819.35854). " +
-            "1.7 IL: pass1 scans sections[,] by array bounds accumulating flag; when flag==0 it falls into " +
-            "pass2 which re-scans 0..SectionCount-1. RegenerateEverythingNow allocates sections as " +
-            "new Section[,](SectionCount.x,SectionCount.z) (0-based, extent==SectionCount), so both scans " +
-            "share the exact same domain. TryUpdate early-returns false with zero side effects at dirtyFlags==0, " +
-            "and clears dirtyFlags before any false return otherwise, so after a clean pass1 every section is " +
-            "clean and pass2 is a pure no-op. Transpiler replaces the unique [ldloc.1][brfalse.s][ret] with [ret]: " +
-            "stack-neutral, no new labels, whole pass2 becomes unreachable. Anchor count!=1 or any exception -> " +
-            "NOP pass-through and self-Block. Validate checks only static anchors (codeSize=278, signature, " +
-            "synthetic negative control). Behaviour risk LOW; no cross-tick state, no RNG, no visible output change.";
+            "未启用，不生效。开启也不会生效，本模块不提供优化。目标与 G1480 重复，现行同类处理由 G1480 承担。";
 
         public const string CoveredEntries =
             "Covers the redundant second scan in MapMeshDrawerUpdate_First only. Methods involved: " +

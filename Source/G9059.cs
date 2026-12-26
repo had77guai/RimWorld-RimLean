@@ -290,8 +290,9 @@ namespace RimLean
                 result.InsertRange(start, repl);
                 return result;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                Probe.ReportException(Slot, "G9059", e);
                 // orig 尚未建成时入参从未被改写，直接交还原流。
                 return orig != null ? (IEnumerable<CodeInstruction>)orig : instructions;
             }

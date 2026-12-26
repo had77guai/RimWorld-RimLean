@@ -78,7 +78,7 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
   <RimLean.UI.Tip.M01>保留原版的注销语义，命中时少一次扫描；比较接口或依赖发生变化时自动禁用。</RimLean.UI.Tip.M01>
   <RimLean.UI.Tip.M02>仅复用同步CompleteAll的句柄实参；不回收作业输出。上限4096。</RimLean.UI.Tip.M02>
   <RimLean.UI.Tip.M03>17种纯类型分类。当前Type参与键，最多4096项。</RimLean.UI.Tip.M03>
-  <RimLean.UI.Tip.M04>只删除首个循环里重复的固定 LOS 查询；保留第二个矩阵与清理逻辑。</RimLean.UI.Tip.M04>
+  <RimLean.UI.Tip.M04>本模块已退役，不生效。原计划只删除首个循环里重复的固定视线查询；保留第二个矩阵与清理逻辑。</RimLean.UI.Tip.M04>
   <RimLean.UI.Tip.M05>Tier2默认关：同次字典命中后复用float，不改音频时钟。</RimLean.UI.Tip.M05>
   <RimLean.UI.Tip.M06>缓存原120点温度结果；当前基温/振幅/世界层参与键。</RimLean.UI.Tip.M06>
   <RimLean.UI.Tip.M07>Tier2默认关：原正序计数谓词内联，不删额外日志。</RimLean.UI.Tip.M07>
@@ -98,7 +98,7 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
   <RimLean.UI.Tip.N12>A0默认关：悬停判定世界池支链消除；站上地图格子的pawn数量每时每刻在变，命中率低时只有开销。</RimLean.UI.Tip.N12>
   <RimLean.UI.Tip.N13>A0默认关：GPU算力浪费检测与启用告知；零提速，只检测与告知。是否去掉启动参数是玩家自己的决定，本模块不代劳。</RimLean.UI.Tip.N13>
   <RimLean.UI.Tip.N14>A0默认关：统计求值管线重复计费测量；零提速、净开销。实测统计值随所站格子光照而变，缓存不安全，故只测量不缓存。</RimLean.UI.Tip.N14>
-  <RimLean.UI.Tip.N15>A1默认关：检视面板检视字符串帧内复用；未到期时显示为上一次拼好的旧快照，鼠标一动或有键鼠输入立即重拼。</RimLean.UI.Tip.N15>
+  <RimLean.UI.Tip.N15>本模块已退役，不生效。原计划在同一帧内复用同一选中对象已拼好的检视文字，鼠标移动或有键鼠输入时立即重新拼装；当前不会发生这些行为。</RimLean.UI.Tip.N15>
   <RimLean.UI.Tip.N16>A0默认关：紧急与常规工作表去重测量；实测结论为否定——两表互斥、交集为0、不存在可去重的重复面，零加速。</RimLean.UI.Tip.N16>
   <RimLean.UI.Tip.N17>A0默认关：存档压缩耗时测量（纯测量器，零挂载）。实测真实存档中仅2.0%~3.3%的字节经过压缩、序列化写入占72.8%~81.5%；方案所依据的官方并行压缩模板实测从未被实例化（外部引用=0），故放弃该方向，本模块只报告占比数据，不改动存档字节。</RimLean.UI.Tip.N17>
   <RimLean.UI.Tip.N2>A0默认关：常驻思考树空转早退；本模块自己要跑一次前置条件检查，命中率低时只有开销没有收益。</RimLean.UI.Tip.N2>

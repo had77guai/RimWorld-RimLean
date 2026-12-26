@@ -103,18 +103,7 @@ namespace RimLean
         public const string ContractId = "G8087.D9.6.heedittip-statecache.v1";
 
         public const string ContractDescription =
-            "改什么：条目 点名悬停期成本——Hediff.GetTooltip 每次调用全量重建 TipStringExtra" +
-            "（SpecialDisplayStats 枚举加多段 Translate 格式化，体内内嵌 GetCombatLogInfo 全链），悬停期间逐帧重复、无跨帧缓存。" +
-            "本模块用代际键失效结果缓存整体消除该重建：Prefix 命中回填缓存 string 并跳体，未命中走原版由 Postfix 记录结果；" +
-            "GetCombatLogInfo 同目标方法只读守卫覆盖（NOP 降级），完成 2/2。" +
-            "好处：同一 hediff 在同一状态下被悬停链逐帧反复求值时，首判付全价、其后命中缓存直接返回，整个 TipStringExtra 重建与内嵌战斗日志查询链一并跳过。" +
-            "代价：每次调用需读取键内状态组键并查缓存（键含 Hediff、Pawn、语言、def、severityInt、labelCap、part、ageTicks、" +
-            "overrideTooltip、extraTooltip、Visible、showHediffsDebugInfo 与 combatLogEntry/Text 引用），状态一变即失效重算；" +
-            "若未知 mod 在键字段不变时改写非键控显示源，显示变化会延迟到下次键变化。" +
-            "安全网：仅当 1.7 实测形态逐字成立才安装（GetTooltip codeSize=572、实例 string(Pawn,bool)、首 7E 末 2A、ret×5、call×40、callvirt×24、ldstr×7；" +
-            "GetCombatLogInfo codeSize=146、静态 bool、首 03 末 2A、ret×2、call×4、callvirt×6；均在 Assembly-CSharp.dll 且负对照不存在）；" +
-            "任一漂移 Validate 返回非 null 即 Gate Block 永不安装；Validate 只做锚点静态校验、绝不引用 State；" +
-            "运行时 State 非 Active、Blocked、反射缺失、实例或 pawn 为 null 或异常只在 Prefix/Postfix 一律 fail-open 放行原版，绝不抛。本模块不报收益百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：健康问题悬停说明按状态缓存不再重拼。当前版本中对应的显示字段已不存在，无法按原字段复用已生成的悬停说明；同类处理由 G8026 承担（以当前启用状态为准）。";
 
         private const int CodeTip = 572;
         private const int CodeLog = 146;

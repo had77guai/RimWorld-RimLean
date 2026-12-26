@@ -183,18 +183,28 @@ namespace RimLean
         {
             byte[] il = Body(baseGetter);
             if (il == null) return "N12原Thing.Suspended不可用";
-            Module module = baseGetter.Module;
-            int at = -1;
-            for (int i = 0; i + 4 < il.Length; i++)
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = baseGetter.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (baseGetter.IsGenericMethod) _methodArgs = baseGetter.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(baseGetter, null, out _body) || _body == null || _body.Instructions == null)
+                return "N12原Thing.Suspended不可用";
+            bool _found = false;
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                if (il[i] != 0x28 && il[i] != 0x6F) continue;
-                MemberInfo member = TryResolve(module, BitConverter.ToInt32(il, i + 1));
-                if (member != null && member.Name == "get_Spawned") { at = i; break; }
+                IlInstruction _ins = _body.Instructions[_k];
+                if (_ins.Class != IlOperandClass.Token) continue;
+                if (_ins.OpCode != 0x28 && _ins.OpCode != 0x6F) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                if (_member != null && _member.Name == "get_Spawned") { _found = true; break; }
             }
-            if (at < 0) return "N12原Thing.Suspended不再读取Spawned";
-            for (int i = 0; i + 1 < il.Length; i++)
+            if (!_found) return "N12原Thing.Suspended不再读取Spawned";
+            for (int _k = 0; _k + 1 < _body.Instructions.Length; _k++)
             {
-                if (il[i] == 0x16 && il[i + 1] == 0x2A) return null;   
+                if (_body.Instructions[_k].OpCode == 0x16 && _body.Instructions[_k + 1].OpCode == 0x2A) return null;
             }
             return "N12原Thing.Suspended不再在Spawned为真时返回常量false";
         }
@@ -208,37 +218,47 @@ namespace RimLean
         {
             byte[] il = Body(suspendedGetter);
             if (il == null) return "N12原Pawn.Suspended不可用";
-            Module module = suspendedGetter.Module;
+            Type[] _typeArgs = null;
+            Type[] _methodArgs = null;
+            Type _decl = suspendedGetter.DeclaringType;
+            if (_decl != null && _decl.IsGenericType) _typeArgs = _decl.GetGenericArguments();
+            if (suspendedGetter.IsGenericMethod) _methodArgs = suspendedGetter.GetGenericArguments();
+            IlBody _body;
+            if (!SafeIlReader.TryDecode(suspendedGetter, null, out _body) || _body == null || _body.Instructions == null)
+                return "N12原Pawn.Suspended不可用";
             int toBase = 0, toSituation = 0, questLiteral = 0, writes = 0;
             bool sawBase = false;
             int questValue = (int)WorldPawnSituation.ReservedByQuest;
-            for (int i = 0; i + 4 < il.Length; i++)
+            for (int _k = 0; _k < _body.Instructions.Length; _k++)
             {
-                byte op = il[i];
+                IlInstruction _ins = _body.Instructions[_k];
+                ushort op = _ins.OpCode;
                 if (op == 0x28 || op == 0x6F)
                 {
-                    MemberInfo member = TryResolve(module, BitConverter.ToInt32(il, i + 1));
-                    if (member == null) continue;
-                    if (member.Name == "get_Suspended") { toBase++; sawBase = true; }
-                    else if (member.Name == "GetSituation")
+                    if (_ins.Class != IlOperandClass.Token) continue;
+                MemberInfo _member; string _err;
+                if (!SafeIlReader.TryResolveToken(_body, _ins, _typeArgs, _methodArgs, out _member, out _err)) continue;
+                    if (_member == null) continue;
+                    if (_member.Name == "get_Suspended") { toBase++; sawBase = true; }
+                    else if (_member.Name == "GetSituation")
                     {
                         toSituation++;
                         if (!sawBase) return "N12原Pawn.Suspended次序不符：世界池查询不在基类判定之后";
                     }
-                    else if (member.Name == "get_WorldPawns")
+                    else if (_member.Name == "get_WorldPawns")
                     {
                         if (!sawBase) return "N12原Pawn.Suspended次序不符：世界池读取不在基类判定之后";
                     }
                 }
-                else if (op == 0x1F)                                          
+                else if (op == 0x1F)
                 {
-                    if (i + 1 < il.Length && il[i + 1] == questValue) questLiteral++;
+                    if (_ins.IntValue == questValue) questLiteral++;
                 }
-                else if (op == 0x20)                                          
+                else if (op == 0x20)
                 {
-                    if (i + 4 < il.Length && BitConverter.ToInt32(il, i + 1) == questValue) questLiteral++;
+                    if (_ins.IntValue == questValue) questLiteral++;
                 }
-                else if (IsWrite(op)) writes++;
+                else if (op <= 0xFF && IsWrite((byte)op)) writes++;
             }
             if (toBase != 1) return "N12原Pawn.Suspended基类判定调用点=" + toBase + "，要求1";
             if (toSituation != 1) return "N12原Pawn.Suspended世界池查询调用点=" + toSituation + "，要求1";
@@ -286,10 +306,30 @@ namespace RimLean
             catch (Exception) { return null; }
         }
 
-        private static MemberInfo TryResolve(Module module, int token)
+        // 安全解析助手：经 SafeIlReader 边界解码找到 token 对应指令后按宿主泛型上下文解析；失败返回 null（与旧口径一致）。
+        private static MemberInfo TryResolve(MethodBase host, int token)
         {
-            try { return module.ResolveMember(token); }
-            catch (Exception) { return null; }
+            try
+            {
+                if (host == null) return null;
+                IlBody body;
+                if (!SafeIlReader.TryDecode(host, null, out body) || body == null || body.Instructions == null) return null;
+                Type[] typeArgs = null;
+                Type[] methodArgs = null;
+                Type decl = host.DeclaringType;
+                if (decl != null && decl.IsGenericType) typeArgs = decl.GetGenericArguments();
+                MethodInfo mi = host as MethodInfo;
+                if (mi != null && mi.IsGenericMethod) methodArgs = mi.GetGenericArguments();
+                for (int k = 0; k < body.Instructions.Length; k++)
+                {
+                    IlInstruction ins = body.Instructions[k];
+                    if (ins.Class != IlOperandClass.Token || ins.Token != token) continue;
+                    MemberInfo member; string err;
+                    return SafeIlReader.TryResolveToken(body, ins, typeArgs, methodArgs, out member, out err) ? member : null;
+                }
+                return null;
+            }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e)) { return null; }
         }
 
         // 拦截点一：Pawn.Suspended 取值。

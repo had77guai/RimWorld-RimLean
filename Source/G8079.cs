@@ -103,13 +103,7 @@ namespace RimLean
         public const string ContractId = "G8079.D7.6.genepack-deterioration-generation-cache.v1";
 
         public const string ContractDescription =
-            "安全阀：仅在 1.7 实测形态（TickRare codeSize=.../实例 void/指令首 02 末 2A/ret×13/call×11/callvirt×5/ldfld×8/ldsfld×1/IL=28/IL=7E；" +
-            "CompTickRare codeSize=48/实例 void/指令首 02 末 2A/ret×1/callvirt×3/ldfld×3/IL=6F/IL=6F/IL=6F；均在 Assembly-CSharp.dll；" +
-            "负对照不存在）逐字成立时安装；Validate 只做锚点静态校验、绝不引用运行时 State。运行时降级（State 非 Active/Blocked/反射缺失/异常）" +
-            "只在 Prefix/Transpiler/助手里，一律 fail-open 回退原版 GetStatValue、catch 绝不跳过、绝不抛。" +
-            "消除的目标成本主体：每 250 tick 断电分支 GetStatValue(DeteriorationRate) 完整 stat 求值含 StatPart_Genes/GeneSet 全链。" +
-            "机制=代际键失效结果缓存：键=(Genepack,StatDef,def,基因集合)，窗口=状态变化之间（>=... tick 周期），状态一变/清表即失效；" +
-            "缓存 float 值、非集合引用（规避 G8004/G8012/G8016/G8022/G8023）。不含任何收益百分比数字。";
+            "已退役，不生效。开启也不会生效，本模块不提供优化。原计划：基因包劣化率按状态版本缓存。与 G8029 目标重复，现行同类处理由 G8029 承担。";
 
         private const int CodeTick = 276;
         private const int CodeComp = 48;
