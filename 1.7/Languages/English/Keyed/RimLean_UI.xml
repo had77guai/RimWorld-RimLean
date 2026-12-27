@@ -32,12 +32,12 @@ TPS is measured by the HUD itself (recomputed every second from game tick deltas
 When on, global mandatory samples are written every frame to the log directory (default Config\RimLeanLogs, JSONL): TicksThisFrame, speed multiplier (read from TickRateMultiplier in code, not inferred from the HUD speed label), frame ms, per-frame tick completion predicate, and probe self-overhead (meta-probe).
 The first line always contains the schema version, game version, this DLL's build sha16, and the module list; files without a build hash must not be joined with data from other versions.
 When off, each frame costs only one static bool branch, with no file writes or string allocations; when on, writes are buffered, flushed at most once per second, rotated per save, and auto-truncated at the size cap.
-⚠ Data is marked "limited confidence" and is only for troubleshooting clues, never as a performance conclusion.</RimLean.UI.Probe.ToggleTooltip>
+[!] Data is marked "limited confidence" and is only for troubleshooting clues, never as a performance conclusion.</RimLean.UI.Probe.ToggleTooltip>
   <RimLean.UI.List.SessionDigestHeader>── Session downgrade/yield digest ({0} entries) ──</RimLean.UI.List.SessionDigestHeader>
   <RimLean.UI.List.SessionDigestMore>…{0} more; click "Export diagnostics" in the footer to see all.</RimLean.UI.List.SessionDigestMore>
   <RimLean.UI.List.FooterRenderError>Footer info render error: {0}</RimLean.UI.List.FooterRenderError>
   <RimLean.UI.List.SessionDigestHeaderShort>── Session downgrade/yield digest ──</RimLean.UI.List.SessionDigestHeaderShort>
-  <RimLean.UI.DebugForce.ActiveBanner>⚠ Developer Force Mode is active (protection bypassed, do not play for long!) | bypasses={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.ActiveBanner>[!] Developer Force Mode is active (protection bypassed, do not play for long!) | bypasses={0}</RimLean.UI.DebugForce.ActiveBanner>
   <RimLean.UI.DebugForce.InactiveHint>Developer Force Mode is off (bypasses all self-check fallbacks; development testing only)</RimLean.UI.DebugForce.InactiveHint>
   <RimLean.UI.Preset.Conservative.Label>Smart Conservative</RimLean.UI.Preset.Conservative.Label>
   <RimLean.UI.Preset.Conservative.Tip>On-the-spot filter: only low-risk, strongly equivalent, conflict-free modules that pass validation.</RimLean.UI.Preset.Conservative.Tip>
@@ -72,7 +72,7 @@ When collapsed, only the health summary is shown.</RimLean.UI.Hud.ExpandButton.T
   <RimLean.UI.Hud.Health.Running>Modules: {0} running</RimLean.UI.Hud.Health.Running>
   <RimLean.UI.Hud.Health.Waiting>· {0} awaiting</RimLean.UI.Hud.Health.Waiting>
   <RimLean.UI.Hud.Health.Blocked>· {0} downgraded</RimLean.UI.Hud.Health.Blocked>
-  <RimLean.UI.Hud.ConflictNotice>⚠ Detected a mod that conflicts with RimLean; see settings</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.ConflictNotice>[!] Detected a mod that conflicts with RimLean; see settings</RimLean.UI.Hud.ConflictNotice>
   <RimLean.UI.Hud.MoreProblems>…{0} more; click "Details" to see all</RimLean.UI.Hud.MoreProblems>
   <RimLean.UI.Hud.TechHeader>──── Technical details (for debugging; optional reading) ────</RimLean.UI.Hud.TechHeader>
   <RimLean.UI.Tip.M01>Preserves the original unregistration semantics and saves one scan per hit. Automatically disabled when comparison interfaces or dependencies change.</RimLean.UI.Tip.M01>

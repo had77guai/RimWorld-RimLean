@@ -40,8 +40,10 @@ namespace RimLean
     //   实现位置: 决策面 TryHitCore（Prefix）、回填面 FillCore（Postfix）、
     //             转译面 TranspilerTryResolveTexture（恒等放行）。
     //
-    //   发码: Prefix/Postfix 由 MethodBuilder 在运行时按反射到的类型生成，
-    //         签名与宿主逐字同形，方法体只调上述公开核心与写 _TexID。
+    //   发码: 字典读写走 DynamicMethod 强类型委托（真实封闭泛型取条目 ref）；
+    //         Prefix/Postfix 保留最小 AssemblyBuilder 生成带 MethodInfo 的补丁方法
+    //         （Harmony 的 HarmonyMethod 以 MethodInfo 为补丁载体），签名与宿主
+    //         逐字同形，方法体只调上述公开核心与写 _TexID，仅生成一次。
     //
     //
     //
@@ -51,10 +53,11 @@ namespace RimLean
     //   偏差-2 编译引用集：探针/集成编译的引用清单里只有 RimWorld.dll、UnityStubs.dll、
     //           Waylith.dll 三份游戏程序集，没有 Brutal.ImGui.dll / Brutal.Vulkan.dll，
     //           故 ImTextureRef、VkImageView、VkDescriptorSet 不能直引，必须反射解析；
-    //           Prefix/Postfix 因此用运行时发码（MethodBuilder）生成与宿主逐字同签名的
+    //           字典访问改用 DynamicMethod 强类型委托直接操作宿主真实字典类型；
+    //           Prefix/Postfix 用运行时发码生成与宿主逐字同签名的带 MethodInfo
     //           补丁方法，方法体只做「调本类公开核心 + 写 _TexID 字段」两件事。
     
-    //           槽位 CachedFrame 与镜像 LastUsedFrame 均按 int 存。
+    //           槽位 CachedFrame 与真实条目 LastUsedFrame 均按 int 存。
     //   偏差-4 Texture2D 归属：UnityEngine.Texture2D/RenderTexture 是 UnityStubs 垫片类型，
     //           其 GpuTexture => CoreTexture.GpuResource（Waylith 的 GpuTextureAllocation），
     //           EnsureGpuResident() 是实例 bool 方法；Waylith.Rendering.Texture2D 是
@@ -98,20 +101,17 @@ namespace RimLean
 
         private const int SlotMask = 63;
 
-        // 与 ImGuiVulkanRenderer 的私有嵌套结构体 UserTexture 同布局（该类型外部无法命名）：
-        //   镜像只承载句柄与帧号两个字段，访问时按 Unsafe.As 重解释原字典。
-        // VkDescriptorSet 本身只是 { nint VkHandle }，故镜像同样只存一个句柄宽度。
-        // 布局一致性由 Validate() 用 Marshal.SizeOf/OffsetOf 逐字段硬门兜底。
-        internal struct VkHandleMirror
-        {
-            public IntPtr VkHandle;
-        }
-
-        internal struct UserTextureMirror
-        {
-            public VkHandleMirror DescriptorSet;
-            public int LastUsedFrame;
-        }
+        // 宿主真实字典 Dictionary<GpuTextureAllocation, UserTexture> 的访问一律走
+        // DynamicMethod 强类型委托（见下方两个委托定义）：owner 指向
+        // ImGuiVulkanRenderer 并开 restrictedSkipVisibility，委托体内以真实封闭
+        // 泛型取条目 ref 后读 DescriptorSet.VkHandle / 原地写 LastUsedFrame，
+        // 不做任何跨泛型类型重解释、不伪造镜像字典。字典本体只以 object 缓存
+        // （按 renderer 引用绑定），其真实类型由 Validate() 对字段类型核验。
+        private delegate bool ReadHandleDelegate(
+            object dictObj, GpuTextureAllocation key, out IntPtr actualHandle);
+        private delegate bool ReadAndRenewDelegate(
+            object dictObj, GpuTextureAllocation key, IntPtr expectedHandle,
+            int newFrame, out IntPtr actualHandle);
 
         private struct FrameTexSlot
         {
@@ -125,7 +125,7 @@ namespace RimLean
         {
             public readonly FrameTexSlot[] Slots = new FrameTexSlot[64];
             public object RendererKey;
-            public Dictionary<GpuTextureAllocation, UserTextureMirror> UserTextures;
+            public object CachedUserTextures;
         }
 
         private static readonly ConditionalWeakTable<ImGuiGuiBackend, BackendCache> Caches =
@@ -153,10 +153,14 @@ namespace RimLean
         private static Type vkDescriptorSetType;
         private static MethodInfo texIdConvertMethod;
         private static PropertyInfo vkHandleProperty;
+        private static PropertyInfo vkDescriptorSetHandleProperty;
+        private static ReadHandleDelegate readHandle;
+        private static ReadAndRenewDelegate readHandleAndRenew;
         private static AccessTools.FieldRef<ImGuiVulkanRenderer, int> frameNumberOf;
         private static AccessTools.FieldRef<ImGuiGuiBackend, ImGuiHost> hostOf;
         private static MethodInfo emittedPrefix;
         private static MethodInfo emittedPostfix;
+        private static bool emittedGenerated;
         private static bool resolved;
         private static string resolveError;
 
@@ -241,6 +245,8 @@ namespace RimLean
                 texIdField = texRefType.GetField("_TexID", BindingFlags.Public | BindingFlags.Instance);
                 vkHandleProperty = vkImageViewType.GetProperty("VkHandle",
                     BindingFlags.Public | BindingFlags.Instance);
+                vkDescriptorSetHandleProperty = vkDescriptorSetType.GetProperty("VkHandle",
+                    BindingFlags.Public | BindingFlags.Instance);
                 MethodInfo[] texIdOps = texIdType.GetMethods(BindingFlags.Public | BindingFlags.Static);
                 for (int i = 0; i < texIdOps.Length; i++)
                 {
@@ -259,7 +265,8 @@ namespace RimLean
                     userTextureType == null || hostField == null || frameNumberField == null ||
                     userTexturesField == null || reportedUnresolvedField == null ||
                     lastUsedFrameField == null || descriptorSetField == null ||
-                    texIdField == null || vkHandleProperty == null || texIdConvertMethod == null)
+                    texIdField == null || vkHandleProperty == null ||
+                    vkDescriptorSetHandleProperty == null || texIdConvertMethod == null)
                 {
                     resolveError = "宿主成员缺失";
                     return;
@@ -268,12 +275,14 @@ namespace RimLean
                 frameNumberOf = AccessTools.FieldRefAccess<ImGuiVulkanRenderer, int>(frameNumberField);
                 hostOf = AccessTools.FieldRefAccess<ImGuiGuiBackend, ImGuiHost>(hostField);
 
-                GenerateEmittedPatches(backendType);
-                if (emittedPrefix == null || emittedPostfix == null)
+                BuildDictDelegates();
+                if (readHandle == null || readHandleAndRenew == null)
                 {
-                    resolveError = "发码补丁生成失败";
+                    resolveError = "宿主字典强类型委托编译失败";
                     return;
                 }
+                // 发码补丁不在此处生成：Targets() 只取目标，Validate()/Install()
+                // 经 EnsureEmittedPatches() 幂等生成一次（见该方法注释）。
             }
             catch (Exception e)
             {
@@ -281,11 +290,117 @@ namespace RimLean
             }
         }
 
+        // 发码补丁的生成被收敛到这里：仅在 Validate()/Install() 需要时触发，
+        // 且整个进程只尝试生成一次；Targets() 不再提前建动态程序集。
+        private static void EnsureEmittedPatches()
+        {
+            if (emittedPrefix != null && emittedPostfix != null) return;
+            if (emittedGenerated) return;
+            emittedGenerated = true;
+            try
+            {
+                GenerateEmittedPatches(typeof(ImGuiGuiBackend));
+            }
+            catch (Exception e)
+            {
+                resolveError = "发码补丁生成异常: " + e.GetType().Name;
+            }
+        }
+
+        // 以宿主真实封闭泛型取字典条目 ref：GetValueRefOrNullRef<真实键, 真实值>
+        // 返回真实字典内条目的引用（不存在时为 null ref）。委托体内先判 null ref
+        // 再读 DescriptorSet.VkHandle；续期版在句柄非零且等于 expected 后对同一
+        // ref 原地写 LastUsedFrame，不增删字典条目、不动字典版本计数，LRU 淘汰序
+        // 与原实现一致，零堆分配。GC 安全论证：条目 ref 只在委托单次调用期间的
+        // 本地变量中存活，期间只执行取 ref、读字段/属性与写 int 三个不分配、不
+        // 回调用户代码的动作，ref 不会在存活期内被移动或失效，返回前即消亡。
+        private static void BuildDictDelegates()
+        {
+            MethodInfo closedGetValueRef = null;
+            MethodInfo[] candidates = typeof(CollectionsMarshal).GetMethods(
+                BindingFlags.Public | BindingFlags.Static);
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                MethodInfo cand = candidates[i];
+                if (cand.Name != "GetValueRefOrNullRef" || !cand.IsGenericMethodDefinition) continue;
+                if (cand.GetGenericArguments().Length != 2) continue;
+                ParameterInfo[] cps = cand.GetParameters();
+                if (cps.Length != 2) continue;
+                Type first = cps[0].ParameterType;
+                if (!first.IsGenericType || first.GetGenericTypeDefinition() != typeof(Dictionary<,>)) continue;
+                try { closedGetValueRef = cand.MakeGenericMethod(typeof(GpuTextureAllocation), userTextureType); }
+                catch (Exception) { closedGetValueRef = null; }
+                break;
+            }
+            if (closedGetValueRef == null) return;
+            readHandle = BuildDictDelegate(closedGetValueRef, false) as ReadHandleDelegate;
+            readHandleAndRenew = BuildDictDelegate(closedGetValueRef, true) as ReadAndRenewDelegate;
+        }
+
+        private static Delegate BuildDictDelegate(MethodInfo closedGetValueRef, bool renew)
+        {
+            Type owner = typeof(ImGuiVulkanRenderer);
+            Type dictType = userTexturesField.FieldType;
+            Type[] paramTypes = renew
+                ? new Type[] { typeof(object), typeof(GpuTextureAllocation), typeof(IntPtr), typeof(int), typeof(IntPtr).MakeByRefType() }
+                : new Type[] { typeof(object), typeof(GpuTextureAllocation), typeof(IntPtr).MakeByRefType() };
+            DynamicMethod dm = new DynamicMethod(
+                renew ? "G9002TryReadHandleAndRenew" : "G9002TryReadHandle",
+                typeof(bool), paramTypes, owner, true);
+            ILGenerator il = dm.GetILGenerator();
+            LocalBuilder entryRef = il.DeclareLocal(userTextureType.MakeByRefType());
+            LocalBuilder handleLocal = il.DeclareLocal(typeof(IntPtr));
+            Label failLabel = il.DefineLabel();
+            int outIndex = renew ? 4 : 2;
+
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Castclass, dictType);
+            il.Emit(OpCodes.Ldarg_1);
+            il.Emit(OpCodes.Call, closedGetValueRef);
+            il.Emit(OpCodes.Stloc, entryRef);
+            il.Emit(OpCodes.Ldloc, entryRef);
+            il.Emit(OpCodes.Ldnull);
+            il.Emit(OpCodes.Ceq);
+            il.Emit(OpCodes.Brtrue_S, failLabel);
+            il.Emit(OpCodes.Ldloc, entryRef);
+            il.Emit(OpCodes.Ldflda, descriptorSetField);
+            il.Emit(OpCodes.Call, vkDescriptorSetHandleProperty.GetGetMethod(true));
+            il.Emit(OpCodes.Stloc, handleLocal);
+            if (renew)
+            {
+                il.Emit(OpCodes.Ldloc, handleLocal);
+                il.Emit(OpCodes.Brfalse_S, failLabel);
+                il.Emit(OpCodes.Ldloc, handleLocal);
+                il.Emit(OpCodes.Ldarg_2);
+                il.Emit(OpCodes.Bne_Un_S, failLabel);
+                il.Emit(OpCodes.Ldloc, entryRef);
+                il.Emit(OpCodes.Ldarg_3);
+                il.Emit(OpCodes.Stfld, lastUsedFrameField);
+            }
+            il.Emit(OpCodes.Ldarg, (short)outIndex);
+            il.Emit(OpCodes.Ldloc, handleLocal);
+            il.Emit(OpCodes.Stind_I);
+            il.Emit(OpCodes.Ldc_I4_1);
+            il.Emit(OpCodes.Ret);
+            il.MarkLabel(failLabel);
+            il.Emit(OpCodes.Ldarg, (short)outIndex);
+            il.Emit(OpCodes.Ldc_I4_0);
+            il.Emit(OpCodes.Conv_I);
+            il.Emit(OpCodes.Stind_I);
+            il.Emit(OpCodes.Ldc_I4_0);
+            il.Emit(OpCodes.Ret);
+            return dm.CreateDelegate(renew ? typeof(ReadAndRenewDelegate) : typeof(ReadHandleDelegate));
+        }
+
         // 补丁方法签名必须与宿主 TryResolveTexture 逐字同形：(ImGuiGuiBackend, UnityEngine.Texture,
-        // ImTextureRef&, ref bool) -> bool。ImTextureRef 不在编译引用集内，故用 MethodBuilder
-        // 以反射拿到的 Type 现场发码；方法体只调公开核心并往 texRef 写 _TexID。
+        // out ImTextureRef, ref bool) -> bool。ImTextureRef 不在编译引用集内，故用
+        // MethodBuilder 以反射拿到的 Type 现场发码；此处保留最小 AssemblyBuilder
+        // 而非 DynamicMethod 委托，是因为 Harmony 的 HarmonyMethod 以 MethodInfo
+        // 为补丁载体，动态程序集中的真实类型方法对 Harmony 可见且可被其解析；
+        // 方法体只调公开核心并往 texRef 写 _TexID。
         private static void GenerateEmittedPatches(Type backendType)
         {
+            if (emittedPrefix != null && emittedPostfix != null) return;
             MethodInfo coreHit = typeof(G9002).GetMethod("TryHitCore", BindingFlags.Public | BindingFlags.Static);
             MethodInfo coreFill = typeof(G9002).GetMethod("FillCore", BindingFlags.Public | BindingFlags.Static);
             if (coreHit == null || coreFill == null) return;
@@ -304,7 +419,7 @@ namespace RimLean
                 new Type[] { backendType, typeof(UnityEngine.Texture), texRefByRef, boolByRef });
             prefixBuilder.DefineParameter(1, ParameterAttributes.None, "__instance");
             prefixBuilder.DefineParameter(2, ParameterAttributes.None, "image");
-            prefixBuilder.DefineParameter(3, ParameterAttributes.None, "texRef");
+            prefixBuilder.DefineParameter(3, ParameterAttributes.Out, "texRef");
             prefixBuilder.DefineParameter(4, ParameterAttributes.None, "__result");
             ILGenerator il = prefixBuilder.GetILGenerator();
             LocalBuilder handleLocal = il.DeclareLocal(typeof(IntPtr));
@@ -337,17 +452,15 @@ namespace RimLean
                 new Type[] { backendType, typeof(UnityEngine.Texture), texRefByRef, typeof(bool) });
             postfixBuilder.DefineParameter(1, ParameterAttributes.None, "__instance");
             postfixBuilder.DefineParameter(2, ParameterAttributes.None, "image");
-            postfixBuilder.DefineParameter(3, ParameterAttributes.None, "texRef");
+            postfixBuilder.DefineParameter(3, ParameterAttributes.Out, "texRef");
             postfixBuilder.DefineParameter(4, ParameterAttributes.None, "__result");
             ILGenerator il2 = postfixBuilder.GetILGenerator();
             Label doneLabel = il2.DefineLabel();
             il2.Emit(OpCodes.Ldarg_3);
             il2.Emit(OpCodes.Brfalse_S, doneLabel);
+            // FillCore 只需 (backend, image, result)：不再装箱 texRef 传入。
             il2.Emit(OpCodes.Ldarg_0);
             il2.Emit(OpCodes.Ldarg_1);
-            il2.Emit(OpCodes.Ldarg_2);
-            il2.Emit(OpCodes.Ldobj, texRefType);
-            il2.Emit(OpCodes.Box, texRefType);
             il2.Emit(OpCodes.Ldarg_3);
             il2.Emit(OpCodes.Call, coreFill);
             il2.MarkLabel(doneLabel);
@@ -369,6 +482,7 @@ namespace RimLean
         {
             Resolve();
             if (harmony == null || targetMethod == null) return;
+            EnsureEmittedPatches();
             if (emittedPrefix == null || emittedPostfix == null) return;
             MethodInfo transpiler = typeof(G9002).GetMethod("TranspilerTryResolveTexture",
                 BindingFlags.Static | BindingFlags.NonPublic);
@@ -432,6 +546,47 @@ namespace RimLean
                 return "G9002 VkImageView.VkHandle 应为实例只读属性";
             if (texIdField.IsStatic || texIdField.FieldType != texIdType)
                 return "G9002 ImTextureRef._TexID 应为实例 ImTextureID 字段";
+            EnsureEmittedPatches();
+            // 真实纹理载体形态：值类型、非 ref-like、显式布局 Size=16、_TexID 偏移 8。
+            if (!texRefType.IsValueType)
+                return "G9002 ImTextureRef 应为值类型";
+            bool texRefByRefLike = false;
+            foreach (CustomAttributeData cad in texRefType.GetCustomAttributesData())
+                if (cad.AttributeType.FullName == "System.Runtime.CompilerServices.IsByRefLikeAttribute") texRefByRefLike = true;
+            if (texRefByRefLike)
+                return "G9002 ImTextureRef 不应为 IsByRefLike 类型";
+            if (texRefType.StructLayoutAttribute == null || texRefType.StructLayoutAttribute.Size != 16)
+                return "G9002 ImTextureRef 显式布局 Size 应为 16";
+            object[] texIdOffsetAttrs = texIdField.GetCustomAttributes(typeof(FieldOffsetAttribute), false);
+            if (texIdOffsetAttrs.Length != 1 || ((FieldOffsetAttribute)texIdOffsetAttrs[0]).Value != 8)
+                return "G9002 ImTextureRef._TexID FieldOffset 应为 8";
+            if (texIdConvertMethod.ReturnType != texIdType || texIdConvertMethod.GetParameters().Length != 1 ||
+                texIdConvertMethod.GetParameters()[0].ParameterType != typeof(IntPtr) || !texIdConvertMethod.IsStatic)
+                return "G9002 ImTextureID 转换算子应为 static (IntPtr)->ImTextureID";
+            if (vkDescriptorSetHandleProperty.PropertyType != typeof(IntPtr) ||
+                vkDescriptorSetHandleProperty.GetGetMethod(true) == null ||
+                vkDescriptorSetHandleProperty.GetGetMethod(true).IsStatic ||
+                vkDescriptorSetHandleProperty.GetGetMethod(true).GetParameters().Length != 0 ||
+                vkDescriptorSetHandleProperty.GetGetMethod(true).ReturnType != typeof(IntPtr))
+                return "G9002 VkDescriptorSet.VkHandle 应为实例只读 IntPtr 属性";
+            if (readHandle == null || readHandleAndRenew == null)
+                return "G9002 宿主字典强类型委托未生成";
+            if (emittedPrefix == null || emittedPostfix == null)
+                return "G9002 发码补丁方法未生成（签名无法与宿主对齐）";
+            // 发码补丁签名逐字同形：Prefix(backend, Texture, out texRef, ref bool)->bool，
+            // Postfix(backend, Texture, out texRef, bool)->void。
+            ParameterInfo[] prePs = emittedPrefix.GetParameters();
+            ParameterInfo[] postPs = emittedPostfix.GetParameters();
+            if (emittedPrefix.ReturnType != typeof(bool) || emittedPostfix.ReturnType != typeof(void) ||
+                prePs.Length != 4 || postPs.Length != 4 ||
+                prePs[0].ParameterType != typeof(ImGuiGuiBackend) || postPs[0].ParameterType != typeof(ImGuiGuiBackend) ||
+                prePs[1].ParameterType != typeof(UnityEngine.Texture) || postPs[1].ParameterType != typeof(UnityEngine.Texture) ||
+                !prePs[2].ParameterType.IsByRef || !prePs[2].IsOut || prePs[2].ParameterType.GetElementType() != texRefType ||
+                !postPs[2].ParameterType.IsByRef || !postPs[2].IsOut || postPs[2].ParameterType.GetElementType() != texRefType ||
+                !prePs[3].ParameterType.IsByRef || prePs[3].ParameterType.GetElementType() != typeof(bool) ||
+                postPs[3].ParameterType != typeof(bool))
+                return "G9002 发码补丁签名与宿主 TryResolveTexture 不逐字同形";
+            EnsureEmittedPatches();
             if (emittedPrefix == null || emittedPostfix == null)
                 return "G9002 发码补丁方法未生成（签名无法与宿主对齐）";
             if (typeof(G9002).GetMethod("TranspilerTryResolveTexture",
@@ -463,24 +618,8 @@ namespace RimLean
             if (lastUsedRefs != 1)
                 return "G9002 TryGetTexRef 内 stfld LastUsedFrame 锚点数=" + lastUsedRefs + "，要求 1（宿主 IL 已漂移）";
 
-            // 镜像布局硬门：结构体尺寸与字段偏移逐项核对，不符即拦截安装。
-            try
-            {
-                if (Marshal.SizeOf(vkDescriptorSetType) != Marshal.SizeOf(typeof(VkHandleMirror)))
-                    return "G9002 镜像句柄结构体尺寸与 VkDescriptorSet 不符";
-                if (Marshal.SizeOf(userTextureType) != Marshal.SizeOf(typeof(UserTextureMirror)))
-                    return "G9002 镜像结构体尺寸与 UserTexture 不符";
-                if (Marshal.OffsetOf(userTextureType, "DescriptorSet").ToInt32() !=
-                    Marshal.OffsetOf(typeof(UserTextureMirror), "DescriptorSet").ToInt32())
-                    return "G9002 镜像 DescriptorSet 偏移与 UserTexture 不符";
-                if (Marshal.OffsetOf(userTextureType, "LastUsedFrame").ToInt32() !=
-                    Marshal.OffsetOf(typeof(UserTextureMirror), "LastUsedFrame").ToInt32())
-                    return "G9002 镜像 LastUsedFrame 偏移与 UserTexture 不符";
-            }
-            catch (Exception e)
-            {
-                return "G9002 镜像布局核验异常: " + e.GetType().Name;
-            }
+            // 布局硬门已在上方以真实类型的显式布局属性核验（Size=16、_TexID 偏移 8）；
+            // 此处不再与任何本地镜像结构体做尺寸比对。
             return null;
         }
 
@@ -500,12 +639,11 @@ namespace RimLean
             return n;
         }
 
-        private static Dictionary<GpuTextureAllocation, UserTextureMirror> MirrorDictOf(ImGuiVulkanRenderer renderer)
+        // 字典本体以 object 缓存（真实类型由 Validate() 核验字段类型）；一切读写经
+        // readHandle / readHandleAndRenew 强类型委托在本字典上原地完成。
+        private static object UserTexturesOf(ImGuiVulkanRenderer renderer)
         {
-            object dictObj = userTexturesField.GetValue(renderer);
-            if (dictObj == null) return null;
-            return Unsafe.As<object, Dictionary<GpuTextureAllocation, UserTextureMirror>>(
-                ref Unsafe.AsRef(ref dictObj));
+            return userTexturesField.GetValue(renderer);
         }
 
         private static BackendCache CacheFor(ImGuiGuiBackend backend, ImGuiVulkanRenderer renderer)
@@ -514,7 +652,7 @@ namespace RimLean
             if (!ReferenceEquals(cache.RendererKey, renderer))
             {
                 cache.RendererKey = renderer;
-                cache.UserTextures = MirrorDictOf(renderer);
+                cache.CachedUserTextures = UserTexturesOf(renderer);
             }
             return cache;
         }
@@ -552,7 +690,7 @@ namespace RimLean
                 if (renderer == null) { fallbacks++; if (meter) ModuleProbe.Miss(Slot); return false; }
 
                 BackendCache cache = CacheFor(backend, renderer);
-                if (cache.UserTextures == null) { fallbacks++; if (meter) ModuleProbe.Miss(Slot); return false; }
+                if (cache.CachedUserTextures == null) { fallbacks++; if (meter) ModuleProbe.Miss(Slot); return false; }
 
                 int frame = frameNumberOf(renderer);
                 FrameTexSlot slot = cache.Slots[RuntimeHelpers.GetHashCode(image) & SlotMask];
@@ -581,18 +719,24 @@ namespace RimLean
                 if (gpu == null || gpu.IsDisposed) { fallbacks++; if (meter) ModuleProbe.Miss(Slot); return false; }
                 if (LenientImageViewIsNull(gpu)) { fallbacks++; if (meter) ModuleProbe.Miss(Slot); return false; }
 
-                ref UserTextureMirror entry = ref CollectionsMarshal.GetValueRefOrNullRef(cache.UserTextures, gpu);
-                if (Unsafe.IsNullRef(ref entry)) { fallbacks++; if (meter) ModuleProbe.Miss(Slot); return false; }
-                if (entry.DescriptorSet.VkHandle == IntPtr.Zero ||
-                    entry.DescriptorSet.VkHandle != slot.DescriptorHandle)
+                IntPtr actualHandle;
+                if (!readHandle(cache.CachedUserTextures, gpu, out actualHandle) ||
+                    actualHandle == IntPtr.Zero ||
+                    actualHandle != slot.DescriptorHandle)
                 {
                     fallbacks++; if (meter) ModuleProbe.Miss(Slot);
                     return false;
                 }
 
                 gpu.MarkUsed();
-                entry.LastUsedFrame = frame;
-                descriptorHandle = entry.DescriptorSet.VkHandle;
+                IntPtr renewedHandle;
+                if (!readHandleAndRenew(cache.CachedUserTextures, gpu, slot.DescriptorHandle, frame, out renewedHandle) ||
+                    renewedHandle != slot.DescriptorHandle)
+                {
+                    fallbacks++; if (meter) ModuleProbe.Miss(Slot);
+                    return false;
+                }
+                descriptorHandle = renewedHandle;
                 hits++;
                 if (meter) ModuleProbe.Hit(Slot);
                 return true;
@@ -605,11 +749,11 @@ namespace RimLean
         }
 
         // 发码 Postfix 的调用面：只在原生返回 true 时把本帧成功结果记进槽位。
-        // texRefBoxed 仅为发码签名所需，槽位不存它（下次命中直接用条目里的句柄重建）。
+        // 槽位不存 texRef（下次命中直接用条目里的句柄重建），故签名只有三参。
         // 计数规则（统一门后）：本方法不计 query（query 只由 TryHitCore 计）；State/result
         // 门通过后的每次调用恰计 fills 或 fallbacks 之一，门前早退不计数。
         // fills 只计本方法回填成功；hits 只计 TryHitCore 的 Prefix 短路命中，两者不混计。
-        public static void FillCore(object backendObj, object imageObj, object texRefBoxed, bool result)
+        public static void FillCore(object backendObj, object imageObj, bool result)
         {
             try
             {
@@ -624,7 +768,7 @@ namespace RimLean
                 if (host == null) { fallbacks++; return; }
                 ImGuiVulkanRenderer renderer = host.Renderer;
                 if (renderer == null || !ReferenceEquals(cache.RendererKey, renderer)) { fallbacks++; return; }
-                if (cache.UserTextures == null) { fallbacks++; return; }
+                if (cache.CachedUserTextures == null) { fallbacks++; return; }
 
                 GpuTextureAllocation gpu;
                 if (image is UnityEngine.Texture2D tex2d) gpu = tex2d.GpuTexture;
@@ -632,13 +776,13 @@ namespace RimLean
                 else { fallbacks++; return; }
                 if (gpu == null) { fallbacks++; return; }
 
-                ref UserTextureMirror entry = ref CollectionsMarshal.GetValueRefOrNullRef(cache.UserTextures, gpu);
-                if (Unsafe.IsNullRef(ref entry)) { fallbacks++; return; }
+                IntPtr entryHandle;
+                if (!readHandle(cache.CachedUserTextures, gpu, out entryHandle)) { fallbacks++; return; }
 
                 ref FrameTexSlot slot = ref cache.Slots[RuntimeHelpers.GetHashCode(image) & SlotMask];
                 slot.Image = image;
                 slot.GpuAlloc = gpu;
-                slot.DescriptorHandle = entry.DescriptorSet.VkHandle;
+                slot.DescriptorHandle = entryHandle;
                 slot.CachedFrame = frameNumberOf(renderer);
                 fills++;
             }

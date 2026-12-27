@@ -174,7 +174,6 @@ namespace RimLean
         private static readonly object _cacheLock = new object();
         private static int _cacheHits;
         private static int _cacheMisses;
-        private static long _bootDeadlineTicks;
         private static readonly Dictionary<string, string> _hostHashCache =
             new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -208,16 +207,25 @@ namespace RimLean
             return _oneByte[opVal];
         }
 
-        /// <summary>Harmony Patches 字段名 → 通道映射（DESIGN §3 输入约定）。</summary>
+        /// <summary>Harmony Patches 字段名 → 通道映射（DESIGN §3 输入约定）。匹配大小写不敏感：Harmony 实际字段为大写复数（Prefixes/Postfixes/Transpilers/Finalizers 及 Inner*），旧小写 switch 恒落 Unknown。</summary>
         public static PatchChannel FromFieldName(string fieldName)
         {
             if (string.IsNullOrEmpty(fieldName)) return PatchChannel.Unknown;
-            switch (fieldName)
+            string n = fieldName.Trim().ToLowerInvariant();
+            switch (n)
             {
-                case "prefixes": return PatchChannel.Prefix;
-                case "postfixes": return PatchChannel.Postfix;
-                case "transpilers": return PatchChannel.Transpiler;
-                case "finalizers": return PatchChannel.Finalizer;
+                case "prefix":
+                case "prefixes":
+                case "innerprefixes": return PatchChannel.Prefix;
+                case "postfix":
+                case "postfixes":
+                case "innerpostfixes": return PatchChannel.Postfix;
+                case "transpiler":
+                case "transpilers":
+                case "innertranspilers": return PatchChannel.Transpiler;
+                case "finalizer":
+                case "finalizers":
+                case "innerfinalizers": return PatchChannel.Finalizer;
                 default: return PatchChannel.Unknown;
             }
         }
@@ -312,10 +320,7 @@ namespace RimLean
             // 首调 JIT 预热：把解码/扫描路径的冷启动 JIT 成本排除在 PatchProfileSoftMs 软预算之外。
             WarmUpOnce();
 
-            // 启动总预算硬截止（DESIGN §2.2 BootProfileBudgetMs=1500ms；耗尽后后续补丁直接 Opaque）。
-            if (_bootDeadlineTicks == 0)
-                _bootDeadlineTicks = NowTicks() + SafeIlLimits.BootProfileBudgetMs * TimeSpan.TicksPerMillisecond;
-            bool bootExhausted = NowTicks() > _bootDeadlineTicks;
+            // 全局启动总预算覆写已移除（T14 F3）：旧 1500ms 硬截止会把启动稍慢之后的全部补丁连坐成假 Opaque。现仅保留 Analyze 内的单补丁软预算（PatchProfileSoftMs）。
 
             var sw = Stopwatch.StartNew();
             var p = new ForeignPatchProfile { Channel = ch, ProfileKey = key };
@@ -334,12 +339,6 @@ namespace RimLean
             Interlocked.Add(ref CoexistStats.ProfileMs, p.AnalysisMs);
             if (p.Status == AnalysisStatus.Truncated) Interlocked.Increment(ref CoexistStats.ProfileTruncated);
             else if (p.Status == AnalysisStatus.Opaque) Interlocked.Increment(ref CoexistStats.ProfileOpaque);
-
-            if (bootExhausted)
-            {
-                p.Status = AnalysisStatus.Opaque;
-                p.OpaqueReason = "boot_budget_exhausted";
-            }
 
             lock (_cacheLock)
             {

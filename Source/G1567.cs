@@ -582,8 +582,8 @@ namespace RimLean
 
             var list = new List<CodeInstruction>();
             Type[] gta = null, gma = null;
-            try { if (mb.DeclaringType != null && mb.DeclaringType.IsGenericType) gta = mb.DeclaringType.GetGenericArguments(); } catch (Exception e) { Probe.ReportException(Slot, "G1567", e); }
-            try { if (mb.IsGenericMethod) gma = mb.GetGenericArguments(); } catch (Exception e) { Probe.ReportException(Slot, "G1567", e); }
+            try { if (mb.DeclaringType != null && mb.DeclaringType.IsGenericType) gta = mb.DeclaringType.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1567.decode"); }
+            try { if (mb.IsGenericMethod) gma = mb.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1567.decode"); }
             Module mod = mb.Module;
             int i = 0;
             while (i < il.Length)
@@ -624,7 +624,7 @@ namespace RimLean
                     else if (oc.OperandType == OperandType.InlineField) ci.operand = mod.ResolveField(BitConverter.ToInt32(il, start + 1), gta, gma);
                     else if (oc.OperandType == OperandType.InlineType) ci.operand = mod.ResolveType(BitConverter.ToInt32(il, start + 1), gta, gma);
                 }
-                catch (Exception e) { Probe.ReportException(Slot, "G1567", e); ci.operand = null; }
+                catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1567.decode"); ci.operand = null; }
                 list.Add(ci);
                 i += len;
             }

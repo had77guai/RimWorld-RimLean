@@ -120,11 +120,11 @@ namespace RimLean
             "  该条目的详细说明只点名一处成本（2000 上限触发全 Clear 后全量重建的抖动面），\n" +
             "  本模块 100% 消除之；「键空间由 hitPoints 等逐实例字段造成」是该成本的成因描述，\n" +
             "  渐进淘汰同时把字典占用钳在 ≤1000，一并消掉「无界增长」侧。\n" +
-            "  ⚠ 相邻条目所提到的「MouseoverReadout 逐 thing 取标签」是**调用面**，\n" +
+            "  [!] 相邻条目所提到的「MouseoverReadout 逐 thing 取标签」是**调用面**，\n" +
             "  归该条所有，本模块不替相邻模块下结论。\n" +
             "同靶并入（同靶判定）：G393 已退役，其成本归属改记本模块。\n" +
-            "  · 相关条目 —— ⚠ **部分承载，条目仍记「尚未完全覆盖」**。\n" +
-            "  · 另一相关条目 —— ⚠ **部分承载，条目仍记「尚未完全覆盖」**。\n" +
+            "  · 相关条目 —— [!] **部分承载，条目仍记「尚未完全覆盖」**。\n" +
+            "  · 另一相关条目 —— [!] **部分承载，条目仍记「尚未完全覆盖」**。\n" +
             "    两条点名的是同一段成本（labelDictionary 触顶 2000 后整表 Clear），本模块 100% 消除该段；\n" +
             "    它们各自另有未覆盖的成员 ⇒ 既属部分覆盖，不记已修复。\n" +
             "  · 保留本模块而非 G393 的理由：G393 是 [HarmonyTranspiler]（把 Clear 指令同宽换成\n" +
@@ -362,8 +362,8 @@ namespace RimLean
 
             var list = new List<CodeInstruction>();
             Type[] gta = null, gma = null;
-            try { if (mb.DeclaringType != null && mb.DeclaringType.IsGenericType) gta = mb.DeclaringType.GetGenericArguments(); } catch (Exception e) { Probe.ReportException(Slot, "G2301", e); }
-            try { if (mb.IsGenericMethod) gma = mb.GetGenericArguments(); } catch (Exception e) { Probe.ReportException(Slot, "G2301", e); }
+            try { if (mb.DeclaringType != null && mb.DeclaringType.IsGenericType) gta = mb.DeclaringType.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G2301.decode"); }
+            try { if (mb.IsGenericMethod) gma = mb.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G2301.decode"); }
             Module mod = mb.Module;
             int i = 0;
             while (i < il.Length)
@@ -395,7 +395,7 @@ namespace RimLean
                     else if (oc.OperandType == OperandType.ShortInlineI) ci.operand = (object)(sbyte)il[start + 1];
                     else if (oc.OperandType == OperandType.ShortInlineVar) ci.operand = (object)(byte)il[start + 1];
                 }
-                catch (Exception e) { Probe.ReportException(Slot, "G2301", e); ci.operand = null; }
+                catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G2301.decode"); ci.operand = null; }
                 list.Add(ci);
                 i += len;
             }

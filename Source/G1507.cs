@@ -602,14 +602,14 @@ namespace RimLean
         {
             result = null; err = null;
             MethodBody body = null;
-            try { body = mb == null ? null : mb.GetMethodBody(); } catch (Exception e) { Probe.ReportException(Slot, "G1507", e); }
+            try { body = mb == null ? null : mb.GetMethodBody(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1507.decode"); }
             byte[] il = null;
-            try { il = body == null ? null : body.GetILAsByteArray(); } catch (Exception e) { Probe.ReportException(Slot, "G1507", e); }
+            try { il = body == null ? null : body.GetILAsByteArray(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1507.decode"); }
             if (il == null || il.Length == 0) { err = "方法体不完整"; return false; }
             Module mod = mb.Module;
             Type[] gta = null, gma = null;
-            try { if (mb.DeclaringType != null && mb.DeclaringType.IsGenericType) gta = mb.DeclaringType.GetGenericArguments(); } catch (Exception e) { Probe.ReportException(Slot, "G1507", e); }
-            try { if (mb.IsGenericMethod) gma = mb.GetGenericArguments(); } catch (Exception e) { Probe.ReportException(Slot, "G1507", e); }
+            try { if (mb.DeclaringType != null && mb.DeclaringType.IsGenericType) gta = mb.DeclaringType.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1507.decode"); }
+            try { if (mb.IsGenericMethod) gma = mb.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1507.decode"); }
             List<Ins> list = new List<Ins>();
             int i = 0;
             while (i < il.Length)
@@ -635,11 +635,11 @@ namespace RimLean
                 Ins ins = new Ins(); ins.name = oc.Name;
                 if (oc.OperandType == OperandType.InlineMethod)
                 {
-                    try { ins.operand = mod.ResolveMethod(BitConverter.ToInt32(il, start + 1), gta, gma); } catch (Exception e) { Probe.ReportException(Slot, "G1507", e); }
+                    try { ins.operand = mod.ResolveMethod(BitConverter.ToInt32(il, start + 1), gta, gma); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1507.decode"); }
                 }
                 else if (oc.OperandType == OperandType.InlineField)
                 {
-                    try { ins.operand = mod.ResolveField(BitConverter.ToInt32(il, start + 1), gta, gma); } catch (Exception e) { Probe.ReportException(Slot, "G1507", e); }
+                    try { ins.operand = mod.ResolveField(BitConverter.ToInt32(il, start + 1), gta, gma); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1507.decode"); }
                 }
                 list.Add(ins);
                 i += len;

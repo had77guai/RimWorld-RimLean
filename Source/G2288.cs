@@ -132,7 +132,7 @@ namespace RimLean
             "  · 负对照：3 条编造成员名必须解析为精确 0；解码器操作码表 < ... 条 ⇒ 不作 IL 判负。\n" +
             "R4 生效性闸：门槛是**容量**不是时间窗口/节奏门，与 1.7 任何节奏常量无关；\n" +
             "  收益「内存有界」在任何触发频率下都成立 ⇒ 不存在静默空转。\n" +
-            "覆盖条目：静态缓存无界增长问题 —— ⚠ **部分承载，条目记「尚未完全覆盖」**。\n" +
+            "覆盖条目：静态缓存无界增长问题 —— [!] **部分承载，条目记「尚未完全覆盖」**。\n" +
             "  条目文档同段点名两处成本：①cache.Add 无上限、几乎不清 ⇒ 慢性内存泄漏（本模块**已消**：容量被 4096/2048 钳住）；\n" +
             "  ②动态键命中率低、每帧重复走 StringBuilder 解析路径（本模块**未消**：Prefix 永远 return true，原体照跑；\n" +
             "    且逐条淘汰使命中率下降，该路径跑得**更多**）。\n" +
@@ -144,7 +144,7 @@ namespace RimLean
             "    这一段成本；本模块把 Count 钳在 2048 ⇒ 无界增长 100% 消除。\n" +
             "    G473 原额外挂的 TaggedString::Resolve() 前缀**不构成覆盖面损失**：该方法体实测 4 条指令、\n" +
             "    唯一动作就是转调 ColoredText::Resolve ⇒ 本模块挂这一个点已同时覆盖两个入口。\n" +
-            "  · 相关条目（原由 G2305 承载）—— ⚠ **部分承载，条目保持「尚未完全覆盖」**。\n" +
+            "  · 相关条目（原由 G2305 承载）—— [!] **部分承载，条目保持「尚未完全覆盖」**。\n" +
             "    该条点名两处成本：①cache 无淘汰机制 ⇒ 无界增长（**本模块已消**）；\n" +
             "    ②未命中路径执行三组正则 Replace + Colorize（**本模块未消**：Prefix 永远 return true）。\n" +
             "    缺 ② ⇒ 部分覆盖，条目不记已修复。\n" +
@@ -349,8 +349,8 @@ namespace RimLean
 
             var list = new List<CodeInstruction>();
             Type[] gta = null, gma = null;
-            try { if (mb.DeclaringType != null && mb.DeclaringType.IsGenericType) gta = mb.DeclaringType.GetGenericArguments(); } catch (Exception e) { Probe.ReportException(Slot, "G2288", e); }
-            try { if (mb.IsGenericMethod) gma = mb.GetGenericArguments(); } catch (Exception e) { Probe.ReportException(Slot, "G2288", e); }
+            try { if (mb.DeclaringType != null && mb.DeclaringType.IsGenericType) gta = mb.DeclaringType.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G2288.decode"); }
+            try { if (mb.IsGenericMethod) gma = mb.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G2288.decode"); }
             Module mod = mb.Module;
             int i = 0;
             while (i < il.Length)
@@ -376,7 +376,7 @@ namespace RimLean
                     else if (oc.OperandType == OperandType.InlineField) ci.operand = mod.ResolveField(BitConverter.ToInt32(il, start + 1), gta, gma);
                     else if (oc.OperandType == OperandType.InlineType) ci.operand = mod.ResolveType(BitConverter.ToInt32(il, start + 1), gta, gma);
                 }
-                catch (Exception e) { Probe.ReportException(Slot, "G2288", e); ci.operand = null; }
+                catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G2288.decode"); ci.operand = null; }
                 list.Add(ci);
                 i += len;
             }

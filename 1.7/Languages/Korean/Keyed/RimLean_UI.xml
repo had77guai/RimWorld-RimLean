@@ -31,12 +31,12 @@
 켜면 전역 필수 수집 항목을 프레임별로 로그 디렉토리(기본값 Config\RimLeanLogs, JSONL)에 작성함: TicksThisFrame, 배율(코드 내에서 TickRateMultiplier 읽음, HUD 속도 단계 이름으로 역추적하지 않음), 프레임 밀리초, 프레임별 tick 완료 판별식, 프로브 자체 오버헤드(원 프로브).
 첫 행에는 스키마 버전, 게임 버전, 본 DLL 빌드 sha16, 모듈 목록이 고정 포함됨; 빌드 해시가 없는 파일은 다른 버전 데이터와 join할 수 없음.
 끄면 프레임별로 단 한 번의 정적 bool 분기만 존재하며, 파일 쓰기나 문자열 할당 없음; 켜면 버퍼 작성, 최대 초당 한 번 디스크 기록, 세이브 단위로 회전, 용량 상한에서 자동 절단.
-⚠ 데이터는 "신뢰도 제한" 표식이 붙으며, 실마리 조사용일 뿐 성능 결론으로 사용되지 않음.</RimLean.UI.Probe.ToggleTooltip>
+[!] 데이터는 "신뢰도 제한" 표식이 붙으며, 실마리 조사용일 뿐 성능 결론으로 사용되지 않음.</RimLean.UI.Probe.ToggleTooltip>
   <RimLean.UI.List.SessionDigestHeader>── 이번 대화 다운그레이드/양도 요약 ({0}건) ──</RimLean.UI.List.SessionDigestHeader>
   <RimLean.UI.List.SessionDigestMore>…또 다른 {0}개 항목이 있으며, 하단의 '진단 내보내기'를 눌러 전체를 확인하세요.</RimLean.UI.List.SessionDigestMore>
   <RimLean.UI.List.FooterRenderError>하단 정보 렌더링 예외: {0}</RimLean.UI.List.FooterRenderError>
   <RimLean.UI.List.SessionDigestHeaderShort>── 이번 대화 다운그레이드/양도 요약 ──</RimLean.UI.List.SessionDigestHeaderShort>
-  <RimLean.UI.DebugForce.ActiveBanner>⚠ 개발자 강제 모드가 활성화되었습니다(보호를 건너뜀, 오래 플레이하지 마세요!) | 우회={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.ActiveBanner>[!] 개발자 강제 모드가 활성화되었습니다(보호를 건너뜀, 오래 플레이하지 마세요!) | 우회={0}</RimLean.UI.DebugForce.ActiveBanner>
   <RimLean.UI.DebugForce.InactiveHint>개발자 강제 모드가 꺼져 있음(모든 자가 검사와 폴백 보호를 우회, 개발 테스트 전용)</RimLean.UI.DebugForce.InactiveHint>
   <RimLean.UI.Preset.Conservative.Label>지능적 보수</RimLean.UI.Preset.Conservative.Label>
   <RimLean.UI.Preset.Conservative.Tip>현장 선별: 낮은 위험의 강한 동등성 모듈로, 알려진 충돌이 없고 검사에 통과한 모듈만.</RimLean.UI.Preset.Conservative.Tip>
@@ -70,7 +70,7 @@
   <RimLean.UI.Hud.Health.Running>모듈: {0} 실행 중</RimLean.UI.Hud.Health.Running>
   <RimLean.UI.Hud.Health.Waiting>· {0} 확인 대기</RimLean.UI.Hud.Health.Waiting>
   <RimLean.UI.Hud.Health.Blocked>· {0} 이미 다운그레이드됨</RimLean.UI.Hud.Health.Blocked>
-  <RimLean.UI.Hud.ConflictNotice>⚠ 엣지 성능과 충돌하는 모드를 감지했습니다. 자세한 내용은 설정 페이지를 참조하세요.</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.ConflictNotice>[!] 엣지 성능과 충돌하는 모드를 감지했습니다. 자세한 내용은 설정 페이지를 참조하세요.</RimLean.UI.Hud.ConflictNotice>
   <RimLean.UI.Hud.MoreProblems>…또 {0}개가 있으며, '상세'를 눌러 전체 보기</RimLean.UI.Hud.MoreProblems>
   <RimLean.UI.Hud.TechHeader>──── 기술 세부 사항(디버깅용, 읽지 않아도 됨)────</RimLean.UI.Hud.TechHeader>
   <RimLean.UI.Tip.M01>원본 등록 해제 의미를 유지하며 적중 시 스캔 한 번을 줄입니다. 비교 인터페이스나 의존성이 바뀌면 자동으로 비활성화됩니다.</RimLean.UI.Tip.M01>

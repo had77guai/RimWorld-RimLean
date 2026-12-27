@@ -346,7 +346,7 @@ namespace RimLean
                 if (oldHud != desiredHud) hudChanged = true;
                 bool oldPc = desiredProbeCollect;
                 Listing.CheckboxLabeled(Ui("RimLean.UI.Probe.ToggleLabel", "特敏探针采集（默认关）"), ref desiredProbeCollect,
-                    Ui("RimLean.UI.Probe.ToggleTooltip", "全模块实机数据采集开关（不属于任何单个模块，不受模块启用表管辖）。\n开启后把全局必采项逐帧写进日志目录（默认 Config\\RimLeanLogs，JSONL）：TicksThisFrame、倍率（代码内读 TickRateMultiplier，不从 HUD 速档名反推）、帧毫秒、逐帧 tick 完成判别式、探针自身开销（元探针）。\n首行固定含 schema 版本、游戏版本、本 dll 构建 sha16、模块清单；无构建哈希的文件不可与其它版本数据 join。\n关闭时逐帧只有一次静态 bool 分支，无任何文件写入与字符串分配；开启时写缓冲、至多每秒写盘一次、按局轮换、容量上限自动截断。\n⚠ 数据带「可信度受限」标记，只用于排查线索，不作为性能结论。"));
+                    Ui("RimLean.UI.Probe.ToggleTooltip", "全模块实机数据采集开关（不属于任何单个模块，不受模块启用表管辖）。\n开启后把全局必采项逐帧写进日志目录（默认 Config\\RimLeanLogs，JSONL）：TicksThisFrame、倍率（代码内读 TickRateMultiplier，不从 HUD 速档名反推）、帧毫秒、逐帧 tick 完成判别式、探针自身开销（元探针）。\n首行固定含 schema 版本、游戏版本、本 dll 构建 sha16、模块清单；无构建哈希的文件不可与其它版本数据 join。\n关闭时逐帧只有一次静态 bool 分支，无任何文件写入与字符串分配；开启时写缓冲、至多每秒写盘一次、按局轮换、容量上限自动截断。\n[!] 数据带「可信度受限」标记，只用于排查线索，不作为性能结论。"));
                 if (oldPc != desiredProbeCollect) probeChanged = true;
                 bool oldCe = desiredCoexist;
                 Listing.CheckboxLabeled(Ui("RimLean.UI.Coexist.ToggleLabel", "智能共存判定（默认开）"), ref desiredCoexist,
@@ -385,6 +385,7 @@ namespace RimLean
                         Listing.Label(UiF("RimLean.UI.List.SessionDigestMore", "  …另有 {0} 条，点底栏「导出诊断」看全。", DowngradeDigest.SessionSummaryLines.Count - maxShow));
                 }
                 if (Gate.PerformanceNotice.Length != 0) Listing.Label(Gate.PerformanceNotice);
+                if (Gate.DiagnosticHighPatchModsNote.Length != 0) Listing.Label(Gate.DiagnosticHighPatchModsNote);
                 string manualCleanup = ManualCleanupNote();
                 if (manualCleanup != null) Listing.Label(manualCleanup);
             }
@@ -460,6 +461,7 @@ namespace RimLean
                     total += MeasureTextHeight("…", width) + Listing.verticalSpacing;
             }
             if (Gate.PerformanceNotice.Length != 0) total += MeasureTextHeight(Gate.PerformanceNotice, width) + Listing.verticalSpacing;
+            if (Gate.DiagnosticHighPatchModsNote.Length != 0) total += MeasureTextHeight(Gate.DiagnosticHighPatchModsNote, width) + Listing.verticalSpacing;
             string manualCleanup = ManualCleanupNote();
             if (manualCleanup != null) total += MeasureTextHeight(manualCleanup, width) + Listing.verticalSpacing;
             return total + 16f;
@@ -502,7 +504,7 @@ namespace RimLean
         private static string DebugForceStateText()
         {
             if (Config != null && Config.DebugForce)
-                return UiF("RimLean.UI.DebugForce.ActiveBanner", "⚠ 调试强制已生效（跳过保护，勿久玩！）｜绕过={0}", Config.DebugBypassCount);
+                return UiF("RimLean.UI.DebugForce.ActiveBanner", "[!] 调试强制已生效（跳过保护，勿久玩！）｜绕过={0}", Config.DebugBypassCount);
             return Ui("RimLean.UI.DebugForce.InactiveHint", "未开启强制（绕过全部自检回退，仅限开发测试）");
         }
 
@@ -519,7 +521,7 @@ namespace RimLean
 
             if (BarButton4(bar, 1, 0, Ui("RimLean.UI.Action.ExportConfig.Label", "导出配置"), Ui("RimLean.UI.Action.ExportConfig.Tip", "保存Config/RimLean.export.xml，保留上次版本的bak文件。"))) request = Request.Export;
             if (BarButton4(bar, 1, 1, Ui("RimLean.UI.Action.ImportConfig.Label", "导入配置"), Ui("RimLean.UI.Action.ImportConfig.Tip", "读取同一路径的版本1配置；任何非法输入都保持当前设置。"))) request = Request.Import;
-            if (BarButton4(bar, 1, 2, Ui("RimLean.UI.Action.ExportDiagnostic.Label", "导出诊断"), Ui("RimLean.UI.Action.ExportDiagnostic.Tip", "导出mod列表、模块状态、预设结果、降级摘要及Debug绕过审计；不含对话或凭据。"))) request = Request.Diagnostic;
+            if (BarButton4(bar, 1, 2, Ui("RimLean.UI.Action.ExportDiagnostic.Label", "导出诊断"), Ui("RimLean.UI.Action.ExportDiagnostic.Tip", "导出mod列表、模块状态、预设结果、降级摘要及Debug绕过核查记录；不含对话或凭据。"))) request = Request.Diagnostic;
             if (BarButton4(bar, 1, 3, Ui("RimLean.UI.Action.AllOff.Label", "全部关闭"), Ui("RimLean.UI.Action.AllOff.Tip", "把全部模块的启用表清空（不动急停 bit）；所有模块立即卸载并恢复原版计算。"))) request = Request.AllOff;
 
             if (BarButton4(bar, 2, 0, Ui("RimLean.UI.Action.ReleaseKill.Label", "解除急停"), Ui("RimLean.UI.Action.ReleaseKill.Tip", "清掉急停 bit 并删除哨兵文件，使模块恢复按原启用表挂载。仅在急停生效时可点。"))) request = Request.ReleaseKill;
@@ -711,7 +713,7 @@ namespace RimLean
             if (Gate.PerformanceNotice.Length != 0)
             {
                 GUI.color = new Color(1f, 0.7f, 0.3f);
-                GUI.Label(new Rect(inner.x, y, inner.width, 18f), Ui("RimLean.UI.Hud.ConflictNotice", "⚠ 检测到与边缘性能冲突的mod，详见设置页"), hudSubStyle);
+                GUI.Label(new Rect(inner.x, y, inner.width, 18f), Ui("RimLean.UI.Hud.ConflictNotice", "[!] 检测到可能重叠的性能优化Mod，详见设置页"), hudSubStyle);
                 GUI.color = old; y += 20f;
             }
             if (!hudExpanded && hudProblems.Count > 0)
@@ -1112,7 +1114,7 @@ namespace RimLean
             for (int i = 0; i < eventCount; i++) text.AppendLine(Events[(eventCursor - eventCount + i + Events.Length) % Events.Length]);
             text.AppendLine("[metrics]"); text.AppendLine(Gate.Summary);
             text.AppendLine(Gate.CeYieldTableStats());   
-            text.AppendLine(Gate.PerformanceNotice); text.AppendLine(Probe.Diagnostics()); text.AppendLine(R03.Diagnostics()); text.AppendLine(R09.Diagnostics()); text.AppendLine(R15.Diagnostics()); text.AppendLine(R07.Diagnostics()); text.AppendLine(R12.Diagnostics()); text.AppendLine(R22.Diagnostics()); text.AppendLine(R06.Diagnostics()); text.AppendLine(N1.Diagnostics()); text.AppendLine(N10.Diagnostics()); text.AppendLine(N11.Diagnostics()); text.AppendLine(N12.Diagnostics()); text.AppendLine(N13.Diagnostics()); text.AppendLine(N14.Diagnostics()); text.AppendLine(N15.Diagnostics()); text.AppendLine(N16.Diagnostics()); text.AppendLine(N17.Diagnostics()); text.AppendLine(N2.Diagnostics()); text.AppendLine(N3.Diagnostics()); text.AppendLine(N4.Diagnostics()); text.AppendLine(N5.Diagnostics()); text.AppendLine(N6.Diagnostics()); text.AppendLine(N7.Diagnostics()); text.AppendLine(N8.Diagnostics()); text.AppendLine(N9.Diagnostics()); text.AppendLine(R01.Diagnostics()); text.AppendLine(R02.Diagnostics()); text.AppendLine(R04.Diagnostics()); text.AppendLine(R05.Diagnostics()); text.AppendLine(R08.Diagnostics()); text.AppendLine(R10.Diagnostics()); text.AppendLine(R13.Diagnostics()); text.AppendLine(R16.Diagnostics()); text.AppendLine(R17.Diagnostics()); text.AppendLine(R18.Diagnostics()); text.AppendLine(R19.Diagnostics()); text.AppendLine(R20.Diagnostics());
+            text.AppendLine(Gate.PerformanceNotice); text.AppendLine(Gate.DiagnosticHighPatchModsNote); text.AppendLine(Probe.Diagnostics()); text.AppendLine(R03.Diagnostics()); text.AppendLine(R09.Diagnostics()); text.AppendLine(R15.Diagnostics()); text.AppendLine(R07.Diagnostics()); text.AppendLine(R12.Diagnostics()); text.AppendLine(R22.Diagnostics()); text.AppendLine(R06.Diagnostics()); text.AppendLine(N1.Diagnostics()); text.AppendLine(N10.Diagnostics()); text.AppendLine(N11.Diagnostics()); text.AppendLine(N12.Diagnostics()); text.AppendLine(N13.Diagnostics()); text.AppendLine(N14.Diagnostics()); text.AppendLine(N15.Diagnostics()); text.AppendLine(N16.Diagnostics()); text.AppendLine(N17.Diagnostics()); text.AppendLine(N2.Diagnostics()); text.AppendLine(N3.Diagnostics()); text.AppendLine(N4.Diagnostics()); text.AppendLine(N5.Diagnostics()); text.AppendLine(N6.Diagnostics()); text.AppendLine(N7.Diagnostics()); text.AppendLine(N8.Diagnostics()); text.AppendLine(N9.Diagnostics()); text.AppendLine(R01.Diagnostics()); text.AppendLine(R02.Diagnostics()); text.AppendLine(R04.Diagnostics()); text.AppendLine(R05.Diagnostics()); text.AppendLine(R08.Diagnostics()); text.AppendLine(R10.Diagnostics()); text.AppendLine(R13.Diagnostics()); text.AppendLine(R16.Diagnostics()); text.AppendLine(R17.Diagnostics()); text.AppendLine(R18.Diagnostics()); text.AppendLine(R19.Diagnostics()); text.AppendLine(R20.Diagnostics());
             text.AppendLine("[exception-report]"); text.AppendLine(Probe.ExceptionReportSummary());
             text.AppendLine("[log-dir]"); text.AppendLine(Probe.LogDirStatusLine());
             text.AppendLine("linkAccepted=" + System.Threading.Interlocked.Read(ref LinkEndpoint.Accepted));

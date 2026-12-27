@@ -375,6 +375,9 @@ namespace RimLean
             if (mb == null) return outp;
             byte[] il = mb.GetILAsByteArray();
             if (il == null) return outp;
+            Type[] gta = null, gma = null;
+            try { if (m.DeclaringType != null && m.DeclaringType.IsGenericType) gta = m.DeclaringType.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1723.decode"); }
+            try { if (m.IsGenericMethod) gma = m.GetGenericArguments(); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1723.decode"); }
             int i = 0;
             while (i < il.Length)
             {
@@ -404,9 +407,9 @@ namespace RimLean
                     
                     switch (op.OperandType)
                     {
-                        case OperandType.InlineMethod: operand = SafeMember(m.Module, BitConverter.ToInt32(il, i), true); break;
-                        case OperandType.InlineField: operand = SafeMember(m.Module, BitConverter.ToInt32(il, i), false); break;
-                        case OperandType.InlineType: operand = SafeType(m.Module, BitConverter.ToInt32(il, i)); break;
+                        case OperandType.InlineMethod: operand = SafeMember(m.Module, BitConverter.ToInt32(il, i), true, gta, gma); break;
+                        case OperandType.InlineField: operand = SafeMember(m.Module, BitConverter.ToInt32(il, i), false, gta, gma); break;
+                        case OperandType.InlineType: operand = SafeType(m.Module, BitConverter.ToInt32(il, i), gta, gma); break;
                     }
                     if (operand == null)
                     {
@@ -425,15 +428,15 @@ namespace RimLean
             return outp;
         }
 
-        private static object SafeMember(Module mod, int tok, bool method)
+        private static object SafeMember(Module mod, int tok, bool method, Type[] gta, Type[] gma)
         {
-            try { return method ? (object)mod.ResolveMethod(tok) : mod.ResolveField(tok); }
-            catch (Exception e) { Probe.ReportException(Slot, "G1723", e); return null; }
+            try { return method ? (object)mod.ResolveMethod(tok, gta, gma) : mod.ResolveField(tok, gta, gma); }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1723.decode"); return null; }
         }
 
-        private static object SafeType(Module mod, int tok)
+        private static object SafeType(Module mod, int tok, Type[] gta, Type[] gma)
         {
-            try { return mod.ResolveType(tok); } catch (Exception e) { Probe.ReportException(Slot, "G1723", e); return null; }
+            try { return mod.ResolveType(tok, gta, gma); } catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1723.decode"); return null; }
         }
 
         private static int CountCall(List<CodeInstruction> body, MethodInfo target)

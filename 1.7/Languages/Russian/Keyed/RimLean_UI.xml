@@ -31,12 +31,12 @@
 После включения глобально обязательные элементы записываются покадрово в каталог журналов (по умолчанию Config\RimLeanLogs, JSONL): TicksThisFrame, множитель (в коде читается TickRateMultiplier, не восстанавливается по названию скоростного режима HUD), миллисекунды кадра, покадровый предикат завершения тика, собственные накладные расходы зонда (метазонд).
 Первая строка всегда содержит версию схемы, версию игры, sha16 сборки этого dll, список модулей; файлы без хэша сборки нельзя объединять с данными других версий.
 При выключении покадрово остаётся только одна статическая bool-ветка, без какой-либо записи файлов и выделения строк; при включении используется буфер записи, запись на диск не чаще одного раза в секунду, ротация по сеансам игры, автоматическое усечение при превышении предела объёма.
-⚠ Данные помечены «ограниченная достоверность» и используются только как подсказки для расследования, а не как выводы о производительности.</RimLean.UI.Probe.ToggleTooltip>
+[!] Данные помечены «ограниченная достоверность» и используются только как подсказки для расследования, а не как выводы о производительности.</RimLean.UI.Probe.ToggleTooltip>
   <RimLean.UI.List.SessionDigestHeader>── Сводка по понижению/передаче этой сессии (всего {0} пунктов) ──</RimLean.UI.List.SessionDigestHeader>
   <RimLean.UI.List.SessionDigestMore>…ещё {0} элементов, нажмите «Экспорт диагностики» в нижней панели, чтобы увидеть все.</RimLean.UI.List.SessionDigestMore>
   <RimLean.UI.List.FooterRenderError>Аномалия отображения информации в конце: {0}</RimLean.UI.List.FooterRenderError>
   <RimLean.UI.List.SessionDigestHeaderShort>── Резюме понижения/передачи этой сессии ──</RimLean.UI.List.SessionDigestHeaderShort>
-  <RimLean.UI.DebugForce.ActiveBanner>⚠ Отладка принудительно включена (защита пропущена, не играйте долго!) | Обход={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.ActiveBanner>[!] Отладка принудительно включена (защита пропущена, не играйте долго!) | Обход={0}</RimLean.UI.DebugForce.ActiveBanner>
   <RimLean.UI.DebugForce.InactiveHint>Принудительный режим не включен (обход всех самопроверок и откатов, только для разработки и тестирования)</RimLean.UI.DebugForce.InactiveHint>
   <RimLean.UI.Preset.Conservative.Label>Умный консервативный</RimLean.UI.Preset.Conservative.Label>
   <RimLean.UI.Preset.Conservative.Tip>Отбор на месте: только модули с низким риском и высокой эквивалентностью, без известных конфликтов и прошедшие проверку.</RimLean.UI.Preset.Conservative.Tip>
@@ -70,7 +70,7 @@
   <RimLean.UI.Hud.Health.Running>Модули: {0} работают</RimLean.UI.Hud.Health.Running>
   <RimLean.UI.Hud.Health.Waiting>· {0} ожидают подтверждения</RimLean.UI.Hud.Health.Waiting>
   <RimLean.UI.Hud.Health.Blocked>· {0} понижены</RimLean.UI.Hud.Health.Blocked>
-  <RimLean.UI.Hud.ConflictNotice>⚠ Обнаружен мод, конфликтующий с RimLean; подробности в настройках</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.ConflictNotice>[!] Обнаружен мод, конфликтующий с RimLean; подробности в настройках</RimLean.UI.Hud.ConflictNotice>
   <RimLean.UI.Hud.MoreProblems>…ещё {0} элементов, нажмите «Подробности», чтобы увидеть все</RimLean.UI.Hud.MoreProblems>
   <RimLean.UI.Hud.TechHeader>──── Технические детали (для отладки, можно не читать) ────</RimLean.UI.Hud.TechHeader>
   <RimLean.UI.Tip.M01>Сохраняет исходную семантику отмены регистрации, при попадании экономит одно сканирование. Автоматически отключается при изменении интерфейсов сравнения или зависимостей.</RimLean.UI.Tip.M01>

@@ -388,6 +388,14 @@ namespace RimLean
             if (State == null || !Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }   // 门未开 → 放行原实现
             try
             {
+                if (Current.Game == null)
+                {
+                    // 主菜单期无局：Find.TickManager getter 自身解引用 Current.Game 会抛
+                    // NullReferenceException（下面的 tm==null 判断够不着）⇒ 先判空、复位记忆、放行原实现
+                    s_lastTick = int.MinValue;
+                    s_lastEpoch = int.MinValue;
+                    return true;
+                }
                 Verse.TickManager tm = Find.TickManager;
                 if (tm == null)
                 {
@@ -421,6 +429,7 @@ namespace RimLean
         {
             try
             {
+                if (Current.Game == null) return;   // 主菜单期无局：静默早退，不碰 Find.TickManager、不记异常账
                 Verse.TickManager tm = Find.TickManager;
                 if (tm == null) return;
                 s_lastTick = tm.TicksGame;

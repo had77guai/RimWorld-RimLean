@@ -32,12 +32,12 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
 开启后把全局必采项逐帧写进日志目录（默认 Config\RimLeanLogs，JSONL）：TicksThisFrame、倍率（代码内读 TickRateMultiplier，不从 HUD 速档名反推）、帧毫秒、逐帧 tick 完成判别式、探针自身开销（元探针）。
 首行固定含 schema 版本、游戏版本、本 dll 构建 sha16、模块清单；无构建哈希的文件不可与其它版本数据 join。
 关闭时逐帧只有一次静态 bool 分支，无任何文件写入与字符串分配；开启时写缓冲、至多每秒写盘一次、按局轮换、容量上限自动截断。
-⚠ 数据带「可信度受限」标记，只用于排查线索，不作为性能结论。</RimLean.UI.Probe.ToggleTooltip>
+[!] 数据带「可信度受限」标记，只用于排查线索，不作为性能结论。</RimLean.UI.Probe.ToggleTooltip>
   <RimLean.UI.List.SessionDigestHeader>── 本次会话降级/让渡摘要（共 {0} 条） ──</RimLean.UI.List.SessionDigestHeader>
   <RimLean.UI.List.SessionDigestMore>…另有 {0} 条，点底栏「导出诊断」看全。</RimLean.UI.List.SessionDigestMore>
   <RimLean.UI.List.FooterRenderError>尾部信息渲染异常：{0}</RimLean.UI.List.FooterRenderError>
   <RimLean.UI.List.SessionDigestHeaderShort>── 本次会话降级/让渡摘要 ──</RimLean.UI.List.SessionDigestHeaderShort>
-  <RimLean.UI.DebugForce.ActiveBanner>⚠ 开发者强制模式已生效（跳过保护，勿久玩！）｜绕过={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.ActiveBanner>[!] 开发者强制模式已生效（跳过保护，勿久玩！）｜绕过={0}</RimLean.UI.DebugForce.ActiveBanner>
   <RimLean.UI.DebugForce.InactiveHint>未开启开发者强制模式（会绕过全部自检与回退保护，仅限开发测试）</RimLean.UI.DebugForce.InactiveHint>
   <RimLean.UI.Preset.Conservative.Label>智能保守</RimLean.UI.Preset.Conservative.Label>
   <RimLean.UI.Preset.Conservative.Tip>当场筛选：仅低风险强等价、无已知冲突且校验通过的模块。</RimLean.UI.Preset.Conservative.Tip>
@@ -52,7 +52,7 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
   <RimLean.UI.Action.ImportConfig.Label>导入配置</RimLean.UI.Action.ImportConfig.Label>
   <RimLean.UI.Action.ImportConfig.Tip>读取同一路径的版本1配置；任何非法输入都保持当前设置。</RimLean.UI.Action.ImportConfig.Tip>
   <RimLean.UI.Action.ExportDiagnostic.Label>导出诊断</RimLean.UI.Action.ExportDiagnostic.Label>
-  <RimLean.UI.Action.ExportDiagnostic.Tip>导出mod列表、模块状态、预设结果、降级摘要及Debug绕过审计；不含对话或凭据。</RimLean.UI.Action.ExportDiagnostic.Tip>
+  <RimLean.UI.Action.ExportDiagnostic.Tip>导出mod列表、模块状态、预设结果、降级摘要及Debug绕过核查记录；不含对话或凭据。</RimLean.UI.Action.ExportDiagnostic.Tip>
   <RimLean.UI.Action.AllOff.Label>全部关闭</RimLean.UI.Action.AllOff.Label>
   <RimLean.UI.Action.AllOff.Tip>把全部模块的启用表清空（不改动急停标记）；所有模块立即卸载并恢复原版计算。</RimLean.UI.Action.AllOff.Tip>
   <RimLean.UI.Action.ReleaseKill.Label>解除急停</RimLean.UI.Action.ReleaseKill.Label>
@@ -72,7 +72,7 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
   <RimLean.UI.Hud.Health.Running>模块：{0} 运行中</RimLean.UI.Hud.Health.Running>
   <RimLean.UI.Hud.Health.Waiting>· {0} 等确认</RimLean.UI.Hud.Health.Waiting>
   <RimLean.UI.Hud.Health.Blocked>· {0} 已降级</RimLean.UI.Hud.Health.Blocked>
-  <RimLean.UI.Hud.ConflictNotice>⚠ 检测到与边缘性能冲突的mod，详见设置页</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.ConflictNotice>[!] 检测到与边缘性能冲突的mod，详见设置页</RimLean.UI.Hud.ConflictNotice>
   <RimLean.UI.Hud.MoreProblems>…另有 {0} 条，点「详情」看全</RimLean.UI.Hud.MoreProblems>
   <RimLean.UI.Hud.TechHeader>──── 技术明细（调试用，可不读）────</RimLean.UI.Hud.TechHeader>
   <RimLean.UI.Tip.M01>保留原版的注销语义，命中时少一次扫描；比较接口或依赖发生变化时自动禁用。</RimLean.UI.Tip.M01>

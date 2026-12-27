@@ -110,7 +110,7 @@ namespace RimLean
             "        **缺陷成本本体不在它们体内**，故不需要、也没有在它们身上建第二套机制。\n" +
             "    ⇒ 缺陷点名的成本本体（逐药品重复的全库 Pawn 扫描）**已全覆盖**，记为「已修复」。\n" +
             "\n" +
-            "⚠ **同维度的相邻条目不因本模块记「已修复」**\n" +
+            "[!] **同维度的相邻条目不因本模块记「已修复」**\n" +
             "  那条点名的 14 个方法里包含 `DefsFromRecipeMakers` / `NewBlueprintDef_Thing` /\n" +
             "  `AddImpliedDef` / `DefDatabase.SetIndices` 等，断言的是「两阶段隐式 Def 生成\n" +
             "  **使 ThingDef 库体量近乎倍增**、全部下游 O(AllDefs) 阶段承接该膨胀」。\n" +
@@ -131,7 +131,7 @@ namespace RimLean
             "  · **线程**：`DrugAdministerDefs` 是 Def 生成期**单线程**消费；本模块缓存无锁，\n" +
             "    若被并发调用则退化为「缓存可能被另一线程重建」的最坏情形 —— 仍返回**正确答案**，\n" +
             "    只是可能少一次命中（fail-safe，非 fail-open）。\n" +
-            "  · ⚠ **已声明的残余假设**：若有 mod 在**同一 Count 下原地改写某个已有 ThingDef 的\n" +
+            "  · [!] **已声明的残余假设**：若有 mod 在**同一 Count 下原地改写某个已有 ThingDef 的\n" +
             "    category 或 race**，本模块会读到旧结果。原版 1.7 与全程序集检索范围内\n" +
             "    **无此写法**（category/race 是 Def 载入期一次性赋值字段）。\n" +
             "安全阀\n" +
@@ -145,7 +145,7 @@ namespace RimLean
             "  1. RimWorld.RecipeDefGenerator+<>c::<DrugAdministerDefs>b__5_1(Verse.ThingDef)\n" +
             "     —— 内层「全库 Pawn 扫描」谓词的按 AllDefs 快照记忆化\n" +
             "     （Prefix 返回 true 即放行原判定；命中缓存时写 __result 并 return false 跳过）。\n" +
-            "⚠ 目标冲突声明：本模块只碰上述**一个编译器生成的闭包谓词**，\n" +
+            "[!] 目标冲突声明：本模块只碰上述**一个编译器生成的闭包谓词**，\n" +
             "  **不碰** `Verse.DirectXmlCrossRefLoader::ResolveAllWantedCrossReferences`\n" +
             "  （已由 N9 覆盖）、**不碰** `Verse.Log::Message`\n" +
             "  （已由 R07/R27 覆盖）、**不碰** `ParseHelper::ParseAction`\n" +
@@ -391,13 +391,14 @@ namespace RimLean
             {
                 Type[] ga = (ctx.DeclaringType != null && ctx.DeclaringType.IsGenericType)
                     ? ctx.DeclaringType.GetGenericArguments() : null;
-                MemberInfo mi = ctx.Module.ResolveMember(token, ga, null);
+                Type[] gma = ctx.IsGenericMethod ? ctx.GetGenericArguments() : null;
+                MemberInfo mi = ctx.Module.ResolveMember(token, ga, gma);
                 if (mi == null) return "";
                 string dt = mi.DeclaringType != null ? mi.DeclaringType.FullName : "";
                 if (dt == null) dt = "";
                 return dt + "::" + mi.Name;
             }
-            catch (Exception e) { Probe.ReportException(Slot, "G1858", e); return ""; }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1858.decode"); return ""; }
         }
 
         private static bool IsWriteFamily(OpCode op)

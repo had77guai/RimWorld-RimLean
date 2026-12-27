@@ -32,12 +32,12 @@ TPS wird im HUD selbst gemessen (pro Sekunde aus den Spiel-Tick-Schritten neu be
 Wenn er an ist, werden die globalen Pflichtmesspunkte Frame für Frame in das Protokollverzeichnis (Standard Config\RimLeanLogs, JSONL) geschrieben: TicksThisFrame, Multiplikator (im Code als TickRateMultiplier gelesen, nicht aus den HUD-Geschwindigkeitsangaben zurückgerechnet), Frame-Millisekunden, Diskriminante für den Tick-Abschluss pro Frame und eigener Sondenaufwand (Meta-Sonde).
 Die erste Zeile enthält fest Schema-Version, Spielversion, SHA16 des DLL-Builds und Modulaufstellung; Dateien ohne Build-Hash dürfen nicht mit Daten anderer Versionen zusammengeführt werden.
 Im ausgeschalteten Zustand gibt es pro Frame nur einen statischen booleschen Zweig, keine Dateischreibungen und keine String-Zuweisungen; im eingeschalteten Zustand Schreibpuffer, höchstens einmal pro Sekunde auf die Festplatte, rotierend pro Spielrunde, Kapazitätslimit wird automatisch abgeschnitten.
-⚠ Daten sind als „eingeschränkt vertrauenswürdig“ markiert und dienen nur als Hinweis zur Fehlersuche, nicht zur Leistungsbewertung.</RimLean.UI.Probe.ToggleTooltip>
+[!] Daten sind als „eingeschränkt vertrauenswürdig“ markiert und dienen nur als Hinweis zur Fehlersuche, nicht zur Leistungsbewertung.</RimLean.UI.Probe.ToggleTooltip>
   <RimLean.UI.List.SessionDigestHeader>── Übersicht über Herabstufungen/Weitergaben in dieser Sitzung ({0} Einträge) ──</RimLean.UI.List.SessionDigestHeader>
   <RimLean.UI.List.SessionDigestMore>…{0} weitere; unten auf „Diagnose exportieren“ klicken, um alle zu sehen.</RimLean.UI.List.SessionDigestMore>
   <RimLean.UI.List.FooterRenderError>Fehler beim Zeichnen der Fußzeile: {0}</RimLean.UI.List.FooterRenderError>
   <RimLean.UI.List.SessionDigestHeaderShort>── Übersicht über Herabstufungen/Weitergaben in dieser Sitzung ──</RimLean.UI.List.SessionDigestHeaderShort>
-  <RimLean.UI.DebugForce.ActiveBanner>⚠ Der Entwickler-Zwangsmodus ist aktiv (Schutz wird umgangen, nicht lange spielen!) | Umgehungen={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.ActiveBanner>[!] Der Entwickler-Zwangsmodus ist aktiv (Schutz wird umgangen, nicht lange spielen!) | Umgehungen={0}</RimLean.UI.DebugForce.ActiveBanner>
   <RimLean.UI.DebugForce.InactiveHint>Entwickler-Zwangsmodus ist aus (umgeht alle Selbstprüfungen und Rückfallebenen, nur für Entwicklungs- und Testzwecke)</RimLean.UI.DebugForce.InactiveHint>
   <RimLean.UI.Preset.Conservative.Label>Intelligent konservativ</RimLean.UI.Preset.Conservative.Label>
   <RimLean.UI.Preset.Conservative.Tip>Direktauswahl: nur Module mit geringem Risiko und starker Äquivalenz, ohne bekannte Konflikte und mit bestandener Prüfung.</RimLean.UI.Preset.Conservative.Tip>
@@ -71,7 +71,7 @@ Im ausgeschalteten Zustand gibt es pro Frame nur einen statischen booleschen Zwe
   <RimLean.UI.Hud.Health.Running>Module: {0} laufen</RimLean.UI.Hud.Health.Running>
   <RimLean.UI.Hud.Health.Waiting>· {0} wartet auf Bestätigung</RimLean.UI.Hud.Health.Waiting>
   <RimLean.UI.Hud.Health.Blocked>· {0} wurde herabgestuft</RimLean.UI.Hud.Health.Blocked>
-  <RimLean.UI.Hud.ConflictNotice>⚠ Ein Mod-Konflikt mit RimLean wurde erkannt; siehe Einstellungen</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.ConflictNotice>[!] Ein Mod-Konflikt mit RimLean wurde erkannt; siehe Einstellungen</RimLean.UI.Hud.ConflictNotice>
   <RimLean.UI.Hud.MoreProblems>…{0} weitere Probleme; auf „Details“ klicken, um alle zu sehen</RimLean.UI.Hud.MoreProblems>
   <RimLean.UI.Hud.TechHeader>──── Technische Details (zur Fehlerbehebung, kann ignoriert werden) ────</RimLean.UI.Hud.TechHeader>
   <RimLean.UI.Tip.M01>Behält die ursprüngliche Abmelde-Semantik bei und spart bei einem Treffer einen Scan; bei Änderungen an Vergleichsschnittstellen oder Abhängigkeiten wird es automatisch deaktiviert.</RimLean.UI.Tip.M01>

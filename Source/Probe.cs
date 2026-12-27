@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -396,8 +396,8 @@ namespace RimLean
                     + "｜共存放行策略=" + TopCodes(s_coexistAllowCodes)
                     + "｜共存拦截=" + CoexistStats.CoexistBlock
                     + "｜共存让渡=" + CoexistStats.CoexistYield
-                    + "｜画像ms=" + CoexistStats.ProfileMs
-                    + "｜画像缓存=" + CoexistStats.ProfileCacheHits + "/" + CoexistStats.ProfileCacheMisses
+                    + "｜分析ms=" + CoexistStats.ProfileMs
+                    + "｜分析缓存=" + CoexistStats.ProfileCacheHits + "/" + CoexistStats.ProfileCacheMisses
                     + "｜局部锚点核验=" + CoexistStats.LocalAnchorVerified + "/" + CoexistStats.LocalAnchorFailed);
                 EmitDetail(m);
             }

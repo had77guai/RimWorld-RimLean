@@ -31,12 +31,12 @@
 オンにすると、グローバル必須項目を毎フレーム、ログディレクトリ（既定 Config\RimLeanLogs、JSONL）へ書き込みます：TicksThisFrame、速度倍率（コード内の TickRateMultiplier を読み取り、HUD の速度表示から逆算しない）、フレームミリ秒、フレームごとの tick 完了判定式、プローブ自身のオーバーヘッド（メタプローブ）。
 先頭行にはスキーマバージョン、ゲームバージョン、本 DLL のビルド SHA16、モジュール一覧が固定で含まれます；ビルドハッシュのないファイルは他バージョンのデータと結合できません。
 オフのときは毎フレーム 1 回の静的 bool 分岐のみで、ファイル書き込みも文字列割り当てもありません；オンのときは書き込みをバッファし、最大でも毎秒 1 回ディスクへ書き出し、セーブごとにローテーションし、容量上限で自動的に切り詰めます。
-⚠ データには「信頼度制限」の印が付いています。あくまでトラブルシューティングの手がかり用で、パフォーマンスの結論には使用しないでください。</RimLean.UI.Probe.ToggleTooltip>
+[!] データには「信頼度制限」の印が付いています。あくまでトラブルシューティングの手がかり用で、パフォーマンスの結論には使用しないでください。</RimLean.UI.Probe.ToggleTooltip>
   <RimLean.UI.List.SessionDigestHeader>── 今回のセッションの降格／譲渡概要（全 {0} 件） ──</RimLean.UI.List.SessionDigestHeader>
   <RimLean.UI.List.SessionDigestMore>…ほかに {0} 件あります。下部の「診断をエクスポート」ですべて確認できます。</RimLean.UI.List.SessionDigestMore>
   <RimLean.UI.List.FooterRenderError>フッター情報の描画エラー：{0}</RimLean.UI.List.FooterRenderError>
   <RimLean.UI.List.SessionDigestHeaderShort>── 今回のセッションの降格／譲渡概要 ──</RimLean.UI.List.SessionDigestHeaderShort>
-  <RimLean.UI.DebugForce.ActiveBanner>⚠ 開発者強制モードが有効です（保護を迂回、長時間プレイしないでください！）｜バイパス={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.ActiveBanner>[!] 開発者強制モードが有効です（保護を迂回、長時間プレイしないでください！）｜バイパス={0}</RimLean.UI.DebugForce.ActiveBanner>
   <RimLean.UI.DebugForce.InactiveHint>開発者強制モードは無効です（すべての自己検査のフォールバックを迂回、開発テスト専用）</RimLean.UI.DebugForce.InactiveHint>
   <RimLean.UI.Preset.Conservative.Label>スマート保守</RimLean.UI.Preset.Conservative.Label>
   <RimLean.UI.Preset.Conservative.Tip>その場で選別：低リスクで強く等価、既知の競合がなく、検証に合格したモジュールのみ。</RimLean.UI.Preset.Conservative.Tip>
@@ -71,7 +71,7 @@
   <RimLean.UI.Hud.Health.Running>モジュール：{0} 実行中</RimLean.UI.Hud.Health.Running>
   <RimLean.UI.Hud.Health.Waiting>· {0} は確認待ち</RimLean.UI.Hud.Health.Waiting>
   <RimLean.UI.Hud.Health.Blocked>· {0} は降格</RimLean.UI.Hud.Health.Blocked>
-  <RimLean.UI.Hud.ConflictNotice>⚠ RimLean と競合する mod が検出されました。設定ページを確認してください</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.ConflictNotice>[!] RimLean と競合する mod が検出されました。設定ページを確認してください</RimLean.UI.Hud.ConflictNotice>
   <RimLean.UI.Hud.MoreProblems>…ほかに {0} 件あります。「詳細」を押すとすべて表示されます</RimLean.UI.Hud.MoreProblems>
   <RimLean.UI.Hud.TechHeader>──── 技術詳細（デバッグ用・読む必要はありません）────</RimLean.UI.Hud.TechHeader>
   <RimLean.UI.Tip.M01>元の登録解除の意味を保ち、命中ごとにスキャンが 1 回減ります。比較インターフェースや依存関係が変わると自動的に無効化されます。</RimLean.UI.Tip.M01>

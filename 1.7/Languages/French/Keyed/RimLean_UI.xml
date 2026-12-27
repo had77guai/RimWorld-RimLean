@@ -32,12 +32,12 @@ Le TPS est mesuré par le HUD lui-même (recalculé chaque seconde à partir des
 Lorsqu'il est activé, les échantillons obligatoires globaux sont écrits à chaque image dans le dossier des journaux (par défaut Config\RimLeanLogs, JSONL) : TicksThisFrame, multiplicateur (lu dans le code via TickRateMultiplier, non déduit du libellé de vitesse du HUD), ms par image, indicateur d'achèvement du tick par image, surcharge propre de la sonde (méta-sonde).
 La première ligne contient toujours la version du schéma, la version du jeu, le sha16 du build de cette DLL et la liste des modules ; les fichiers sans hash de build ne doivent pas être combinés avec des données d'autres versions.
 Lorsque l'interrupteur est désactivé, chaque image ne coûte qu'une branche booléenne statique, sans écriture de fichier ni allocation de chaîne ; lorsqu'il est activé, les écritures sont tamponnées, vidées au plus une fois par seconde, avec rotation par sauvegarde et troncature automatique à la taille maximale.
-⚠ Données marquées « confiance limitée » : elles ne servent qu'à orienter le diagnostic, jamais à conclure sur les performances.</RimLean.UI.Probe.ToggleTooltip>
+[!] Données marquées « confiance limitée » : elles ne servent qu'à orienter le diagnostic, jamais à conclure sur les performances.</RimLean.UI.Probe.ToggleTooltip>
   <RimLean.UI.List.SessionDigestHeader>── Résumé des rétrogradations/cessions de la session ({0} entrées) ──</RimLean.UI.List.SessionDigestHeader>
   <RimLean.UI.List.SessionDigestMore>…{0} de plus ; cliquez sur « Exporter le diagnostic » en bas de la fenêtre pour tout voir.</RimLean.UI.List.SessionDigestMore>
   <RimLean.UI.List.FooterRenderError>Erreur de rendu des informations du pied de page : {0}</RimLean.UI.List.FooterRenderError>
   <RimLean.UI.List.SessionDigestHeaderShort>── Résumé des rétrogradations/cessions de la session ──</RimLean.UI.List.SessionDigestHeaderShort>
-  <RimLean.UI.DebugForce.ActiveBanner>⚠ Le mode développeur forcé est actif (protection contournée, ne jouez pas longtemps !) | contournements={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.ActiveBanner>[!] Le mode développeur forcé est actif (protection contournée, ne jouez pas longtemps !) | contournements={0}</RimLean.UI.DebugForce.ActiveBanner>
   <RimLean.UI.DebugForce.InactiveHint>Mode développeur forcé désactivé (contourne tous les contrôles automatiques de repli ; réservé aux tests de développement)</RimLean.UI.DebugForce.InactiveHint>
   <RimLean.UI.Preset.Conservative.Label>Conservateur intelligent</RimLean.UI.Preset.Conservative.Label>
   <RimLean.UI.Preset.Conservative.Tip>Filtrage à la volée : seuls les modules à faible risque, à équivalence forte, sans conflit connu et ayant passé la validation.</RimLean.UI.Preset.Conservative.Tip>
@@ -71,7 +71,7 @@ Lorsque l'interrupteur est désactivé, chaque image ne coûte qu'une branche bo
   <RimLean.UI.Hud.Health.Running>Modules : {0} en cours d'exécution</RimLean.UI.Hud.Health.Running>
   <RimLean.UI.Hud.Health.Waiting>· {0} en attente de confirmation</RimLean.UI.Hud.Health.Waiting>
   <RimLean.UI.Hud.Health.Blocked>· {0} rétrogradés</RimLean.UI.Hud.Health.Blocked>
-  <RimLean.UI.Hud.ConflictNotice>⚠ Un mod en conflit avec RimLean a été détecté ; voir les paramètres</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.ConflictNotice>[!] Un mod en conflit avec RimLean a été détecté ; voir les paramètres</RimLean.UI.Hud.ConflictNotice>
   <RimLean.UI.Hud.MoreProblems>…{0} de plus ; cliquez sur « Détails » pour tout voir</RimLean.UI.Hud.MoreProblems>
   <RimLean.UI.Hud.TechHeader>──── Détails techniques (pour le débogage, lecture facultative) ────</RimLean.UI.Hud.TechHeader>
   <RimLean.UI.Tip.M01>Conserve la sémantique de désenregistrement d'origine et économise un scan à chaque activation. Se désactive automatiquement si les interfaces de comparaison ou les dépendances changent.</RimLean.UI.Tip.M01>

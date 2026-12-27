@@ -152,7 +152,7 @@ namespace RimLean
             "    `Dictionary<IntVec3,ThingDef>`（条目数 ≤ 被查询过的格数；山地图数千~数万格，\n" +
             "    约 0.2~1 MB），`Init` 换实例时整体丢弃，不跨图残留。\n" +
             "  · **线程**：地图生成为单线程（与 G1798 前例相同）；本模块无锁。\n" +
-            "  · ⚠ **已声明的残余假设**：若有 mod **原地改写某个已存在 RockNoise 的 noise/rockDef\n" +
+            "  · [!] **已声明的残余假设**：若有 mod **原地改写某个已存在 RockNoise 的 noise/rockDef\n" +
             "    字段**而既不调 `RockNoises::Init` 也不改变列表 Count，本模块会读到旧值。\n" +
             "    原版 1.7 与本次全程序集检索范围内**无此写法**（噪声对象只在 Init 里 newobj）。\n" +
             "安全阀\n" +
@@ -166,7 +166,7 @@ namespace RimLean
             "挂载点（一个，Targets 如实返回，供冲突检查按真实身份比对）\n" +
             "  1. RimWorld.GenStep_RocksFromGrid::RockDefAt(Verse.IntVec3)\n" +
             "     —— 岩石种类判定记忆化（Prefix 命中即回填 __result 并跳过原实现；Postfix 记账入表）。\n" +
-            "⚠ 补丁目标声明：本模块**不碰** `Verse.TerrainGrid::SetTerrain`（已由 G1483 覆盖）、\n" +
+            "[!] 补丁目标声明：本模块**不碰** `Verse.TerrainGrid::SetTerrain`（已由 G1483 覆盖）、\n" +
             "  `Verse.Log::Error`/`Log::Warning`（已由 R07/R27 覆盖）、\n" +
             "  `Verse.Rand::PushState`/`PopState`（已由其他模块覆盖）、\n" +
             "  也**不碰** `GenCollection::RandomElementByWeight`（已由 G1798 覆盖）。";
@@ -392,13 +392,14 @@ namespace RimLean
             {
                 Type[] ga = (ctx.DeclaringType != null && ctx.DeclaringType.IsGenericType)
                     ? ctx.DeclaringType.GetGenericArguments() : null;
-                MemberInfo mi = ctx.Module.ResolveMember(token, ga, null);
+                Type[] gma = ctx.IsGenericMethod ? ctx.GetGenericArguments() : null;
+                MemberInfo mi = ctx.Module.ResolveMember(token, ga, gma);
                 if (mi == null) return "";
                 string dt = mi.DeclaringType != null ? mi.DeclaringType.FullName : "";
                 if (dt == null) dt = "";
                 return dt + "::" + mi.Name;
             }
-            catch (Exception e) { Probe.ReportException(Slot, "G1834", e); return ""; }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "G1834.decode"); return ""; }
         }
 
         private static bool IsCallFamily(OpCode op)

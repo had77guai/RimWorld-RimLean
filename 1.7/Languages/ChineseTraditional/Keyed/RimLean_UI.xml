@@ -32,12 +32,12 @@ TPS 由 HUD 自測（每秒用遊戲tick增量重算），不依賴 G1；關閉H
 開啟後把全域必採項逐幀寫進日誌目錄（默認 Config\RimLeanLogs，JSONL）：TicksThisFrame、倍率（程式碼內讀 TickRateMultiplier，不從 HUD 速檔名反推）、幀毫秒、逐幀 tick 完成判別式、探針自身開銷（元探針）。
 首行固定含 schema 版本、遊戲版本、本 dll 建置 sha16、模組清單；無建置哈希的檔案不可與其他版本的資料合併分析。
 關閉時逐幀只有一次靜態 bool 分支，無任何檔案寫入與字串分配；開啟時寫緩衝、至多每秒落盤一次、按局輪換、容量上限自動截斷。
-⚠ 資料帶「可信度受限」標記，只用於排查線索，不作為性能結論。</RimLean.UI.Probe.ToggleTooltip>
+[!] 資料帶「可信度受限」標記，只用於排查線索，不作為性能結論。</RimLean.UI.Probe.ToggleTooltip>
   <RimLean.UI.List.SessionDigestHeader>── 本次會話降級/讓位摘要（共 {0} 條） ──</RimLean.UI.List.SessionDigestHeader>
   <RimLean.UI.List.SessionDigestMore>…另有 {0} 條，點底欄「導出診斷」看全。</RimLean.UI.List.SessionDigestMore>
   <RimLean.UI.List.FooterRenderError>尾部資訊渲染異常：{0}</RimLean.UI.List.FooterRenderError>
   <RimLean.UI.List.SessionDigestHeaderShort>── 本次會話降級/讓位摘要 ──</RimLean.UI.List.SessionDigestHeaderShort>
-  <RimLean.UI.DebugForce.ActiveBanner>⚠ 開發者強制模式已生效（跳過保護，勿久玩！）｜繞過={0}</RimLean.UI.DebugForce.ActiveBanner>
+  <RimLean.UI.DebugForce.ActiveBanner>[!] 開發者強制模式已生效（跳過保護，勿久玩！）｜繞過={0}</RimLean.UI.DebugForce.ActiveBanner>
   <RimLean.UI.DebugForce.InactiveHint>未開啟開發者強制模式（會繞過全部自檢與回退保護，僅限開發測試）</RimLean.UI.DebugForce.InactiveHint>
   <RimLean.UI.Preset.Conservative.Label>智能保守</RimLean.UI.Preset.Conservative.Label>
   <RimLean.UI.Preset.Conservative.Tip>當場篩選：僅低風險強等價、無已知衝突且校驗通過的模組。</RimLean.UI.Preset.Conservative.Tip>
@@ -52,7 +52,7 @@ TPS 由 HUD 自測（每秒用遊戲tick增量重算），不依賴 G1；關閉H
   <RimLean.UI.Action.ImportConfig.Label>導入配置</RimLean.UI.Action.ImportConfig.Label>
   <RimLean.UI.Action.ImportConfig.Tip>讀取同一路徑的版本1配置；任何非法輸入都保持目前設定。</RimLean.UI.Action.ImportConfig.Tip>
   <RimLean.UI.Action.ExportDiagnostic.Label>導出診斷</RimLean.UI.Action.ExportDiagnostic.Label>
-  <RimLean.UI.Action.ExportDiagnostic.Tip>導出mod列表、模組狀態、預設結果、降級摘要及強制模式繞過審計；不含對話或憑據。</RimLean.UI.Action.ExportDiagnostic.Tip>
+  <RimLean.UI.Action.ExportDiagnostic.Tip>導出mod列表、模組狀態、預設結果、降級摘要及強制模式繞過核查記錄；不含對話或憑據。</RimLean.UI.Action.ExportDiagnostic.Tip>
   <RimLean.UI.Action.AllOff.Label>全部關閉</RimLean.UI.Action.AllOff.Label>
   <RimLean.UI.Action.AllOff.Tip>把全部模組的啟用表清空（不動急停 bit）；所有模組立即卸載並恢復原版計算。</RimLean.UI.Action.AllOff.Tip>
   <RimLean.UI.Action.ReleaseKill.Label>解除急停</RimLean.UI.Action.ReleaseKill.Label>
@@ -72,7 +72,7 @@ TPS 由 HUD 自測（每秒用遊戲tick增量重算），不依賴 G1；關閉H
   <RimLean.UI.Hud.Health.Running>模組：{0} 運行中</RimLean.UI.Hud.Health.Running>
   <RimLean.UI.Hud.Health.Waiting>· {0} 等確認</RimLean.UI.Hud.Health.Waiting>
   <RimLean.UI.Hud.Health.Blocked>· {0} 已降級</RimLean.UI.Hud.Health.Blocked>
-  <RimLean.UI.Hud.ConflictNotice>⚠ 檢測到與邊緣性能衝突的mod，詳見設定頁</RimLean.UI.Hud.ConflictNotice>
+  <RimLean.UI.Hud.ConflictNotice>[!] 檢測到與邊緣性能衝突的mod，詳見設定頁</RimLean.UI.Hud.ConflictNotice>
   <RimLean.UI.Hud.MoreProblems>…另有 {0} 條，點「詳情」看全</RimLean.UI.Hud.MoreProblems>
   <RimLean.UI.Hud.TechHeader>──── 技術明細（調試用，可不讀）────</RimLean.UI.Hud.TechHeader>
   <RimLean.UI.Tip.M01>保原註銷語義，命中時少一次掃描。比較介面或依賴變更自動禁用。</RimLean.UI.Tip.M01>
