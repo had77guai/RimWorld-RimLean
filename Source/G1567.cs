@@ -182,7 +182,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(188)，四槽真实分支见 GateInnerMoveNext/AnyFast。
-        private const int Slot = 188;
+        private const int Slot = 186;
 
         public static void Clear()
         {

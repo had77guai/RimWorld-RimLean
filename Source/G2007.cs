@@ -101,7 +101,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(234)，打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。本Prefix内无Gate.CanUse放行门⇒Fallback不适用，守卫1/无效瓦片计Miss。
-        private const int Slot = 233;
+        private const int Slot = 231;
 
         private static void Resolve()
         {
@@ -153,6 +153,7 @@ namespace RimLean
         private static bool Prefix(TileTemperaturesComp __instance, PlanetTile tile, ThingDef animalRace,
                                   ref bool __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             probes++;

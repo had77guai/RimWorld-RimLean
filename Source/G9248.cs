@@ -17,7 +17,7 @@ namespace RimLean
     public static class G9248
     {
         public static ModuleState State;
-        private const int Slot = 768;
+        private const int Slot = 766;
         public const string ContractId = "G9248.OutfitStandInspectString.Memo.v1";
         public const string ContractDescription =
             "改什么：装备架每帧重算检视面板文字时，先比一组廉价状态指纹（存储组引用、可改名标签、成员数、内容物指纹、界面语言、开发模式）；" +
@@ -56,11 +56,17 @@ namespace RimLean
         private static long entries;
         private static long fallbacks;
 
-        [ThreadStatic] private static Key pending;
-        [ThreadStatic] private static bool pendingValid;
 
         private static readonly ConditionalWeakTable<Building_OutfitStand, Entry> cache =
             new ConditionalWeakTable<Building_OutfitStand, Entry>();
+
+        // 前缀 → 后缀的逐调用交接：Armed=false 表示本次命中短路或未交接，后缀必须立刻返回，
+        // 不再读状态（Harmony 在前缀短路时仍会调用后缀，不设这道标志会把短路收益抵消掉）。
+        private struct Pending
+        {
+            public Key K;
+            public bool Armed;
+        }
 
         private struct Key
         {
@@ -137,8 +143,17 @@ namespace RimLean
                     getRenamableLabel = (Func<StorageGroup, string>)Delegate.CreateDelegate(typeof(Func<StorageGroup, string>), getRenamableLabelMi);
                 if (getMemberCountMi != null)
                     getMemberCount = (Func<StorageGroup, int>)Delegate.CreateDelegate(typeof(Func<StorageGroup, int>), getMemberCountMi);
-                if (baseMethod != null)
-                    baseGetter = (Func<ThingWithComps, string>)Delegate.CreateDelegate(typeof(Func<ThingWithComps, string>), baseMethod);
+                // base 串走非虚 Call：委托会虚分派回本补丁目标自身造成无限递归（同 G9246/G9247 范式）。
+                if (baseMethod != null && baseMethod.IsVirtual)
+                {
+                    DynamicMethod dm = new DynamicMethod("G9248_BaseInspect", typeof(string),
+                        new Type[] { typeof(ThingWithComps) }, typeof(G9248).Module, true);
+                    ILGenerator il = dm.GetILGenerator();
+                    il.Emit(OpCodes.Ldarg_0);
+                    il.Emit(OpCodes.Call, baseMethod);
+                    il.Emit(OpCodes.Ret);
+                    baseGetter = (Func<ThingWithComps, string>)dm.CreateDelegate(typeof(Func<ThingWithComps, string>));
+                }
             }
             catch (Exception ex)
             {
@@ -303,12 +318,11 @@ namespace RimLean
         }
 
         [HarmonyPrefix]
-        private static bool Prefix(Building_OutfitStand __instance, ref string __result, ref int __state)
+        private static bool Prefix(Building_OutfitStand __instance, ref string __result, out Pending __state)
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            __state = 0;
-            pendingValid = false;
+            __state = default(Pending);
             if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             try
             {
@@ -326,23 +340,22 @@ namespace RimLean
                 k.contents = ContentsHash(__instance);
                 k.lang = LanguageDatabase.activeLanguage;
                 k.dev = Prefs.DevMode;
-                pending = k;
-                pendingValid = true;
 
                 Entry e;
-                if (!cache.TryGetValue(__instance, out e) || !e.valid) { certainMisses++; if (meter) ModuleProbe.Miss(Slot); return true; }
-                if (!e.key.SameAs(k)) { certainMisses++; if (meter) ModuleProbe.Miss(Slot); return true; }
+                if (!cache.TryGetValue(__instance, out e) || !e.valid) { certainMisses++; __state.K = k; __state.Armed = true; if (meter) ModuleProbe.Miss(Slot); return true; }
+                if (!e.key.SameAs(k)) { certainMisses++; __state.K = k; __state.Armed = true; if (meter) ModuleProbe.Miss(Slot); return true; }
                 string baseText = baseGetter(__instance);
                 if (e.seenBase && string.Equals(e.baseText, baseText))
                 {
                     __result = e.text;
-                    __state = 1;
                     hits++;
                     if (meter) ModuleProbe.Hit(Slot);
                     return false;
                 }
                 e.baseText = baseText;
                 e.seenBase = true;
+                __state.K = k;
+                __state.Armed = true;
                 confirmMisses++;
                 if (meter) ModuleProbe.Miss(Slot);
                 return true;
@@ -351,19 +364,19 @@ namespace RimLean
             {
                 Probe.ReportException(Slot, "G9248", e);
                 fallbacks++;
-                pendingValid = false;
                 return true;
             }
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Building_OutfitStand __instance, string __result, int __state)
+        private static void Postfix(Building_OutfitStand __instance, string __result, Pending __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             
-            // 残留 true 且绕过 finally 清理；现整段纳入同一 try，任一返回路径都经 finally 清槽。
+            // 命中短路（Armed=false）时 Harmony 仍会调本后缀 ⇒ 先看交接标志，未交接绝不写缓存。
             try
             {
-                if (__state != 0 || !pendingValid) return;
+                if (!__state.Armed) return;
                 if (State == null || !State.Active) return;
                 Entry e;
                 if (!cache.TryGetValue(__instance, out e))
@@ -372,12 +385,12 @@ namespace RimLean
                     cache.Add(__instance, e);
                     entries++;
                 }
-                if (!e.key.SameAs(pending))
+                if (!e.key.SameAs(__state.K))
                 {
                     e.seenBase = false;
                     e.baseText = null;
                 }
-                e.key = pending;
+                e.key = __state.K;
                 e.text = __result;
                 e.valid = true;
                 stores++;
@@ -386,10 +399,6 @@ namespace RimLean
             {
                 Probe.ReportException(Slot, "G9248", e);
                 fallbacks++;
-            }
-            finally
-            {
-                pendingValid = false;
             }
         }
     }

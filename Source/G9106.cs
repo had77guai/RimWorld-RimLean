@@ -67,7 +67,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（581）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 580;
+        private const int Slot = 578;
         public const string ContractId = "G9106.Zone.inspect-string-memo.v1";
         public const string ContractDescription =
             "承载 Verse.Zone::GetInspectString@0x060018F4（当前版本 codeSize=67 / 21 条指令 / 实例虚方法）。\n"

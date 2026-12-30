@@ -369,13 +369,13 @@ namespace RimLean
         [HarmonyPostfix]
         private static void AlreadyPostfix(ReservationManager __instance, Pawn claimant,
             LocalTargetInfo target, ReservationLayerDef layer, int toReserveResolved,
-            MemoFrame __state, bool __result)
+            MemoFrame __state, bool __result, bool __runOriginal)
         {
             // ★ 计量：独立「每调用点」。`__state == null` ⇔ 前缀未登记本次调用帧
             //   （域外 / 守卫假 / 前缀抛异常）⇒ 本后缀无帧可写 ⇒ Fallback。
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            if (!InScope(__state, __instance)) { if (meter) ModuleProbe.Fallback(Slot); return; }
+            if (!__runOriginal || State == null || !State.Active || !InScope(__state, __instance)) { if (meter) ModuleProbe.Fallback(Slot); return; }
             if (meter) ModuleProbe.Hit(Slot);
             try
             {

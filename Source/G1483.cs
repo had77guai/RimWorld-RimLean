@@ -136,7 +136,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号。
-        private const int Slot = 180;
+        private const int Slot = 178;
         public const string ContractId = "G1483.D8.2.lightingoverlay-glow-percell-memo.v1";
 
         public const string ContractDescription =
@@ -212,9 +212,11 @@ namespace RimLean
         internal static int[] Stamps = new int[16];
         internal static UnityEngine.Color32[] Vals = new UnityEngine.Color32[16];
         internal static int Gen = 1;
+        // TB-038：Stamps/Vals 只属于 CachedOwner 这一个 GlowGrid 实例；实例切换时由 NoteOwner 整表清零并重置 Gen（命中路径另有 ReferenceEquals 硬比对）
+        internal static GlowGrid CachedOwner;
 
         private static MethodBase cachedTarget, cachedUpdate, cachedSetTerrain;
-        private static FieldInfo fStamps, fVals, fGen;
+        private static FieldInfo fStamps, fVals, fGen, fCachedOwner;
         private static long applied, faults;
 
         static G1483()
@@ -305,6 +307,15 @@ namespace RimLean
             BumpGeneration();
         }
 
+        // ── TB-039：SetTerrain 原体执行后数据才稳定，返回时再递增一次代际（与既有 Prefix 递增叠加为双递增）──
+        // 不新增补丁目标、不计探针（同一次宿主调用已在 Prefix 计 Entered/Hit，避免重复计数）。
+        [HarmonyPostfix]
+        internal static void PostfixSetTerrain(MethodBase __originalMethod)
+        {
+            if (__originalMethod == null || __originalMethod.Name != "SetTerrain") return;
+            BumpGeneration();
+        }
+
         internal static void BumpGeneration()
         {
             try
@@ -321,6 +332,24 @@ namespace RimLean
             {
                 faults++;
                 if (State != null) State.Reason = "G1483代际递增异常/" + Gate.Desc(ex);
+            }
+        }
+
+        // ── TB-038：实例隔离的懒采纳（未命中路径首调；命中路径的引用硬比对在转译 IL 内）──
+        // owner 与缓存不一致（首调/换图/读档后的新 GlowGrid 实例）⇒ 整表清 Stamps 并重置 Gen，再记新 owner。
+        internal static void NoteOwner(GlowGrid owner)
+        {
+            try
+            {
+                if (ReferenceEquals(CachedOwner, owner)) return;
+                Array.Clear(Stamps, 0, Stamps.Length);
+                Gen = 1;
+                CachedOwner = owner;
+            }
+            catch (Exception ex)
+            {
+                faults++;
+                if (State != null) State.Reason = "G1483 NoteOwner异常/" + Gate.Desc(ex);
             }
         }
 
@@ -444,7 +473,9 @@ namespace RimLean
                                 if (t != null && t.Name == "GetAccumulatedGlowAt") { gaga = t; break; }
                             }
                             MethodInfo stash = AccessTools.Method(typeof(G1483), "Stash", null);
-                            if (gaga == null || stash == null)
+                            MethodInfo noteOwner = AccessTools.Method(typeof(G1483), "NoteOwner", null);
+                            MethodInfo refEq = AccessTools.Method(typeof(object), "ReferenceEquals", new Type[] { typeof(object), typeof(object) });
+                            if (gaga == null || stash == null || noteOwner == null || refEq == null)
                             {
                                 applied++;
                                 if (State != null)
@@ -479,6 +510,11 @@ namespace RimLean
                                     outp.Add(new CodeInstruction(OpCodes.Clt));
                                     outp.Add(new CodeInstruction(OpCodes.Brfalse, Lmiss));
                                     
+                                    // TB-038：命中前先比对 ldarg.0 与缓存 owner 实例引用，不等走 miss（换图/读档新实例绝不误命中旧戳）
+                                    outp.Add(new CodeInstruction(OpCodes.Ldarg_0));
+                                    outp.Add(new CodeInstruction(OpCodes.Ldsfld, fCachedOwner));
+                                    outp.Add(new CodeInstruction(OpCodes.Call, refEq));
+                                    outp.Add(new CodeInstruction(OpCodes.Brfalse, Lmiss));
                                     outp.Add(new CodeInstruction(OpCodes.Ldsfld, fStamps));
                                     outp.Add(new CodeInstruction(OpCodes.Ldarg_1));
                                     outp.Add(new CodeInstruction(OpCodes.Ldelem_I4));
@@ -495,6 +531,8 @@ namespace RimLean
                                     // ── 未命中路径：原指令原样搬入 + 写回（标签落在本段第一条）──
                                     CodeInstruction missFirst = new CodeInstruction(OpCodes.Ldarg_0);
                                     outp.Add(missFirst);
+                                    outp.Add(new CodeInstruction(OpCodes.Call, noteOwner));
+                                    outp.Add(new CodeInstruction(OpCodes.Ldarg_0));
                                     outp.Add(new CodeInstruction(OpCodes.Ldarg_1));
                                     outp.Add(new CodeInstruction(OpCodes.Ldc_I4_0));
                                     outp.Add(new CodeInstruction(OpCodes.Call, gaga));
@@ -553,7 +591,8 @@ namespace RimLean
             if (fStamps == null) fStamps = AccessTools.Field(typeof(G1483), "Stamps");
             if (fVals == null) fVals = AccessTools.Field(typeof(G1483), "Vals");
             if (fGen == null) fGen = AccessTools.Field(typeof(G1483), "Gen");
-            if (fStamps == null || fVals == null || fGen == null) { why = "缓存字段解析失败"; return false; }
+            if (fCachedOwner == null) fCachedOwner = AccessTools.Field(typeof(G1483), "CachedOwner");
+            if (fStamps == null || fVals == null || fGen == null || fCachedOwner == null) { why = "缓存字段解析失败"; return false; }
             if (!typeof(UnityEngine.Color32).IsValueType) { why = "UnityEngine.Color32 不是值类型，ldelema/ldobj 方案不成立"; return false; }
             return true;
         }

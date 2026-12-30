@@ -108,7 +108,7 @@ namespace RimLean
         private static Map s_frameMap;      // 同帧记忆：每次 BeginFrame 重写
         private static long calls, hits, rewrites, nops, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(643)，打点见织入替换方法 BeginFrame/CachedCurrentMap（Probe.S2SlotsReady 门控；无运行时 guard⇒fallback 不适用）。
-        private const int Slot = 642;
+        private const int Slot = 640;
 
         public static void Bind(ModuleState state) { State = state; }
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }

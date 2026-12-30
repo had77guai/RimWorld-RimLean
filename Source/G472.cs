@@ -113,7 +113,7 @@ namespace RimLean
         private const int Cap = 5000;
 
         private static int kept, dropped, faults;
-        private const int Slot = 105;
+        private const int Slot = 103;
         private static readonly Dictionary<Type, ICollection> s_queues = new Dictionary<Type, ICollection>();
         private static readonly object s_lock = new object();
 

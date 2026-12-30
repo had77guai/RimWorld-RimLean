@@ -265,7 +265,7 @@ namespace RimLean
 
         private static long hits, skips, faults;
         // ★ 探针：Slot=manifest 行号(230)，各分支计数见 Prefix。
-        private const int Slot = 229;
+        private const int Slot = 227;
 
         public static void Bind(ModuleState state) { State = state; }
 

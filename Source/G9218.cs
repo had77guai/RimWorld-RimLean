@@ -70,7 +70,7 @@ namespace RimLean
     public static class G9218
     {
         public static ModuleState State;
-        private const int Slot = 602;
+        private const int Slot = 600;
 
         public const string ContractId = "G9218.VC-RH-MAPGEN_STEP_CELL_SCAN.scattererbestfit-center-cache.v1";
 

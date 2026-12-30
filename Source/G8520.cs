@@ -47,7 +47,7 @@ namespace RimLean
     public static class G8520
     {
         public static ModuleState State;
-        private const int Slot = 545;
+        private const int Slot = 543;
         public const string ContractId = "G8520.D11.1.single-once-fixed-gate-latch.v1";
         public const string ContractDescription =
             "安全阀: 仅当宿主 sha16=11d7c9faf52be229 形态逐字成立时启用——" +

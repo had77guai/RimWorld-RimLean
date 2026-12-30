@@ -144,7 +144,7 @@ namespace RimLean
         // 计量槽位：Slot = Manifest 行号 42（R16），由 ModuleProbe.Manifest[] 的顺序实数得出。
         //   执行路径 = 替换体 Create。⚠ `Vanilla` 是 Create 内部的回退 helper，**不单独计量**：
         //   它每条回退路都必然先经过 Create 打点，单独插会把同一次调用计两次。
-        private const int Slot = 42;
+        private const int Slot = 41;
 
         // 紧凑路径：只把 Indent 改成 false，其余全部 Clone 自原版设置。
         // Encoding、OmitXmlDeclaration、NewLineHandling、NewLineChars、ConformanceLevel、

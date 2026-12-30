@@ -78,7 +78,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8011.D9.3.getfirsthediffofdef-statecache.v1";
         // ★ RimLean 特敏探针：Slot=manifest行号（445）；打点见 Prefix（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 444;
+        private const int Slot = 442;
 
         public static string ContractDescription =
             "安全阀：索引键=(HediffSet 实例, hediffs List 实例, List._version, List.Count)；宿主身体状态任一结构变化" +
@@ -215,11 +215,12 @@ namespace RimLean
         [HarmonyPrefix]
         private static bool Prefix(object __instance, object __0, object __1, ref Hediff __result)
         {
+            bool meter = Probe.S2SlotsReady;
+            if (meter) ModuleProbe.Entered(Slot);
+            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             __result = null;
             try
             {
-                bool meter = Probe.S2SlotsReady;
-                if (meter) ModuleProbe.Entered(Slot);
                 if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; } // 降级门：一律放行
                 if (__instance == null || __0 == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 
@@ -248,8 +249,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(object __instance, object __0, object __1, Exception __exception)
+        private static void Postfix(object __instance, object __0, object __1, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__exception != null) return;

@@ -114,7 +114,7 @@ namespace RimLean
             "  1. <>c__DisplayClass13_0::<PolluteMapToPercent>g__GlobCellSelectionWeight|0(IntVec3)\n" +
             "     —— 权函数记忆化（Prefix，命中即跳过原实现并回填 __result）。\n" +
             "⚠ 目标冲突声明：本模块**不碰** `Verse.TerrainGrid::SetTerrain`（已由 G1483 处理）、\n" +
-            "  也不碰 `Verse.Log::Warning` / `Verse.Log::Error`（已由 R07/R27 处理）。";
+            "  也不碰 `Verse.Log::Warning` / `Verse.Log::Error`（本模块不介入任何日志路径）。";
 
         // ── 1.7 实测指纹（反证对照只改这里）──────────────────────────────────
         private const int WeightInstrs = 28;      // 1.7 实测 28 条
@@ -126,7 +126,7 @@ namespace RimLean
         private static Dictionary<IntVec3, float> cache;
         private static long applied, rebuilt, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(217)；打点见Prefix（Entered=入口 / Fallback=guard假放行 / Hit=生效 / Miss=尝试未生效；异常catch不计）。
-        private const int Slot = 216;
+        private const int Slot = 214;
 
         public static void Bind(ModuleState state) { State = state; }
         public static void Clear()
@@ -187,6 +187,7 @@ namespace RimLean
         // 命中 ⇒ 回填缓存值并跳过；未命中 ⇒ 放行原实现，由 Postfix 记账。
         private static bool Prefix(object __instance, IntVec3 c, ref float __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -218,8 +219,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(IntVec3 c, float __result)
+        private static void Postfix(IntVec3 c, float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 // 命中路径上 c 已在缓存里 ⇒ ContainsKey 为真 ⇒ 不覆盖（幂等）。

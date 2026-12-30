@@ -48,7 +48,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 运行探针：Slot=manifest 行号(624)；打点见 Cached（Transpiler 注入的运行时回调）（Entered=入口 / Fallback=guard 判否放行原版 / Hit=命中 / Miss=未命中；异常 catch 路径不计）。
-        private const int Slot = 623;
+        private const int Slot = 621;
 
         public const string ContractId = "G9299.QuestGen.QuestNode_Root_VoidAwakening.runint-stage-string-cache.v1";
 

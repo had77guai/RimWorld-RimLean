@@ -71,7 +71,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（724）；打点见 Prefix（Entered=入口 / Fallback=守卫假放行原版 / Hit=双值命中交串 / Miss=放行原版含影子复算不一致；异常 catch 路不计）。
-        private const int Slot = 723;
+        private const int Slot = 721;
         public const string ContractId = "G9275.CompApparelVerbOwner_Charged.labelremaining-memo.v1";
         public const string ContractDescription =
             "承载 RimWorld.CompApparelVerbOwner_Charged::get_LabelRemaining@0x06009A19（当前 codeSize=55 / 18 条指令 / 实例方法 / 0 形参 / 返回 string）。\n"
@@ -256,11 +256,11 @@ namespace RimLean
             MethodInfo mPost = typeof(G9275).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
             if (mPost == null || mPost.ReturnType != typeof(void)) return "G9275 Postfix 方法签名异常";
             ParameterInfo[] postParams = mPost.GetParameters();
-            if (postParams.Length != 3 || postParams[0].ParameterType != typeof(CompApparelVerbOwner_Charged)
+            if (postParams.Length != 4 || postParams[0].ParameterType != typeof(CompApparelVerbOwner_Charged)
                 || postParams[1].ParameterType != typeof(string)
                 || postParams[2].ParameterType != typeof(object) || postParams[2].ParameterType.IsByRef
-                || postParams[2].Name != "__state")
-                return "G9275 Postfix 形参形态异常（应为实例 + string 结果 + object __state）";
+                || postParams[2].Name != "__state" || postParams[3].ParameterType != typeof(bool) || postParams[3].Name != "__runOriginal")
+                return "G9275 Postfix 形参形态异常（应为实例 + string 结果 + object __state, bool __runOriginal）";
             return null;
         }
 
@@ -317,9 +317,9 @@ namespace RimLean
         // 只读记账：复读双值仍与待记账值相等才存；原版执行期间值被改动则不存。
         // 待记账值只来自本调用的 __state：命中跳过原版（__state 为 null）、实例不匹配、
         // State 中途启停等所有提前返回路径都只是丢弃该局部对象，天然无跨调用残留可清。
-        private static void Postfix(CompApparelVerbOwner_Charged __instance, string __result, object __state)
+        private static void Postfix(CompApparelVerbOwner_Charged __instance, string __result, object __state, bool __runOriginal)
         {
-            if (State == null || !State.Active) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 PendingState pending = __state as PendingState;

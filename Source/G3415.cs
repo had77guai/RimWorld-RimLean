@@ -187,7 +187,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ 探针：Slot=manifest行号（353）；决策方法入口打点（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch不计Fallback）。
-        private const int Slot = 352;
+        private const int Slot = 350;
 
         // ── Targets ────────────────────────────────────────────────────────────
         public static MethodBase[] Targets()

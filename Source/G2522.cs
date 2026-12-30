@@ -191,7 +191,7 @@ namespace RimLean
         private static readonly FastSlot[] Fast = new FastSlot[512];
 
         // ★ RimLean 特敏探针：Slot=manifest行号（316）；打点见IncludesCached（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 315;
+        private const int Slot = 313;
         private static long calls, hits, misses, invalidations, faults;
         private static int lastTransHits;
         public static int LastAnchorHits, LastNegAnchorHits, LastVerifiedHits, LastNegVerifiedHits;

@@ -112,7 +112,7 @@ namespace RimLean
 
         private static long hits, misses, faults, overflows;
         // ★ RimLean 特敏探针：Slot=manifest行号（309）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 308;
+        private const int Slot = 306;
 
         // ── 帧级记忆 ────────────────────────────────────────────────
         private sealed class Entry
@@ -241,8 +241,9 @@ namespace RimLean
 
         /// <summary>只在原体真的跑完且未抛异常时记账。⚠ 原体抛异常时绝不用半成品结果覆盖记忆。</summary>
         [HarmonyPostfix]
-        private static void Postfix(AcceptanceReport __result, int __state, Exception __exception)
+        private static void Postfix(AcceptanceReport __result, int __state, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state != 0) return;
             if (__exception != null) return;
             if (!pendingValid) return;

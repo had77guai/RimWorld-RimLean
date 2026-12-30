@@ -58,7 +58,7 @@ namespace RimLean
     public static class G9154
     {
         public static ModuleState State;
-        private const int Slot = 665;
+        private const int Slot = 663;
 
         public const string ContractId = "G9154.GameCondition.TooltipStringMemo.v1";
 

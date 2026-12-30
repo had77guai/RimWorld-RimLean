@@ -35,7 +35,7 @@ namespace RimLean
     public static class G9314
     {
         public static ModuleState State;
-        private const int Slot = 683;
+        private const int Slot = 681;
 
         public const string ContractId = "G9314.Waylith.storage-buffer-slots.v1";
 

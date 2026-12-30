@@ -83,7 +83,7 @@ namespace RimLean
         }
 
         // ★ S2-2·B3-A 计量轴。Slot = manifest 行号 47（R22），从 ModuleProbe.Manifest[] 顺序实数得出。
-        private const int Slot = 47;
+        private const int Slot = 46;
         private static Index GetIndex<T>(List<T> source, Predicate<T> matches) where T : class
         {
             int count = source.Count, version = Store<T>.Clock(source);

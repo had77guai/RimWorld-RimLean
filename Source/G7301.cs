@@ -130,7 +130,7 @@ namespace RimLean
             + "即恢复 IL.Copy 备份整段放行；记忆 helper 异常重试仍失败时原样上抛最初异常，绝不返回 null 或 0 伪造结果。";
         private static int nApplied, nSkipped, nFaults;
 
-        private const int Slot = 430;
+        private const int Slot = 428;
         public static void Bind(ModuleState s) { State = s; }
 
         // 逐字目标：类型 Verse.RoomTempTracker，方法 WallEqualizationTempChangePerInterval，无参实例

@@ -27,7 +27,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(853)，四槽打点见BuildLayerLabel/BuildStepLabel（Transpiler 注入的运行时被调体，无 Fallback 分支）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 852;
+        private const int Slot = 850;
         public const string ContractId = "G9190.WorldGenerator.GeneratePlanetLayer.deepprofiler-label-gate.v1";
         public const string ContractDescription =
             "覆盖 Assembly-CSharp::RimWorld.Planet.WorldGenerator::GeneratePlanetLayer(PlanetLayer,string,int)@0x0600DFB4 的两处 DeepProfiler.Start 标签构造：" +

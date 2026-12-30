@@ -94,7 +94,7 @@ namespace RimLean
         private static long fallbacks;
         private static long cellsScanned;
         // ★ 探针槽位：Slot=模块清单行号(856)，四个槽位的实际分支都在 Prefix。
-        private const int Slot = 855;
+        private const int Slot = 853;
 
         private static OpCode[] oneByteOps;
         private static OpCode[] twoByteOps;

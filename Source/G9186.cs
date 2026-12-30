@@ -85,7 +85,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 性能探针：Slot=模块清单行号（674）；计数点见本模块补丁决策方法（Entered=守卫前入口 / Fallback=守卫放行原版 / Hit=生效 / Miss=尝试未生效；异常路径不计）。
-        private const int Slot = 673;
+        private const int Slot = 671;
 
         public const string ContractId = "G9186.VC-RH-UI_TRANSLATE_DIALOG_STRING_BUILD.hyperlink-label.v1";
 
@@ -279,8 +279,8 @@ namespace RimLean
         private static bool SignatureShape(MethodInfo m, bool isPrefix)
         {
             ParameterInfo[] ps = m.GetParameters();
-            if (ps.Length != 3) return false;
-            bool hasInst = false, hasResult = false, hasState = false;
+            if (ps.Length != 3 && ps.Length != 4) return false;
+            bool hasInst = false, hasResult = false, hasState = false, hasRunOriginal = false;
             for (int i = 0; i < ps.Length; i++)
             {
                 string n = ps[i].Name;
@@ -313,9 +313,14 @@ namespace RimLean
                     }
                     hasState = true;
                 }
+                else if (n == "__runOriginal")
+                {
+                    if (isPrefix || ps[i].ParameterType != typeof(bool)) return false;
+                    hasRunOriginal = true;
+                }
                 else return false;
             }
-            return hasInst && hasResult && hasState;
+            return hasInst && hasResult && hasState && (isPrefix ? ps.Length == 3 : hasRunOriginal);
         }
 
         // IL 锚点自校准：按当前方法体实际 token 出现次数判定结构等价，不写死字节数。
@@ -528,8 +533,9 @@ namespace RimLean
 
         [HarmonyPatch(typeof(Dialog_InfoCard.Hyperlink), "get_Label")]
         [HarmonyPostfix]
-        private static void Postfix(Dialog_InfoCard.Hyperlink __instance, string __result, Snapshot __state)
+        private static void Postfix(Dialog_InfoCard.Hyperlink __instance, string __result, Snapshot __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state == null || !__state.Valid || !__state.Cacheable || __state.Anchor == null) return;
             try
             {

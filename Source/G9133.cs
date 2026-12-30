@@ -87,7 +87,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（707）；打点见 Prefix（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效跳原体 / Miss=尝试未生效走原版；异常catch路径不计）。
-        private const int Slot = 706;
+        private const int Slot = 704;
         public const string ContractId = "G9133.VC-RH-ALERT_LABEL_EXPLANATION_BUILD.alert-label-memo.v1";
         public const string ContractDescription =
             "改什么：任务警报的标签文本（「稳定器剩余：N/3」）每次刷新都在重新查译文、重建字符串。\n"
@@ -309,8 +309,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(QuestPart_StabilizersRemainingAlert __instance, string __result)
+        private static void Postfix(QuestPart_StabilizersRemainingAlert __instance, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (pendingShadow != null)
             {
                 string expected = pendingShadow;

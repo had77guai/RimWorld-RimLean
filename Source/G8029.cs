@@ -91,7 +91,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8029.D7.6.genepack-deterioration-generation-cache.v1";
-        private const int Slot = 691;
+        private const int Slot = 689;
 
         public const string ContractDescription =
             "安全阀：仅在 1.7 实测形态（TickRare codeSize=.../实例 void/指令首 02 末 2A/ret×13/call×11/callvirt×5/ldfld×8/ldsfld×1/IL=28/IL=7E；" +

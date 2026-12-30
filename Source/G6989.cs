@@ -135,7 +135,7 @@ does not claim a full fix. ";
         private static long calls, hits, rebuilds, faults;
 
         // Probe slot: manifest 0-based row index (398); the four probe branches live in each patch method.
-        private const int Slot = 398;
+        private const int Slot = 396;
         public static void Bind(ModuleState state) { State = state; }
 
         public static MethodBase[] Targets()

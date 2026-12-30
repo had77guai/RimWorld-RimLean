@@ -89,7 +89,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8021.D13.thingowner-dotick-removefast.v1";
-        private const int Slot = 689;
+        private const int Slot = 687;
 
         // 安全阀：仅 1.7 实测形态与全部锚点逐字成立才改写；任一漂移/Blocked/异常 ⇒ 回退原版 Remove + fail-open。
         public const string ContractDescription =

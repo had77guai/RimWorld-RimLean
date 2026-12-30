@@ -126,7 +126,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 性能探针槽位：Slot=manifest 行号（460），检测点在改写后调用的助手 FirstMatchLayer（真实每调用路径）。
-        private const int Slot = 460;
+        private const int Slot = 458;
         public const string ContractId = "G8061.D8.1.section-getlayer-firstordefault-structloop.v1";
 
         

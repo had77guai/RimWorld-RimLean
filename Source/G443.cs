@@ -120,7 +120,7 @@ namespace RimLean
             "     任何情况下都不无界增长；本模块只读缓存、从不写入缓存里的前缀串。";
 
         private static int hits, misses, faults, rebuilds;
-        private const int Slot = 103;
+        private const int Slot = 101;
         private static Dictionary<ColorKey, string> s_prefixCache;
 
         private const int CacheHardCap = 512;

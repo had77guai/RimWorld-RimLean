@@ -88,7 +88,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 计数探针：Slot=模块清单行号（861）；计数点在补丁决策方法（Entered=守卫前入口 / Fallback=守卫放行原版 / Hit=生效 / Miss=尝试未生效；异常路径不计）。
-        private const int Slot = 860;
+        private const int Slot = 858;
 
         public const string ContractId = "G9002.ImGuiGuiBackend.TryResolveTexture.frame-cache.v1";
         public const string ContractDescription =

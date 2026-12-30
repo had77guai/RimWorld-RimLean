@@ -41,7 +41,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 模块探针：Slot=模块清单行号（864）；计数含义见本模块补丁入口（Entered=守卫前入口 / Fallback=守卫未过回退原版 / Hit=快路径命中 / Miss=尝试未命中；异常路径不计）。
-        private const int Slot = 863;
+        private const int Slot = 861;
 
         public const string ContractId = "G9005.TextLayout.LineAt.binary-search.v1";
         public const string ContractDescription =

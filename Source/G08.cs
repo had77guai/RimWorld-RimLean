@@ -82,7 +82,7 @@ namespace RimLean
         [ThreadStatic] private static bool pendingValid;
         private static long calls, hits, misses, faults;
         // 探针槽位：Slot = 模块清单行号（67）；记录位置见本模块的补丁决策方法（Entered=门控前入口 / Fallback=门控未启用而放行原方法 / Hit=生效 / Miss=尝试未生效；异常路径不计）。
-        private const int Slot = 66;
+        private const int Slot = 64;
 
         private sealed class RefEq : IEqualityComparer<Pawn>
         {
@@ -176,9 +176,9 @@ namespace RimLean
             catch (Exception e) { faults++; pendingValid = false; Gate.Block(State, "G08.属性记忆门/" + Gate.Desc(e)); return true; }
         }
 
-        private static void PostfixCommon(Pawn pawn, Dictionary<Pawn, Rec> table, ThinkTreeDef __result)
+        private static void PostfixCommon(Pawn pawn, Dictionary<Pawn, Rec> table, ThinkTreeDef __result, bool __runOriginal)
         {
-            if (!pendingValid) return;
+            if (!__runOriginal || !pendingValid || !Gate.CanUse(State)) { pendingValid = false; return; }
             try
             {
                 if (pawn == null) return;
@@ -191,9 +191,17 @@ namespace RimLean
         }
 
         private static bool PrefixMain(Pawn ___pawn, ref ThinkTreeDef __result) { return PrefixCommon(___pawn, MainTable, ref __result); }
-        private static void PostfixMain(Pawn ___pawn, ThinkTreeDef __result) { PostfixCommon(___pawn, MainTable, __result); }
+        private static void PostfixMain(Pawn ___pawn, ThinkTreeDef __result, bool __runOriginal)
+        {
+            if (!__runOriginal || !Gate.CanUse(State)) { pendingValid = false; return; }
+            PostfixCommon(___pawn, MainTable, __result, __runOriginal);
+        }
         private static bool PrefixConst(Pawn ___pawn, ref ThinkTreeDef __result) { return PrefixCommon(___pawn, ConstTable, ref __result); }
-        private static void PostfixConst(Pawn ___pawn, ThinkTreeDef __result) { PostfixCommon(___pawn, ConstTable, __result); }
+        private static void PostfixConst(Pawn ___pawn, ThinkTreeDef __result, bool __runOriginal)
+        {
+            if (!__runOriginal || !Gate.CanUse(State)) { pendingValid = false; return; }
+            PostfixCommon(___pawn, ConstTable, __result, __runOriginal);
+        }
 
         private static void Prune()
         {

@@ -75,7 +75,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 探针槽位：Slot = 清单行号。
-        private const int Slot = 181;
+        private const int Slot = 179;
         public const string ContractId = "G1495.D11.3.worldpawn-unregister-keydefence.v1";
 
         public const string ContractDescription =
@@ -168,6 +168,18 @@ namespace RimLean
         // ── Validate：锚点断言，打印它在 1.7 方法体上的匹配数，≠1 即 Block ─────────
         public static string Validate()
         {
+            // ── T23 阶段2 安全停用（G1495-F1）──────────────────────────────────
+            // 现行 PrefixRemovePawnSources 入口整批预扫：任一 pawn 缺键即 return false 跳过整批。
+            // 宿主 RemovePawnSources 逐 pawn 顺序执行「dict[pawn].Remove(source); 空则 dict.Remove(pawn)」，
+            // 缺键处才抛 KeyNotFoundException ⇒ 整批跳过使缺键之前的 pawn 不再解除登记，与原版
+            // 部分移除的副作用顺序不一致（蓝图 G1495-F1，STRICT_EQUIV 口径）。
+            // 严格等价修复只能在 Prefix 内重演逐 pawn 移除并在缺键位置合成原异常：本模块是冷路径、
+            // 本身不声称任何 CPU 收益（见文件头），重演与原体等量工作、收益为零，却引入合成异常的
+            // 栈帧位置、损坏字典 fail-open 重跑、null pawn 异常路径等新的偏离面 ⇒ 按任务书 §3.2.11
+            // 支路 fail-closed 安全停用，不在 Prefix 内重演原循环。停用仅失去一条异常抑制便利，
+            // 无性能损失（行为与本模块未安装时一致）。
+            string disabled = SafetyDisableReason();
+            if (disabled != null) return disabled;
             if (Gate.ContractPolicyVersion < 4) return "G1495要求合同政策v4";
             if (Gate.HostGeneration != HostGen.V17)
                 return "G1495宿主代际=" + Gate.HostGenerationName + "，不在已登记代际内";
@@ -213,6 +225,12 @@ namespace RimLean
                        " 处 TryGetValue/ContainsKey)，本模块无修复对象 ⇒ 自我 Block";
 
             return null;
+        }
+
+        // 安全停用原因（经小方法返回，避免恒真分支的不可达代码警告；Validate 非 null ⇒ Core 不安装本模块）。
+        private static string SafetyDisableReason()
+        {
+            return "G1495安全停用(G1495-F1): 入口整批预扫跳过与宿主逐pawn移除顺序及缺键异常位置不一致; 逐pawn重演收益为零且偏离面不可严格等价关闭 => fail-closed停用";
         }
 
         // ── prefix 1：RemovePawnSources ───────────────────────────────────────

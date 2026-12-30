@@ -153,7 +153,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(192)，四槽真实分支见 Prefix（本方法无Gate守卫，fallback不适用）。
-        private const int Slot = 191;
+        private const int Slot = 189;
 
         private static void Resolve()
         {
@@ -237,6 +237,7 @@ namespace RimLean
 
         private static bool Prefix(int absTick, PlanetTile tile, ref float __result)
         {
+            if (!Gate.CanUse(State)) return true;
             probes++;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
@@ -264,8 +265,9 @@ namespace RimLean
         }
 
         // 冷组合算完后记住：写的是**原版算出来的值本身**，所以命中时逐位相同
-        private static void Postfix(int absTick, PlanetTile tile, float __result)
+        private static void Postfix(int absTick, PlanetTile tile, float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (fLayerId == null || fTileId == null) return;

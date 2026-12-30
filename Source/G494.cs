@@ -132,7 +132,7 @@ namespace RimLean
             "  6. 任何异常 ⇒ faults++ + Gate.Block 并原样放行，绝不吞异常、绝不改变原版返回值。";
 
         private static int hits, rolls, clears, faults;
-        private const int Slot = 115;
+        private const int Slot = 113;
         // 本模块自管的「上一代 / 本代」两个缓存。键值类型与原版一致：
         // 用 object 承载 LabelRequest，避免在源码里直接引用私有的嵌套结构体（它不是 public）。
         private static Dictionary<object, string> cur = new Dictionary<object, string>();
@@ -437,10 +437,10 @@ namespace RimLean
             catch (Exception e) { faults++; Gate.Block(State, "G494.ThingLabel(BuildableDef)查键/" + Gate.Desc(e)); return true; }
         }
 
-        private static void PostfixThingLabel(Thing t, int stackCount, bool includeHp, bool includeQuality, string __result)
+        private static void PostfixThingLabel(Thing t, int stackCount, bool includeHp, bool includeQuality, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (t == null || LabelRequestType == null || __result == null) return;
-            if (!Gate.CanUse(State)) return;
             try
             {
                 if (!EnsureFast()) { faults++; return; }
@@ -460,10 +460,10 @@ namespace RimLean
         }
 
         /// <summary>形参名与宿主逐字一致（entDef / stuffDef），理由见 PrefixThingLabelBD 的说明。</summary>
-        private static void PostfixThingLabelBD(BuildableDef entDef, ThingDef stuffDef, int stackCount, string __result)
+        private static void PostfixThingLabelBD(BuildableDef entDef, ThingDef stuffDef, int stackCount, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (entDef == null || LabelRequestType == null || __result == null) return;
-            if (!Gate.CanUse(State)) return;
             try
             {
                 if (!EnsureFast()) { faults++; return; }

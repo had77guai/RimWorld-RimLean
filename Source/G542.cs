@@ -300,7 +300,7 @@ namespace RimLean
 
         private static int resized, alreadySized, skips, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(128)，打点见 Prefix（void 容量预置）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 127;
+        private const int Slot = 125;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -62,6 +62,12 @@ namespace RimLean
         private static string cacheDir;
         private static long cacheBytes;
         private static bool cacheBytesKnown;
+        // P2-2：引擎程序集哈希静态缓存，键=(规范路径, 文件长度, LastWriteTimeUtc.Ticks)，
+        // 与 Core.IsCertifiedHarmonyHash 同范式；Gate.Hash 本身无状态不缓存，
+        // 本模块只缓存这一个恒定文件，单层缓存不与 Gate.Hash 叠加。
+        private static string engineHashCacheKey;
+        private static string engineHashCacheValue;
+        private static bool engineHashCached;
         private static long hits, misses, skipped, writes, readFails, hashFails, gpuSkips, restores;
         private static readonly object Sync = new object();
         [ThreadStatic] private static bool servedFromCache; // Prefix→Postfix：本次是否由缓存服务
@@ -134,7 +140,7 @@ namespace RimLean
         // 计量插槽。Slot = 模块清单第 43 行（编译期常量，不触达 ModuleProbe 静态构造）；
         //   清单行号漂移由 ModuleProbe.SelfCheck 在加载期指名报错；自检未过时 Probe.S2SlotsReady 为假，不计量。
         
-        private const int Slot = 43;
+        private const int Slot = 42;
         public static void Install(Harmony harmony)
         {
             harmony.Patch(LoadTextureMethod(),
@@ -233,9 +239,7 @@ namespace RimLean
             try { content = Gate.Hash(fullPath); }
             catch (Exception e) { Probe.ReportException(Slot, "R17", e); return null; }
             if (content == null) return null;
-            string engine;
-            try { engine = Gate.Hash(typeof(Thing).Assembly.Location); }
-            catch (Exception e) { Probe.ReportException(Slot, "R17", e); engine = "unknown"; }
+            string engine = EngineHash();
             bool compress;
             bool compute;
             try { compress = Prefs.TextureCompression; } catch (Exception e) { Probe.ReportException(Slot, "R17", e); return null; }
@@ -249,6 +253,41 @@ namespace RimLean
             return sb.ToString();
         }
 
+        // 引擎程序集哈希只算一次（同三元组键内）：Sign 每次加载纹理都会走到这里，
+        // 若直调 Gate.Hash 会反复对整份 Assembly-CSharp.dll 做 SHA256。
+        // 失败不写缓存（下次重试）；文件长度或修改时间变化即键变重算；
+        // 无位置或失败时沿用旧口径回 "unknown"，不中断签名。
+        private static string EngineHash()
+        {
+            string loc;
+            try { loc = typeof(Thing).Assembly.Location; }
+            catch (Exception e) { Probe.ReportException(Slot, "R17", e); return "unknown"; }
+            if (string.IsNullOrEmpty(loc)) return "unknown";
+            try { loc = Path.GetFullPath(loc); }
+            catch (Exception e) { Probe.ReportException(Slot, "R17", e); return "unknown"; }
+            string key;
+            try
+            {
+                FileInfo fi = new FileInfo(loc);
+                key = loc + "|" + fi.Length.ToString(CultureInfo.InvariantCulture) + "|" + fi.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture);
+            }
+            catch (Exception e) { Probe.ReportException(Slot, "R17", e); return "unknown"; }
+            lock (Sync)
+            {
+                if (engineHashCached && string.Equals(engineHashCacheKey, key, StringComparison.Ordinal))
+                    return engineHashCacheValue;
+            }
+            string hash;
+            try { hash = Gate.Hash(loc); }
+            catch (Exception e) { Probe.ReportException(Slot, "R17", e); return "unknown"; }
+            lock (Sync)
+            {
+                engineHashCacheKey = key;
+                engineHashCacheValue = hash;
+                engineHashCached = true;
+            }
+            return hash;
+        }
         private static string FilePath(string dir, string sign)
         { return Path.Combine(dir, sign + ".rptc"); }
 
@@ -478,8 +517,9 @@ namespace RimLean
             }
         }
 
-        public static void Postfix(VirtualFile file, ref Texture2D __result)
+        public static void Postfix(VirtualFile file, ref Texture2D __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             // 计量插槽。四条出路（每条恰好一个槽）：
             //   served  ⇒ Hit     前缀已短路，本次由缓存服务，本后缀无事可做
             //   !ran    ⇒ Fallback 前缀放行了原方法且模块未接管 ⇒ 模块整体让路
@@ -516,13 +556,22 @@ namespace RimLean
                 if (compute && compress && w > 0 && h > 0 && w % 4 == 0 && h % 4 == 0 && Mathf.Min(w, h) > 16)
                 { Interlocked.Increment(ref gpuSkips); if (meter) ModuleProbe.Fallback(Slot); return; }
 
+                // P114-R17-F1 顺序修复：先在可读状态完成捕获与落盘，最后无条件收回 CPU 副本。
                 // 还原语义：mips 已由原调用 Apply(true,…) 更新，这里 false 不重算，仅收回 CPU 副本。
-                // 无条件执行（不以 CanUse 为前提）：transpiler 生效过的每一次调用都必须还原。
-                try { tex.Apply(false, true); Interlocked.Increment(ref restores); }
-                catch (Exception e) { if (meter) ModuleProbe.Miss(Slot); Gate.Block(State, "R17.Postfix.restore/" + Gate.Desc(e)); return; }
-
-                if (!Gate.CanUse(State) || file == null) { if (meter) ModuleProbe.Hit(Slot); return; } // 已还原 = 已改变宿主纹理状态
-                TryCapture(file, tex);
+                // 无条件执行（不以 CanUse 为前提）：transpiler 生效过的每一次调用都必须还原；
+                // 无论 CanUse 或捕获成败，宿主纹理终态与原版一致。TryCapture 内部消化一切
+                // 异常，不会绕过收尾的 Apply。
+                bool restored = false;
+                try
+                {
+                    if (Gate.CanUse(State) && file != null) TryCapture(file, tex);
+                }
+                finally
+                {
+                    try { tex.Apply(false, true); Interlocked.Increment(ref restores); restored = true; }
+                    catch (Exception e) { if (meter) ModuleProbe.Miss(Slot); Gate.Block(State, "R17.Postfix.restore/" + Gate.Desc(e)); }
+                }
+                if (!restored) return;
                 if (meter) ModuleProbe.Hit(Slot);
             }
             catch (Exception e) { if (meter) ModuleProbe.Miss(Slot); Gate.Block(State, "R17.Postfix/" + Gate.Desc(e)); }

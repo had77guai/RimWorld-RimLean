@@ -44,14 +44,14 @@ namespace RimLean
     //   第二次取值只在第一次非 null 时执行，此时两次取值之间既没有 slate 写入也没有其它调用
     //   （storeAsFormat 的 Set 发生在第二次取值之后），故两次结果恒等、且日志次数不变。
     //   其余一切（Rand.SplitRandomly 一次调用、两个 List 的 Clear/Add 次序、tmpValues 不清空、
-    //   逐 i 升序的 Set 次序、box 的枚举类型）逐条照原版。
+    //   逐 i 升序的 Set 次序、INDEX 的 int 装箱）逐条照原版。
     // 安全阀：State 未启用、关键引用为空一律 return true；任何异常一律 return true 交还原生执行。
     [LeanModule("G9300", "分割随机：SlateRef 取值去重", 1, HostGen.V17)]
     public static class G9300
     {
         public static ModuleState State;
         // ★ RimLean 运行探针：Slot=manifest 行号(625)；打点见 Prefix（Entered=入口 / Fallback=guard 判否放行原版 / Hit=命中 / Miss=未命中；异常 catch 路径不计）。
-        private const int Slot = 624;
+        private const int Slot = 622;
 
         public const string ContractId = "G9300.QuestGen.QuestNode_SplitRandomly.dowork-getvalue-dedup.v1";
 
@@ -67,7 +67,7 @@ namespace RimLean
             "键缺失或类型不符时写日志、成功分支无副作用；第二次取值只在第一次非 null 时到达，" +
             "其间无 slate 写入、无其它调用，两次结果恒等且日志次数不变。" +
             "Rand::SplitRandomly 调用次数/参数/次序、tmpMinFractions 与 tmpZeroIfFractionBelow 的 " +
-            "Clear+5×Add、tmpValues 不清空、逐 i 升序的 Set 次序与 box 的枚举类型全部照原版。" +
+            "Clear+5×Add、tmpValues 不清空、逐 i 升序的 Set 次序与 INDEX 的 int 装箱全部照原版。" +
             "安全阀：State 未启用或关键引用为空一律 return true；任何异常一律 return true 交还原生执行。" +
             "触发生效条件：任务节点生成（ON_DEMAND）。";
 
@@ -401,7 +401,7 @@ namespace RimLean
                     if (text != null)
                     {
                         string key = GrammarResolverSimpleStringExtensions.Formatted(text,
-                            NamedArgumentUtility.Named((object)(MentalStateCategory)i, "INDEX"));
+                            i.Named("INDEX"));
                         slate.Set(key, tmpValues[i], false);
                     }
 

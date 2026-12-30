@@ -71,7 +71,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（842）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 841;
+        private const int Slot = 839;
 
         public const string ContractId = "G9085.VC-RH-PROFILER_SETTINGS_DRAWER.instrumentation-stats-memo.v1";
 
@@ -356,8 +356,9 @@ namespace RimLean
         // Postfix：只在原体真的跑过时记账（__state == 0）。
         // =================================================================
         [HarmonyPostfix]
-        private static void Postfix(ref string __result, int __state)
+        private static void Postfix(ref string __result, int __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state != 0) return;
             if (!pendingValid) return;
             pendingValid = false;

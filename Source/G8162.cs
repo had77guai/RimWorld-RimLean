@@ -99,7 +99,7 @@ namespace RimLean
         public static void Bind(ModuleState state) { State = state; }
 
         // ★ 探针约定：Slot=模块清单行号(245)，探针事件见帧级记忆 Prefix：Entered=入口 / Fallback=State 未 Active 放行原版 / Miss=记忆无效·帧号不符·实例不符三路 / Hit=同帧同实例命中写结果跳体；catch 放行不计。Postfix 仅回填与 Guard 仅计数均不记录。
-        private const int Slot = 244;
+        private const int Slot = 242;
 
         private static bool Active() { return State != null && State.Active; }
 
@@ -171,8 +171,9 @@ namespace RimLean
 
         // 未命中：记回本次结果 + 帧号 + 实例引用，供同帧后续读者命中。
         [HarmonyPostfix]
-        private static void Postfix(ref float __result, object __instance, int __state, Exception __exception)
+        private static void Postfix(ref float __result, object __instance, int __state, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state != 0) return;
             if (__exception != null) return;
             try
@@ -274,8 +275,8 @@ namespace RimLean
             MethodInfo pf = typeof(G8162).GetMethod("Postfix", BindingFlags.NonPublic | BindingFlags.Static);
             if (pf == null) return "G8162锚点⑤失败：Postfix 反射不到";
             ParameterInfo[] pfp = pf.GetParameters();
-            if (pfp.Length != 4 || pfp[2].Name != "__state" || pfp[3].Name != "__exception")
-                return "G8162锚点⑤失败：Postfix 特殊形参名不符（要求 __state/__exception 小写逐字）";
+            if (pfp.Length != 5 || pfp[2].Name != "__state" || pfp[3].Name != "__exception" || pfp[4].Name != "__runOriginal")
+                return "G8162锚点⑤失败：Postfix 特殊形参名不符（要求 __state/__exception/__runOriginal 小写逐字）";
             return null;
         }
 

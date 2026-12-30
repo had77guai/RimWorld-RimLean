@@ -18,7 +18,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 运行读数探针：Slot=manifest 行号（586）；打点见 Prefix（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效跳原体 / Miss=尝试未生效走原版；异常catch路径不计）。
-        private const int Slot = 585;
+        private const int Slot = 583;
 
         public const string ContractId = "G9127.PathFinder.SourceRegisterHashIndex.v1";
 

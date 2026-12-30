@@ -102,7 +102,7 @@ namespace RimLean
         private static bool probed;
         private static long hits, misses, faults;
         // ★ RimLean 探针：Slot=272（模块清单行号），计数见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 272;
+        private const int Slot = 270;
 
         // ── 模块接口 1：Bind ──────────────────────────────────────────────────────
         public static void Bind(ModuleState state)

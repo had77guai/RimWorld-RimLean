@@ -167,7 +167,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(208)，四槽真实分支见 Prefix（Postfix仅回填不计槽）。
-        private const int Slot = 207;
+        private const int Slot = 205;
 
         // 三个入参全部参与哈希 —— 键即完整输入，这正是「不可能变陈旧」的机械形式。
         private static int SlotOf(int a, int b, int c)

@@ -35,7 +35,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 运行探针：Slot=manifest 行号(618)；计数点在 Prefix（Entered=入口 / Fallback=守卫条件不满足、回落原版 / Hit=生效 / Miss=尝试未生效；异常 catch 路径不计）。
-        private const int Slot = 617;
+        private const int Slot = 615;
 
         public const string ContractId = "G9288.QuestGen.QuestNode_AssaultColony.dedup.v1";
 

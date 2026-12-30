@@ -102,7 +102,7 @@ namespace RimLean
         private static Map s_frameMap;      // 同帧记忆：每次 BeginFrame 重写
         private static long calls, hits, rewrites, nops, faults;
 
-        private const int Slot = 473;
+        private const int Slot = 471;
 
         public static void Bind(ModuleState state) { State = state; }
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }

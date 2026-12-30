@@ -24,6 +24,18 @@
 //   运行期任何守卫失败/异常 ⇒ prefix return true 放行原实现（fail-safe，宁可多上溯一次绝不给错值）。
 //   catch 分支绝不 return false。跨帧绝不缓存：帧号变即重算。
 //   同帧内 holder.ParentHolder 被改动的窄窗口有一帧滞后（与 G2406/G2381/G2394/G7400 帧级缓存同形）。
+//
+// 五、T21 停用决策（2026-12-28 复核，Validate 安全停用；上文一至四为停用前历史描述）
+//   宿主原版 ContentsSuspended 经 ilspycmd 只读实读（现盘 1.7 Assembly-CSharp.dll，
+//   Verse.ThingOwnerUtility）：while 沿 ParentHolder 逐级上溯，每级仅空判定与至多
+//   两项类型匹配（Building_CryptosleepCasket / ISuspendableThingHolder 且内容已挂起），
+//   深度即嵌套层数，零分配零反射，属极廉价直算。
+//   旧单槽帧级记忆实测 2,701,660 次重算、0 命中：同帧同 holder 复访无证据；
+//   而旧路径每次调用仍付拦截调度 + Postfix 反射读帧（装箱返回）税，
+//   100% 未命中下拦截净负。多键方案虽可去反射税，但命中率无正证据、多键探测对
+//   浅深度原体亦无净正把握，故不造更慢的优化，按任务书口径优先安全停用。
+//   停用三件套：Targets() 空数组零挂载、Validate() 恒返回停用原因、
+//   反射读帧与单槽记忆代码整体移除；Manifest 槽位与 Bind 保持不变。
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -43,149 +55,67 @@ namespace RimLean
             "DoTick 递归内容物前每刻调用 ThingOwnerUtility.ContentsSuspended(IThingHolder)， " +
             "该方法沿 ParentHolder 逐级 while 上溯并逐级 isinst 类型匹配，深嵌套容器每物每刻重复走同一 O(深度) 链， " +
             "判定结果在拓扑不变时恒定。1.7 IL 实读 codeSize=43/21 指令、零写入零副作用，可帧级缓存。 " +
-            "单方法完整覆盖 ⇒ 本条由本模块覆盖。";
+            "已停用，不生效。开启也不会生效，本模块不提供优化。T21 复核停用：原体逐级类型匹配极廉价、零分配，单槽记忆实测重算 2,701,660 次 0 命中（同帧复访无证据），拦截调度与反射读帧成本超过直算成本、拦截净负，故 Validate 安全停用、Targets 零挂载，槽位保留待重设计。";
 
-        private static bool memoValid;
-        private static int memoFrame;
-        private static bool memoValue;
-        private static object memoHolder;
         private static long hits, misses, faults;
-        // ★ RimLean 特敏探针：Slot=manifest行号(435)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 434;
-
-        private static Type touType;
-        private static Type ithType;
-        private static MethodInfo mTarget;
-        private static FieldInfo fFrameCount;
-        private static bool resolved;
-
-        private const int TargetCodeSize = 43;
+        // ★ RimLean 特敏探针：停用后无每调用打点，Report 仍读槽位计数。
+        private const int Slot = 432;
 
         public static void Bind(ModuleState state) { State = state; }
 
         public static MethodBase[] Targets()
         {
-            Resolve();
-            if (mTarget == null) return new MethodBase[0];
-            return new MethodBase[] { mTarget };
+            // 已停用（T21）：零挂载。原体仅沿 ParentHolder 链逐级类型匹配、深度即
+            // 嵌套层数、零分配，宿主直算极廉；旧单槽记忆实测 2,701,660 次重算
+            // 0 命中，同帧复访无证据，拦截净负。反射读帧与单槽记忆已整体移除。
+            // 依据与实证见类头「五、T21 停用决策」。槽位与 Bind 保持不变。
+            return new MethodBase[0];
         }
 
         [HarmonyTargetMethods]
         private static IEnumerable<MethodBase> TargetMethods() { return Targets(); }
 
-        private static void Resolve()
-        {
-            if (resolved) return;
-            resolved = true;
-            try
-            {
-                touType = AccessTools.TypeByName("Verse.ThingOwnerUtility");
-                ithType = AccessTools.TypeByName("Verse.IThingHolder");
-                if (touType == null || ithType == null) return;
-                mTarget = AccessTools.Method(touType, "ContentsSuspended", new Type[] { ithType }, null);
-                Type rt = AccessTools.TypeByName("Verse.RealTime");
-                if (rt != null) fFrameCount = AccessTools.Field(rt, "frameCount");
-            }
-            catch (Exception) { mTarget = null; }
-        }
-
-        private static int FrameCount()
-        {
-            try { return fFrameCount != null ? (int)fFrameCount.GetValue(null) : -1; }
-            catch (Exception) { return -1; }
-        }
-
+        // 已停用、不挂载（Targets() 空数组）：仅保留恒放行形态供审计参考。
+        // 即使被误安装，Prefix 恒 return true 放行原实现，绝不看缓存、绝不给错值。
         [HarmonyPrefix]
         private static bool Prefix(ref bool __result, IThingHolder holder, out int __state)
         {
             __state = 0;
-            bool meter = Probe.S2SlotsReady;
-            if (meter) ModuleProbe.Entered(Slot);
-            try
-            {
-                if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
-                if (!memoValid) { if (meter) ModuleProbe.Miss(Slot); return true; }
-                int frame = FrameCount();
-                if (frame < 0 || frame != memoFrame) { if (meter) ModuleProbe.Miss(Slot); return true; }
-                if (!ReferenceEquals(holder, memoHolder)) { if (meter) ModuleProbe.Miss(Slot); return true; }
-                if (meter) ModuleProbe.Hit(Slot); hits++;
-                __state = 1;
-                __result = memoValue;
-                return false;
-            }
-            catch (Exception) { faults++; return true; }
+            return true;
         }
 
+        // 已停用、不挂载：空转保留供审计参考，误安装时零写入、零缓存副作用。
         [HarmonyPostfix]
         private static void Postfix(ref bool __result, IThingHolder holder, int __state, Exception __exception)
         {
-            if (__state != 0) return;
-            if (__exception != null) return;
-            try
-            {
-                if (State == null || !State.Active) return;
-                memoValue = __result;
-                memoHolder = holder;
-                memoFrame = FrameCount();
-                memoValid = memoFrame >= 0;
-                misses++;
-            }
-            catch (Exception) { faults++; }
         }
 
         public static void Clear()
         {
-            memoValid = false;
-            memoFrame = -1;
-            memoValue = false;
-            memoHolder = null;
+            // 已停用：无缓存可清，保留空实现供外部清理路径调用（幂等）。
+            hits = misses = faults = 0;
         }
 
         public static string Validate()
         {
-            Resolve();
-            if (Gate.ContractPolicyVersion < 4) return "G7500要求合同政策v4";
-            if (Gate.HostGeneration != HostGen.V17)
-                return "G7500宿主代际=" + Gate.HostGenerationName + "，本模块锚点只在 1.7 实测过";
-            if (touType == null) return "G7500原 Verse.ThingOwnerUtility 类型缺失";
-            if (ithType == null) return "G7500原 Verse.IThingHolder 类型缺失";
-            if (mTarget == null) return "G7500原 ContentsSuspended(IThingHolder) 解析不到";
-            if (fFrameCount == null || !fFrameCount.IsStatic || fFrameCount.FieldType != typeof(int))
-                return "G7500原 Verse.RealTime.frameCount 不再是 static int";
-            if (!mTarget.IsStatic) return "G7500锚点①失败：靶方法不再是 static";
-            ParameterInfo[] ps = mTarget.GetParameters();
-            if (ps.Length != 1 || ps[0].ParameterType != ithType)
-                return "G7500锚点①失败：参数不再是单个 IThingHolder";
-            if (mTarget.ReturnType != typeof(bool)) return "G7500锚点①失败：返回值变成 " + mTarget.ReturnType.FullName;
-            if (mTarget.Module == null || mTarget.Module.Name != "Assembly-CSharp.dll")
-                return "G7500锚点①失败：靶方法所属模块=" + (mTarget.Module == null ? "(null)" : mTarget.Module.Name);
-            try
-            {
-                int code = mTarget.GetMethodBody().GetILAsByteArray().Length;
-                if (code != TargetCodeSize)
-                    return "G7500锚点②失败：codeSize=" + code + "，要求 " + TargetCodeSize + "（1.7 指纹漂移）";
-            }
-            catch (Exception e) { return "G7500锚点②失败：读方法体异常 " + e.GetType().Name; }
-            if (AccessTools.Method(touType, "ContentsSuspended_NonexistentXYZ", Type.EmptyTypes, null) != null)
-                return "G7500锚点③失败：负对照解析到了";
-            return null;
+            return "G7500已停用（Targets()=0，不挂载；原体极廉价、拦截净负：ContentsSuspended 沿 ParentHolder 逐级类型匹配、零分配直算极廉，单槽记忆实测重算 2,701,660 次 0 命中、无同帧复访证据，继续拦截只付调度与反射税）";
         }
 
         public static string Report()
         {
-            return "G7500 命中=" + hits + "｜重算=" + misses + "｜故障=" + faults + "｜记忆帧=" + memoFrame + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
+            return "G7500 命中=" + hits + "｜重算=" + misses + "｜故障=" + faults + "｜状态=已停用零挂载｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
         }
 
         public static string Diagnostics()
         {
-            return "G7500 命中=" + hits + " 重算=" + misses + " 故障=" + faults
-                 + " 记忆有效=" + memoValid + " 记忆帧=" + memoFrame + " 记忆值=" + memoValue;
+            return "G7500 已停用零挂载 命中=" + hits + " 重算=" + misses + " 故障=" + faults
+                 + " 状态=安全停用（Validate 恒拦截、Targets()=0；停用前计量：重算 2,701,660、命中 0）";
         }
 
         public static string Stats()
         {
             return "hits=" + hits + " misses=" + misses + " faults=" + faults
-                 + " memoValid=" + memoValid + " targets=" + Targets().Length;
+                 + " disabled=true targets=" + Targets().Length;
         }
     }
 }

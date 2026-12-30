@@ -81,7 +81,7 @@ namespace RimLean
 
         private static long served, computed, bypassed, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(277)，打点见 Prefix（Probe.S2SlotsReady 门控；Postfix 仅写记忆表不计槽）。
-        private const int Slot = 276;
+        private const int Slot = 274;
         private static string targetsFault;
         public static MethodBase Target;
 
@@ -194,11 +194,11 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(string str, float width, Dictionary<string, string> cache, ref string __result)
+        private static void Postfix(string str, float width, Dictionary<string, string> cache, ref string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active || !Gate.MainThread) return;
             try
             {
-                if (State == null || !State.Active || !Gate.MainThread) return;
                 if (cache != null) return;
                 if (string.IsNullOrEmpty(str)) return;
                 TruncKey key = new TruncKey(str, width);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -20,6 +21,9 @@ namespace RimLean
     //     对 List<Hediff> 逐项读 Hediff.def.blocksSocialInteraction，命中即 true；
     //     否则 GetLord + Lord.BlocksSocialInteraction。def/null 标志在该分支不参与。
     //   因此缓存键只需 pawn + hediffs 列表引用 + List._version；Lord 每次仍实时求值。
+    //   缓存载体用 ConditionalWeakTable（取舍：优先弱表而非定长淘汰表）：键 Pawn 被回收时
+    //   条目连同所持 List<Hediff> 一并释放，长局大量临时 Pawn 不再强引用驻留；弱表无计数
+    //   接口、无清空入口，报告口径记为 cache=weak，Clear() 以整表重建代替逐项清除。
     //
     // 覆盖边界：
     //   · #00005 的每 tick CurrentSocialMode 链只消 hediff 全扫，不声称整条已修复；
@@ -51,13 +55,13 @@ namespace RimLean
             public bool Blocked;
         }
 
-        private static readonly Dictionary<Pawn, CacheEntry> Cache = new Dictionary<Pawn, CacheEntry>();
+        private static ConditionalWeakTable<Pawn, CacheEntry> Cache = new ConditionalWeakTable<Pawn, CacheEntry>();
         private static FieldInfo fListVersion;
         private static MethodInfo mTarget;
         private static bool resolved;
         private static long calls, hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=511（manifest行号），真实分支打点见 Prefix（Probe.S2SlotsReady 门控）。原缓存条目嵌套类型同名 Slot 已改名 CacheEntry 避让探针常量。
-        private const int Slot = 511;
+        private const int Slot = 509;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -124,7 +128,13 @@ namespace RimLean
                         break;
                     }
                 }
-                Cache[__0] = new CacheEntry { List = hediffs, Version = version, Blocked = blocked };
+                CacheEntry fresh = Cache.GetValue(__0, delegate (Pawn k) { return new CacheEntry { List = hediffs, Version = version, Blocked = blocked }; });
+                if (!ReferenceEquals(fresh.List, hediffs) || fresh.Version != version)
+                {
+                    fresh.List = hediffs;
+                    fresh.Version = version;
+                    fresh.Blocked = blocked;
+                }
                 __result = blocked || LordBlocks(__0);
                 if (meter) ModuleProbe.Hit(Slot);
                 misses++;
@@ -180,19 +190,20 @@ namespace RimLean
 
         public static string Report()
         {
-            return "G9640 calls=" + calls + " hits=" + hits + " misses=" + misses + " faults=" + faults + " cache=" + Cache.Count + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=不适用 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
+            return "G9640 calls=" + calls + " hits=" + hits + " misses=" + misses + " faults=" + faults + " cache=weak" + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=不适用 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
         }
 
         public static void Clear()
         {
-            Cache.Clear();
+            // ConditionalWeakTable 无清空入口：整表丢弃重建，旧条目随键 Pawn 一并可回收。
+            Cache = new ConditionalWeakTable<Pawn, CacheEntry>();
             calls = hits = misses = faults = 0;
         }
 
         public static string Diagnostics()
         {
             return "G9640 calls=" + calls + " hits=" + hits + " misses=" + misses +
-                   " faults=" + faults + " cache=" + Cache.Count;
+                   " faults=" + faults + " cache=weak";
         }
     }
 }

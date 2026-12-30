@@ -87,7 +87,7 @@ namespace RimLean
     public static class G9114
     {
         public static ModuleState State;
-        private const int Slot = 871;
+        private const int Slot = 869;
         // ★ RimLean 特敏探针：Slot=manifest行号872，模板形态（Entered入口/guard假Fallback/Hit生效/Miss未生效，catch不计）。
 
         public const string ContractId = "G9114.ScreenCaptureFeature.Record.frame-slot.v1";

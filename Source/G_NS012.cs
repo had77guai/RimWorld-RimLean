@@ -29,7 +29,7 @@ namespace RimLean
     public static class G_NS012
     {
         public static ModuleState State;
-        private const int Slot = 524;
+        private const int Slot = 522;
         public const string ContractId = "G_NS012.D13.6.parameterless-ctor-delegate-cache.v1";
         public const string ContractDescription =
             "安全阀：消除每次创建对象时的 " +

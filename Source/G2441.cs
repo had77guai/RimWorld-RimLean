@@ -73,7 +73,7 @@ namespace RimLean
     public static class G2441
     {
         public static ModuleState State;
-        private const int Slot = 341;
+        private const int Slot = 339;
         public const string ContractId = "G2441.D9.5.floatmenu-ctx-params-static.v1";
 
         public const string ContractDescription =

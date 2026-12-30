@@ -119,7 +119,7 @@
         public static class G8300
         {
             public static ModuleState State;
-            private const int Slot = 492;
+            private const int Slot = 490;
             public const string ContractId = "G8300.D11.1.randommain-threatpoints-round-memo.v1";
 
             public const string ContractDescription =

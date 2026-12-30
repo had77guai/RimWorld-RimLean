@@ -64,7 +64,7 @@ namespace RimLean
     public static class G9245
     {
         public static ModuleState State;
-        private const int Slot = 767;
+        private const int Slot = 765;
         public const string ContractId = "G9245.Building_BioferriteHarvester.inspect-string-memo.v1";
         public const string ContractDescription =
             "承载 RimWorld.Building_BioferriteHarvester::GetInspectString@0x0600AC28（当前 codeSize=243 / 75 条指令 / 实例方法 / 0 形参 / 返回 string）。\n"
@@ -235,8 +235,9 @@ namespace RimLean
             MethodInfo post = typeof(G9245).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
             if (post == null || post.ReturnType != typeof(void)) return "G9245 Postfix 方法签名异常";
             ParameterInfo[] qq = post.GetParameters();
-            if (qq.Length != 2 || qq[0].ParameterType != typeof(Building_BioferriteHarvester) || qq[1].ParameterType != typeof(string).MakeByRefType())
-                return "G9245 Postfix 形参形态异常（要求 Building_BioferriteHarvester __instance, ref string __result）";
+            if (qq.Length != 3 || qq[0].ParameterType != typeof(Building_BioferriteHarvester) || qq[1].ParameterType != typeof(string).MakeByRefType()
+                || qq[2].Name != "__runOriginal" || qq[2].ParameterType != typeof(bool))
+                return "G9245 Postfix 形参形态异常（要求 Building_BioferriteHarvester __instance, ref string __result, bool __runOriginal）";
             return null;
         }
 
@@ -384,8 +385,9 @@ namespace RimLean
         }
 
         // 只读记账：不写 __result、不写宿主状态。
-        private static void Postfix(Building_BioferriteHarvester __instance, ref string __result)
+        private static void Postfix(Building_BioferriteHarvester __instance, ref string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!hasPending) return;
             hasPending = false;
             try

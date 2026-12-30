@@ -142,7 +142,7 @@ namespace RimLean
 
         private static long calls, rewrites, memoHits, memoMisses, faults;
         // ★ 诊断槽位：Slot=377（manifest 行号），实际分支打点在 HostileToMemo 记录。
-        private const int Slot = 377;
+        private const int Slot = 375;
 
         public static void Bind(ModuleState state) { State = state; }
 

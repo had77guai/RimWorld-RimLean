@@ -130,7 +130,7 @@ namespace RimLean
         private static bool inRegisterCall;
         private static Thing warnedThing;
 
-        private const int Slot = 421;
+        private const int Slot = 419;
         public static void Bind(ModuleState state) { State = state; }
 
         // ── Targets（供冲突检测枚举真实补丁目标）──

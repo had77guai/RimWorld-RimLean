@@ -103,7 +103,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // RimLean 特敏探针：Slot=manifest行号（543），打点在改写织入的助手 SetSeverityIfChanged（真实每调用路径）。
-        private const int Slot = 542;
+        private const int Slot = 540;
         public const string ContractId = "G8054.D7.3.hedifflevel-tickinterval-noop-setter-skip.v1";
 
         

@@ -58,7 +58,7 @@ namespace RimLean
 
         // ★ S2-2·B3-A 计量轴。Slot = manifest 行号 39（R12），从 ModuleProbe.Manifest[] 顺序实数得出。
         //   执行路径 = 替换体 Assignable（Transpiler 把 IsAssignableFrom 调用点重定向到这里）。
-        private const int Slot = 39;
+        private const int Slot = 38;
 
         public static bool Assignable(Type target, Type source)
         {

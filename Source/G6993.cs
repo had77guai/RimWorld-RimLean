@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Reflection.Emit;
 using HarmonyLib;
 using Verse;
@@ -83,7 +84,8 @@ namespace RimLean
             "        —— 逐格判定，其体内 callvirt Reachability::CanReach 是管线本体；\n" +
             "        Verse.AI.HaulAIUtility::PawnCanAutomaticallyHaulFast_NewTemp(Pawn, Thing, bool, bool)\n" +
             "        —— 其体内 call ReachabilityUtility::CanReach（7 参重载）位于宿主 ProfilerBlock(\"CanReach\") 内。\n" +
-            "  消除手段：① 一次储位搜索内按 (start, c) 缓存 CanReach 结果（start = 搬运工，c = 候选格），\n" +
+            "  消除手段：① 一次储位搜索内按 (start, dest, pathEndMode, traverseParms 全字段) 组合键缓存 CanReach 结果，\n" +
+            "        TB-130 已补全键面：同 start 异 dest / 异 traverseParms 互不误命中；\n" +
             "        缓存挂在搬运工上跨物品复用 ⇒「格数 × 物品」降为「格数」（×物品 因子整面消除）；\n" +
             "        ② 按 SlotGroup 一次性预筛：同一搬运工在同一槽组上的判定集中在该槽组的一张表里，\n" +
             "        同帧内该槽组的其余格与其它物品直接复用，不再逐格付管线。\n" +
@@ -133,10 +135,10 @@ namespace RimLean
             public Map Map;
             public IntVec3 Pos;
             public int Tick;
-            public readonly Dictionary<IntVec3, bool> Cells = new Dictionary<IntVec3, bool>();
-            public readonly Dictionary<RimWorld.ISlotGroup, Dictionary<IntVec3, bool>> SlotCells =
-                new Dictionary<RimWorld.ISlotGroup, Dictionary<IntVec3, bool>>();
-            public readonly Dictionary<LocalTargetInfo, bool> Haul = new Dictionary<LocalTargetInfo, bool>();
+            public readonly Dictionary<CellKey, bool> Cells = new Dictionary<CellKey, bool>();
+            public readonly Dictionary<RimWorld.ISlotGroup, Dictionary<CellKey, bool>> SlotCells =
+                new Dictionary<RimWorld.ISlotGroup, Dictionary<CellKey, bool>>();
+            public readonly Dictionary<HaulKey, bool> Haul = new Dictionary<HaulKey, bool>();
         }
         private static readonly Dictionary<Pawn, CarrierMemo> Memos = new Dictionary<Pawn, CarrierMemo>();
 
@@ -172,7 +174,7 @@ namespace RimLean
         }
 
         // ★ RimLean 特敏探针：Slot=manifest行号(402)，四槽真实分支见各补丁方法。
-        private const int Slot = 401;
+        private const int Slot = 399;
         private static long calls, hits, misses, faults, overflows, searches, clears, patchedCell, patchedHaul;
 
         public static void Bind(ModuleState state) { State = state; }
@@ -351,7 +353,7 @@ namespace RimLean
                 {
                     ctx = CtxStack[CtxStack.Count - 1];
                     if (ctx.Carrier != null && ReferenceEquals(ctx.Carrier, carrier))
-                        found = LookupCell(carrier, ctx.Slot, cell, out cached);
+                        found = LookupCell(carrier, ctx.Slot, MakeCellKey(cell, target, pathEndMode, traverseParms), out cached);
                 }
             }
             catch (Exception) { faults++; ctx = null; lookupFault = true; }
@@ -366,7 +368,7 @@ namespace RimLean
             {
                 if (ctx != null && !CrossMapPresent)
                 {
-                    StoreCell(carrier, ctx.Slot, cell, result);
+                    StoreCell(carrier, ctx.Slot, MakeCellKey(cell, target, pathEndMode, traverseParms), result);
                     misses++;
                     calls++;
                 }
@@ -387,7 +389,7 @@ namespace RimLean
             try
             {
                 if (State != null && Gate.CanUse(State) && !CrossMapPresent)
-                    found = LookupHaul(pawn, target, out cached);
+                    found = LookupHaul(pawn, MakeHaulKey(target, pathEndMode, danger, canReachWhileMoving, startingOnTouchEdge, traverseMode), out cached);
             }
             catch (Exception) { faults++; lookupFault = true; }
 
@@ -401,13 +403,166 @@ namespace RimLean
             {
                 if (State != null && Gate.CanUse(State) && !CrossMapPresent)
                 {
-                    StoreHaul(pawn, target, result);
+                    StoreHaul(pawn, MakeHaulKey(target, pathEndMode, danger, canReachWhileMoving, startingOnTouchEdge, traverseMode), result);
                     misses++;
                     calls++;
                 }
             }
             catch (Exception) { faults++; }
             return result;
+        }
+
+        // ── TB-130 组合缓存键（CRITICAL 修复）────────────────────────────────────
+        // 旧键只用了 (carrier 桶, cell/target)：同 start 异 dest、异 pathEndMode、
+        // 异 traverseParms 会误命中。现键纳入宿主 CanReach 的全部入参（ilspy 实测：
+        // Verse.Reachability.CanReach(IntVec3, LocalTargetInfo, PathEndMode, TraverseParms)；
+        // Verse.ReachabilityUtility.CanReach(Pawn, LocalTargetInfo, PathEndMode, Danger, bool,
+        // bool, TraverseMode)）。Verse.TraverseParms 的 11 个公开字段全量入键——含宿主
+        // == 运算符未比较的 avoidDarknessDanger / avoidFog / targetBuildable，保守收严：
+        // 只可能多 miss、永不误命中。carrier/start 另由 CarrierMemo 桶（pawn 引用 +
+        // Map/Position/Tick 失效）覆盖，CellKey 内再冗余一份 Start。dest 以
+        // (Thing 引用, Cell) 双分量入键：Thing 移动后 Cell 变即 miss，安全。
+        // 本段纯结构比较：不调用宿主判定、不消耗 Rand、不读不改宿主字段。
+        private struct CellKey : IEquatable<CellKey>
+        {
+            public IntVec3 Start;
+            public Thing DestThing;
+            public IntVec3 DestCell;
+            public Verse.AI.PathEndMode PathEndMode;
+            public Pawn TpPawn;
+            public TraverseMode TpMode;
+            public Danger TpMaxDanger;
+            public bool TpCanBashDoors;
+            public bool TpCanBashFences;
+            public bool TpAlwaysUseAvoidGrid;
+            public bool TpFenceBlocked;
+            public bool TpAvoidPersistentDanger;
+            public bool TpAvoidDarknessDanger;
+            public bool TpAvoidFog;
+            public CellRect TpTargetBuildable;
+
+            public bool Equals(CellKey o)
+            {
+                return Start.Equals(o.Start)
+                    && ReferenceEquals(DestThing, o.DestThing)
+                    && DestCell.Equals(o.DestCell)
+                    && PathEndMode == o.PathEndMode
+                    && ReferenceEquals(TpPawn, o.TpPawn)
+                    && TpMode == o.TpMode
+                    && TpMaxDanger == o.TpMaxDanger
+                    && TpCanBashDoors == o.TpCanBashDoors
+                    && TpCanBashFences == o.TpCanBashFences
+                    && TpAlwaysUseAvoidGrid == o.TpAlwaysUseAvoidGrid
+                    && TpFenceBlocked == o.TpFenceBlocked
+                    && TpAvoidPersistentDanger == o.TpAvoidPersistentDanger
+                    && TpAvoidDarknessDanger == o.TpAvoidDarknessDanger
+                    && TpAvoidFog == o.TpAvoidFog
+                    && TpTargetBuildable.Equals(o.TpTargetBuildable);
+            }
+
+            public override bool Equals(object obj)
+            {
+                return obj is CellKey && Equals((CellKey)obj);
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int h = Start.GetHashCode();
+                    h = h * 31 + (DestThing == null ? 0 : RuntimeHelpers.GetHashCode(DestThing));
+                    h = h * 31 + DestCell.GetHashCode();
+                    h = h * 31 + (int)PathEndMode;
+                    h = h * 31 + (TpPawn == null ? 0 : RuntimeHelpers.GetHashCode(TpPawn));
+                    h = h * 31 + (int)TpMode;
+                    h = h * 31 + (int)TpMaxDanger;
+                    h = h * 31 + (TpCanBashDoors ? 1 : 0);
+                    h = h * 31 + (TpCanBashFences ? 1 : 0);
+                    h = h * 31 + (TpAlwaysUseAvoidGrid ? 1 : 0);
+                    h = h * 31 + (TpFenceBlocked ? 1 : 0);
+                    h = h * 31 + (TpAvoidPersistentDanger ? 1 : 0);
+                    h = h * 31 + (TpAvoidDarknessDanger ? 1 : 0);
+                    h = h * 31 + (TpAvoidFog ? 1 : 0);
+                    h = h * 31 + TpTargetBuildable.GetHashCode();
+                    return h;
+                }
+            }
+        }
+
+        private struct HaulKey : IEquatable<HaulKey>
+        {
+            public Thing DestThing;
+            public IntVec3 DestCell;
+            public Verse.AI.PathEndMode PathEndMode;
+            public Danger MaxDanger;
+            public bool CanReachWhileMoving;
+            public bool StartingOnTouchEdge;
+            public TraverseMode Mode;
+
+            public bool Equals(HaulKey o)
+            {
+                return ReferenceEquals(DestThing, o.DestThing)
+                    && DestCell.Equals(o.DestCell)
+                    && PathEndMode == o.PathEndMode
+                    && MaxDanger == o.MaxDanger
+                    && CanReachWhileMoving == o.CanReachWhileMoving
+                    && StartingOnTouchEdge == o.StartingOnTouchEdge
+                    && Mode == o.Mode;
+            }
+
+            public override bool Equals(object obj)
+            {
+                return obj is HaulKey && Equals((HaulKey)obj);
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int h = DestThing == null ? 0 : RuntimeHelpers.GetHashCode(DestThing);
+                    h = h * 31 + DestCell.GetHashCode();
+                    h = h * 31 + (int)PathEndMode;
+                    h = h * 31 + (int)MaxDanger;
+                    h = h * 31 + (CanReachWhileMoving ? 1 : 0);
+                    h = h * 31 + (StartingOnTouchEdge ? 1 : 0);
+                    h = h * 31 + (int)Mode;
+                    return h;
+                }
+            }
+        }
+
+        private static CellKey MakeCellKey(IntVec3 start, LocalTargetInfo target, Verse.AI.PathEndMode pathEndMode, TraverseParms tp)
+        {
+            CellKey k;
+            k.Start = start;
+            k.DestThing = target.Thing;
+            k.DestCell = target.Cell;
+            k.PathEndMode = pathEndMode;
+            k.TpPawn = tp.pawn;
+            k.TpMode = tp.mode;
+            k.TpMaxDanger = tp.maxDanger;
+            k.TpCanBashDoors = tp.canBashDoors;
+            k.TpCanBashFences = tp.canBashFences;
+            k.TpAlwaysUseAvoidGrid = tp.alwaysUseAvoidGrid;
+            k.TpFenceBlocked = tp.fenceBlocked;
+            k.TpAvoidPersistentDanger = tp.avoidPersistentDanger;
+            k.TpAvoidDarknessDanger = tp.avoidDarknessDanger;
+            k.TpAvoidFog = tp.avoidFog;
+            k.TpTargetBuildable = tp.targetBuildable;
+            return k;
+        }
+
+        private static HaulKey MakeHaulKey(LocalTargetInfo target, Verse.AI.PathEndMode pathEndMode, Danger danger, bool canReachWhileMoving, bool startingOnTouchEdge, TraverseMode traverseMode)
+        {
+            HaulKey k;
+            k.DestThing = target.Thing;
+            k.DestCell = target.Cell;
+            k.PathEndMode = pathEndMode;
+            k.MaxDanger = danger;
+            k.CanReachWhileMoving = canReachWhileMoving;
+            k.StartingOnTouchEdge = startingOnTouchEdge;
+            k.Mode = traverseMode;
+            return k;
         }
 
         // ── 记忆表 ──────────────────────────────────────────────────────────────
@@ -443,52 +598,52 @@ namespace RimLean
             return cm;
         }
 
-        private static bool LookupCell(Pawn carrier, RimWorld.ISlotGroup slot, IntVec3 cell, out bool v)
+        private static bool LookupCell(Pawn carrier, RimWorld.ISlotGroup slot, CellKey key, out bool v)
         {
             v = false;
             CarrierMemo cm = GetMemo(carrier);
             if (cm == null) return false;
             if (slot != null)
             {
-                Dictionary<IntVec3, bool> sm;
-                if (cm.SlotCells.TryGetValue(slot, out sm) && sm.TryGetValue(cell, out v)) return true;
+                Dictionary<CellKey, bool> sm;
+                if (cm.SlotCells.TryGetValue(slot, out sm) && sm.TryGetValue(key, out v)) return true;
             }
-            if (cm.Cells.TryGetValue(cell, out v)) return true;
+            if (cm.Cells.TryGetValue(key, out v)) return true;
             return false;
         }
 
-        private static void StoreCell(Pawn carrier, RimWorld.ISlotGroup slot, IntVec3 cell, bool v)
+        private static void StoreCell(Pawn carrier, RimWorld.ISlotGroup slot, CellKey key, bool v)
         {
             CarrierMemo cm = GetMemo(carrier);
             if (cm == null) return;
             if (slot != null)
             {
-                Dictionary<IntVec3, bool> sm;
+                Dictionary<CellKey, bool> sm;
                 if (!cm.SlotCells.TryGetValue(slot, out sm))
                 {
                     if (cm.SlotCells.Count >= CapSlots) { overflows++; }
-                    else { sm = new Dictionary<IntVec3, bool>(); cm.SlotCells[slot] = sm; }
+                    else { sm = new Dictionary<CellKey, bool>(); cm.SlotCells[slot] = sm; }
                 }
-                if (sm != null && sm.Count < CapCells) sm[cell] = v;
+                if (sm != null && sm.Count < CapCells) sm[key] = v;
             }
-            if (cm.Cells.Count < CapCells) cm.Cells[cell] = v;
+            if (cm.Cells.Count < CapCells) cm.Cells[key] = v;
             else overflows++;
         }
 
-        private static bool LookupHaul(Pawn pawn, LocalTargetInfo target, out bool v)
+        private static bool LookupHaul(Pawn pawn, HaulKey key, out bool v)
         {
             v = false;
             if (pawn == null) return false;
             CarrierMemo cm = GetMemo(pawn);
             if (cm == null) return false;
-            return cm.Haul.TryGetValue(target, out v);
+            return cm.Haul.TryGetValue(key, out v);
         }
 
-        private static void StoreHaul(Pawn pawn, LocalTargetInfo target, bool v)
+        private static void StoreHaul(Pawn pawn, HaulKey key, bool v)
         {
             CarrierMemo cm = GetMemo(pawn);
             if (cm == null) return;
-            if (cm.Haul.Count < CapCells) cm.Haul[target] = v;
+            if (cm.Haul.Count < CapCells) cm.Haul[key] = v;
             else overflows++;
         }
 
@@ -585,6 +740,16 @@ namespace RimLean
                     BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static,
                     null, new Type[] { typeof(MethodBase) }, null) != null)
                 return "G6993 anchor fail: 旧 Postfix SearchClose 残留，与 Finalizer 双关必误删外层上下文，必须 Block。";
+
+            // TB-130：宿主 TraverseParms / LocalTargetInfo 字段漂移必须 Block（组合键会漏字段）
+            string[] tpFields = { "pawn", "mode", "maxDanger", "canBashDoors", "canBashFences", "alwaysUseAvoidGrid", "fenceBlocked", "avoidPersistentDanger", "avoidDarknessDanger", "avoidFog", "targetBuildable" };
+            for (int i = 0; i < tpFields.Length; i++)
+            {
+                if (AccessTools.Field(typeof(TraverseParms), tpFields[i]) == null)
+                    return "G6993 anchor fail: TraverseParms 字段缺失 " + tpFields[i] + "，TB-130 组合键无法覆盖，必须 Block。";
+            }
+            if (AccessTools.Property(typeof(LocalTargetInfo), "Thing") == null || AccessTools.Property(typeof(LocalTargetInfo), "Cell") == null)
+                return "G6993 anchor fail: LocalTargetInfo.Thing/Cell 缺失，TB-130 组合键无法覆盖，必须 Block。";
 
             // 负对照：编造成员必须解析为 0
             if (AccessTools.TypeByName("RimWorld.StoreUtilityZZZ6993") != null)

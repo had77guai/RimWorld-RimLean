@@ -175,7 +175,7 @@ namespace RimLean
 
         private static long hits, misses, guarded, faults, invalidations;
         // ★ RimLean 特敏探针：Slot=manifest行号（299）；打点在本模块补丁决策方法自身内（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 298;
+        private const int Slot = 296;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -334,29 +334,33 @@ namespace RimLean
         // ── 记账后缀：只在「本帧刚算过一次」时采信缓存值。
         //    绝不在前缀刚跳体的那次调用里记账（否则会把跳体当成原体产出）。
         [HarmonyPostfix]
-        private static void PostfixCcis(FloatMenu __instance, ref int __result)
+        private static void PostfixCcis(FloatMenu __instance, ref int __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try { if (Gate.CanUse(State) && KeyMatches(__instance)) { vCcis = __result; hasCcis = true; misses++; } }
             catch (Exception e) { Probe.ReportException(Slot, "G2377", e); faults++; }
         }
 
         [HarmonyPostfix]
-        private static void PostfixCw(FloatMenu __instance, ref float __result)
+        private static void PostfixCw(FloatMenu __instance, ref float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try { if (Gate.CanUse(State) && KeyMatches(__instance)) { vCwBits = BitConverter.SingleToInt32Bits(__result); hasCw = true; misses++; } }
             catch (Exception e) { Probe.ReportException(Slot, "G2377", e); faults++; }
         }
 
         [HarmonyPostfix]
-        private static void PostfixMvh(FloatMenu __instance, ref float __result)
+        private static void PostfixMvh(FloatMenu __instance, ref float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try { if (Gate.CanUse(State) && KeyMatches(__instance)) { vMvhBits = BitConverter.SingleToInt32Bits(__result); hasMvh = true; misses++; } }
             catch (Exception e) { Probe.ReportException(Slot, "G2377", e); faults++; }
         }
 
         [HarmonyPostfix]
-        private static void PostfixTvh(FloatMenu __instance, ref float __result)
+        private static void PostfixTvh(FloatMenu __instance, ref float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try { if (Gate.CanUse(State) && KeyMatches(__instance)) { vTvhBits = BitConverter.SingleToInt32Bits(__result); hasTvh = true; misses++; } }
             catch (Exception e) { Probe.ReportException(Slot, "G2377", e); faults++; }
         }

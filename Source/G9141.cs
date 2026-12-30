@@ -29,7 +29,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 诊断探针：Slot=707（模块清单行号）；打点见本模块补丁与替身方法（Entered=入口 / Fallback=状态未启用放行原版 / Hit=生效 / Miss=条件不满足；异常路径不计）。
-        private const int Slot = 707;
+        private const int Slot = 705;
 
         public const string ContractId = "G9141.VC-RH-DEV_UI_STRING_FORMAT.devnoise-slider-labels.v1";
 

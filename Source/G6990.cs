@@ -177,7 +177,7 @@ namespace RimLean
         private static object boundForPawn;
         private static readonly Dictionary<Key, string> Cache = new Dictionary<Key, string>(KeyCmp.Instance);
         // ★ RimLean 探针：Slot=manifest 0 基行号(399)，各分支计数见对应补丁方法。
-        private const int Slot = 399;
+        private const int Slot = 397;
         private static long calls, hits, misses, faults;
 
         private sealed class Key

@@ -183,7 +183,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号（357）；决策方法入口打点（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch不计Fallback）。
-        private const int Slot = 356;
+        private const int Slot = 354;
 
         
         // ⚠ 本模块**只有 transpiler、没有 prefix/postfix**，若不显式提供 Install，

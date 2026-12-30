@@ -91,7 +91,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(417)，打点见 ContainsThisTick/AddThisTick/MapMeshDirtyDedup 三个 Transpiler 替换体（无 Gate 守卫 ⇒ Fallback 不适用；Probe.S2SlotsReady 门控）。
-        private const int Slot = 416;
+        private const int Slot = 414;
         public const string ContractId = "G7010.D1.5.00055.pollution-setpolluted-cascade-dedup.v1";
 
         public const string ContractDescription =

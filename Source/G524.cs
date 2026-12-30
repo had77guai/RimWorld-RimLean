@@ -148,7 +148,7 @@ namespace RimLean
         private static string[] memoArgs;
         private static TipSignal memoSignal;
         // ★ RimLean 性能探针：Slot=120（模块清单行号），计数点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 120;
+        private const int Slot = 118;
         private static int hits, misses, blocked;
 
         public static void Bind(ModuleState state) { State = state; }
@@ -232,8 +232,9 @@ namespace RimLean
         //   ⇒ 本模块在 Postfix 从 activeTips 里取回刚写入的那个 signal 存起来。
         //   ⚠ 取不到就**不写缓存**（最坏退化为不命中，零风险），绝不写半成品。
         [HarmonyPostfix]
-        private static void Postfix(Rect rect, string key, object[] __args)
+        private static void Postfix(Rect rect, string key, object[] __args, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (memoValid && memoFrame == Time.frameCount &&
                 memoArity == __args.Length - 2 &&
                 string.Equals(memoKey, key, StringComparison.Ordinal))

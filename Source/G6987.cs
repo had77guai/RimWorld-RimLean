@@ -181,7 +181,7 @@ does not claim a full fix. ";
         private static long calls, hits, rebuilds, faults;
 
         // Probe slot: manifest row index (640); the four probe branches live in each patch method.
-        private const int Slot = 639;
+        private const int Slot = 637;
         public static void Bind(ModuleState state) { State = state; }
 
         public static MethodBase[] Targets()
@@ -348,8 +348,9 @@ does not claim a full fix. ";
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn __instance, ref TipSignal __result, bool __state)
+        private static void Postfix(Pawn __instance, ref TipSignal __result, bool __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (State == null) return;
             if (!Gate.CanUse(State)) return;
             if (!__state) return; // 命中跳体路径：原体未运行，无需回填快照

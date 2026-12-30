@@ -89,7 +89,7 @@ namespace RimLean
         [ThreadStatic] private static bool skippedThisCall;
         private static long calls, skips, passes, clears, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号（62）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 61;
+        private const int Slot = 59;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -185,12 +185,12 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn getter, Pawn eater, bool __result)
+        private static void Postfix(Pawn getter, Pawn eater, bool __result, bool __runOriginal)
         {
             bool wasSkipped = skippedThisCall;
             skippedThisCall = false;
             if (wasSkipped) return;
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (getter == null || eater == null) return;

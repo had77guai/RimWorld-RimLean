@@ -13,7 +13,7 @@ namespace RimLean
     public static class G9222
     {
         public static ModuleState State;
-        private const int Slot = 857;
+        private const int Slot = 855;
         public const string ContractId = "G9222.LoadedModManager.LoadModContent.v1";
         public const string ContractDescription =
             "承载 Verse.LoadedModManager.LoadModContent(bool)@0x0600191D 内两段字符串拼接指令：" +

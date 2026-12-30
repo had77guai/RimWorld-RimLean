@@ -52,7 +52,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 诊断探针：Slot=804（模块清单行号）；打点见 Prefix（Entered=入口 / Fallback=状态未启用放行原版 / Hit=生效跳过原方法体 / Miss=条件不满足走原版；异常路径不计）。
-        private const int Slot = 804;
+        private const int Slot = 802;
         public const string ContractId = "G9140.DevUI.Dialog_DevMusic.LayoutSkip.v1";
         public const string ContractDescription =
             "Assembly-CSharp::LudeonTK.Dialog_DevMusic::DoWindowContents(UnityEngine.Rect)@0x060001DC："

@@ -150,7 +150,7 @@ namespace RimLean
         //   四个执行路径 = 四个独立注解载体（All 前缀 / Any 前缀 / Parse 段 / Patch 段）。
         //   Miss 打在 Lookup 内（查表未命中、算原值那一行），因为两个 Prefix 看不见
         //   「Lookup 成功」背后是命中还是未命中；hit 留在 Lookup 的 TryGetValue 成功那一行。
-        private const int Slot = 44;
+        private const int Slot = 43;
 
         private static bool VersionMatches()
         {
@@ -172,10 +172,27 @@ namespace RimLean
             var builder = new System.Text.StringBuilder();
             foreach (string id in ids)
             {
-                builder.Append(id == null ? string.Empty : id.Trim());
+                // ★ null 元素返回 null 哨兵（Lookup 据此放弃缓存）：严禁编码为空串与合法空串碰撞
+                if (id == null) return null;
+                builder.Append(id.Trim());
                 builder.Append('\u0001');
             }
             return builder.ToString();
+        }
+
+        // ★ 预扫：序列含 null 元素即判「不可缓存」（由 Prefix 直接放行原版）。
+        //   原版 ModLister 对每个 id 调 Trim()，null 会抛 NullReferenceException —— 该语义必须原样保留，
+        //   故不得把 null 编码成空串与合法空串碰撞、也不得在 Prefix 里替它吞掉异常。
+        //   枚举本身抛错同样判不可缓存，放行原版让其自抛。modIds == null 时返回 false，交由既有 null 分支处理。
+        private static bool HasNullElement(IEnumerable<string> ids)
+        {
+            if (ids == null) return false;
+            try
+            {
+                foreach (string id in ids) if (id == null) return true;
+            }
+            catch (Exception) { return true; }
+            return false;
         }
 
         private static bool Lookup(Dictionary<string, bool> table, IEnumerable<string> ids, out bool value)
@@ -187,6 +204,7 @@ namespace RimLean
             string key;
             try { key = Key(ids); }
             catch (Exception e) { Gate.Block(State, "R18键构造/" + Gate.Desc(e)); return false; }
+            if (key == null) return false; // 含 null 元素：放弃缓存走原版（null 哨兵不入表，正常流程由 Prefix 预扫先行拦截）
             try
             {
                 if (table.TryGetValue(key, out value))
@@ -221,6 +239,8 @@ namespace RimLean
             if (meter) ModuleProbe.Entered(Slot);
             __result = false; __state = false;
             calls++;
+            // ★ 构造缓存键前预扫：含 null 元素直接放行原版（保留原版 Trim() 抛 NullReferenceException 语义）
+            if (HasNullElement(modIds)) { if (meter) ModuleProbe.Fallback(Slot); blockedFallbacks++; return true; }
             if (!Gate.CanUse(State) || depth != 0 || modIds == null) { if (meter) ModuleProbe.Fallback(Slot); blockedFallbacks++; return true; }
             bool value;
             depth++;
@@ -243,6 +263,8 @@ namespace RimLean
             if (meter) ModuleProbe.Entered(Slot);
             __result = false; __state = false;
             calls++;
+            // ★ 构造缓存键前预扫：含 null 元素直接放行原版（保留原版 Trim() 抛 NullReferenceException 语义）
+            if (HasNullElement(modIds)) { if (meter) ModuleProbe.Fallback(Slot); blockedFallbacks++; return true; }
             if (!Gate.CanUse(State) || depth != 0 || modIds == null) { if (meter) ModuleProbe.Fallback(Slot); blockedFallbacks++; return true; }
             bool value;
             depth++;

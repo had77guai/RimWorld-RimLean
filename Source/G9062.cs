@@ -108,7 +108,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（701）；打点=本类型自身方法内 Entered/Fallback/Hit/Miss（带 S2SlotsReady 门；catch 异常路不计）。
-        private const int Slot = 700;
+        private const int Slot = 698;
 
         public const string ContractId =
             "G9062.VC-RH-LETTER_EVENT_TEXT_FORMAT.orbital-receive-signal-text-cache.v1";

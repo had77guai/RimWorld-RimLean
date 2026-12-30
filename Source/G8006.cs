@@ -70,7 +70,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8006.D12.gameended-find-statecache.v1";
         // ★ RimLean 探针：Slot=模块清单行号（440）；打点见 GameEndTickPrefix（Entered=入口 / Fallback=守卫放行原版 / Hit=生效 / Miss=尝试未生效；异常 catch 路径不计）。
-        private const int Slot = 439;
+        private const int Slot = 437;
 
         
         // 任一锚点漂移、State.Blocked、代际字段缺失或异常 ⇒ 无条件 return true 放行原版（绝不 false 跳过、绝不抛）。
@@ -247,6 +247,7 @@ namespace RimLean
             {
                 bool meter = Probe.S2SlotsReady;
                 if (meter) ModuleProbe.Entered(Slot);
+                if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
                 if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; } // 降级门：一律放行
                 if (!IsGameEnder(__instance)) { if (meter) ModuleProbe.Miss(Slot); return true; } // 交叉挂载目标不符 ⇒ fail-open，绝不进反射取值
                 bool ending;
@@ -275,8 +276,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void GameEndTickPostfix(object __instance)
+        private static void GameEndTickPostfix(object __instance, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) { allowingThisCall = false; return; }
             bool allowed = allowingThisCall;
             allowingThisCall = false;
             try

@@ -58,7 +58,7 @@ namespace RimLean
         private static long hits;
         private static long guardedFallbacks;
         // ★ RimLean 特敏探针：Slot=manifest行号(601)，四槽真实分支见 Prefix。
-        private const int Slot = 600;
+        private const int Slot = 598;
 
         private static readonly string[] RequiredCallees = new string[]
         {

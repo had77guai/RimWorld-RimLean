@@ -6,7 +6,7 @@
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <modVersion>0.7.1</modVersion>
+  <modVersion>0.7.4</modVersion>
   <url>https://github.com/had77guai/RimWorld-RimLean</url>
   <modDependencies>
     <li>
@@ -20,7 +20,7 @@
     <li>Ludeon.RimWorld</li>
     <li>brrainz.harmony</li>
   </loadAfter>
-  <description>RimLean: Exact Order Runtime — 面向 RimWorld 1.7 的严格等价性能优化 Mod（905 个独立模块）。
+  <description>RimLean: Exact Order Runtime — 面向 RimWorld 1.7 的严格等价性能优化 Mod（903 个独立模块）。
 
 【核心特点】
 - 严格机器等价：不删减模拟、不降采样、不改变游戏玩法与随机结果，只在底层消除重复计算与无效分配。
@@ -29,7 +29,7 @@
 - 已知兼容：与 Combat Extended 共存；检测到互斥的第三方性能优化 Mod 会弹出提示。
 
 ---
-RimLean: Exact Order Runtime — Strict behavior-preserving performance optimization mod for RimWorld 1.7 (905 modular patches).
+RimLean: Exact Order Runtime — Strict behavior-preserving performance optimization mod for RimWorld 1.7 (903 modular patches).
 
 - Zero gameplay changes: eliminates redundant work and allocations without throttling simulation or altering RNG semantics.
 - Save-safe: zero custom save data nodes in static audit; safe to add or remove mid-save (backing up your save is always recommended).

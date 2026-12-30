@@ -58,7 +58,7 @@ namespace RimLean
     public static class G9321
     {
         public static ModuleState State;
-        private const int Slot = 631;
+        private const int Slot = 629;
 
         public const string ContractId = "G9321.Waylith.shader-collect-varyings-span.v1";
 

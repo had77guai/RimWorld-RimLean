@@ -92,7 +92,7 @@ namespace RimLean
     public static class G9115
     {
         public static ModuleState State;
-        private const int Slot = 872;
+        private const int Slot = 870;
         // ★ RimLean 特敏探针：Slot=manifest行号873，模板形态（Entered入口/guard假Fallback/Hit生效/Miss未生效，catch不计）。
 
         public const string ContractId = "G9115.MapMainPass.RecordTransparentDepthLoadBarrier.v1";

@@ -20,7 +20,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=manifest行号（510）；打点见 Prefix（Entered=入口 / Fallback=守卫假放行原版 / Hit=物化选件并短路 / Miss=参数形态不合放行原版；异常 catch 路不计）。
-        private const int Slot = 509;
+        private const int Slot = 507;
         public const string ContractId = "G9282.D7.3.random-not-missing-part-single-enum.v1";
 
         

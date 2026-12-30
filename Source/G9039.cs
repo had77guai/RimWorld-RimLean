@@ -48,7 +48,7 @@ namespace RimLean
     public static class G9039
     {
         public static ModuleState State;
-        private const int Slot = 801;
+        private const int Slot = 799;
 
         public const string ContractId = "G9039.Audio.pcm-transfer-incremental-index.v1";
 

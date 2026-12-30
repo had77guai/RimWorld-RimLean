@@ -24,7 +24,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（557）；打点见 Prefix（Entered=入口 / Fallback=守卫假放行原版 / Hit=版本戳全等命中交串 / Miss=放行原版含键不可算；异常 catch 路不计）。
-        private const int Slot = 556;
+        private const int Slot = 554;
         public const string ContractId = "G9283.Trait.TipStringMemo.v1";
         public const string ContractDescription =
             "承载 ExactKey Assembly-CSharp::RimWorld.Trait::TipString(Verse.Pawn)@0x06008B61: 以 ConditionalWeakTable<Trait, CachedTip> 按 trait 实例缓存已构建提示串并提前返回; 版本戳=(pawn 引用与姓名字段, CurrentData 引用, def 引用与 degree, trait 三个来源字段引用, description/label 三串引用, skillGains/适应性/属性偏移与倍率/需求开关/冥想聚焦的内容身份哈希, 永久性心情枚举结果身份哈希, 疼痛因子与偏移位模式, 当前语言引用, DevMode, Royalty/Ideology/Biotech 三门控位), 任一变化即回落原生构建; 命中时不执行原体的 suppressedReasons 重建(同指纹下内容与缓存构建时一致), 其余原版副作用面无写入; string 不可变且调用方均为瞬时 UI 读取, 不入存档; 任意异常回落原生执行。";
@@ -493,8 +493,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(Trait __instance, string __result, object __state)
+        private static void Postfix(Trait __instance, string __result, object __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state == null || __result == null) return;
             try
             {

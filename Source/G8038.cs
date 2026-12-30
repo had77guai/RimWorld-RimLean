@@ -97,7 +97,7 @@ namespace RimLean
 
         private static long sweeps, skips, kept, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(541)，四槽打点见 SweepPrefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 541;
+        private const int Slot = 539;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -105,7 +105,7 @@ namespace RimLean
             "  5. 任何异常 ⇒ faults++ + Gate.Block 并原样放行，绝不吞异常、绝不改变原版返回值。";
 
         private static int hits, faults;
-        private const int Slot = 114;
+        private const int Slot = 112;
 
         public static void Bind(ModuleState state) { State = state; }
 

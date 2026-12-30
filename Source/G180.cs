@@ -142,7 +142,7 @@ namespace RimLean
         // 静态字段一律不给初值 ⇒ 不生成 .cctor ⇒ Core.Passive() 的 TypeInitializer 判据不受污染。
         private static long calls, cleared, faults, drained;
         // ★ RimLean 特敏探针：Slot=模块清单行号(80)；打点见 Postfix（Entered=入口 / Fallback=门控放行 / Hit=生效 / Miss=未命中；异常不计）。
-        private const int Slot = 79;
+        private const int Slot = 77;
 
         public static void Bind(ModuleState state) { State = state; }
 

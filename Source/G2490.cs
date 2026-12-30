@@ -188,7 +188,7 @@ namespace RimLean
         private static long hits, misses, faults;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（326）；打点见 PrefixGetStatValueAbstract（Entered=入口 / Fallback=guard假放行原版 / Hit=窗口内记忆命中跳原体 / Miss=窗口外或匹配条件不成立或记忆未命中放行原版；异常catch与Postfix/开窗钩子不计）。
-        private const int Slot = 325;
+        private const int Slot = 323;
         private static int depth;
 
         
@@ -296,9 +296,9 @@ namespace RimLean
 
         
         [HarmonyPostfix]
-        private static void PostfixGetStatValueAbstract(BuildableDef def, StatDef stat, ThingDef stuff, float __result)
+        private static void PostfixGetStatValueAbstract(BuildableDef def, StatDef stat, ThingDef stuff, float __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (depth <= 0) return;

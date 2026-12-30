@@ -45,7 +45,7 @@ namespace RimLean
     public static class G9644
     {
         public static ModuleState State;
-        private const int Slot = 513;
+        private const int Slot = 511;
         public const string ContractId = "G9644.D7.5.relation-query-cache.v1";
 
         public const string ContractDescription =
@@ -197,9 +197,9 @@ namespace RimLean
 
         [HarmonyPostfix]
         private static void RelationsPostfix(Pawn __0, Pawn __1, IEnumerable<PawnRelationDef> __result,
-            bool __state, Exception __exception)
+            bool __state, Exception __exception, bool __runOriginal)
         {
-            if (!__state || __exception != null || __result == null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || !__state || __exception != null || __result == null || !Gate.CanUse(State)) return;
             try
             {
                 var list = new List<PawnRelationDef>();
@@ -239,9 +239,9 @@ namespace RimLean
 
         [HarmonyPostfix]
         private static void ChildrenPostfix(Pawn_RelationsTracker __instance, IEnumerable<Pawn> __result,
-            bool __state, Exception __exception)
+            bool __state, Exception __exception, bool __runOriginal)
         {
-            if (!__state || __exception != null || __result == null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || !__state || __exception != null || __result == null || !Gate.CanUse(State)) return;
             try
             {
                 var list = new List<Pawn>();
@@ -291,9 +291,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void CountPostfix(Pawn_RelationsTracker __instance, int __result, bool __state, Exception __exception)
+        private static void CountPostfix(Pawn_RelationsTracker __instance, int __result, bool __state, Exception __exception, bool __runOriginal)
         {
-            if (!__state || __exception != null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || !__state || __exception != null || !Gate.CanUse(State)) return;
             try { CountCache[__instance] = __result; }
             catch (Exception e) { faults++; Gate.Block(State, "G9644.CountPostfix/" + Gate.Desc(e)); }
         }

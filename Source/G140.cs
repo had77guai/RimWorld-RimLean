@@ -19,7 +19,7 @@ namespace RimLean
     public static class G140
     {
         public static ModuleState State;
-        private const int Slot = 76;
+        private const int Slot = 74;
         public const string ContractId = "G140.D2.6.entershuttle-ensurecorrectduties-throttle.v1";
         public const string ContractDescription =
             "本模块消除的这部分成本：运输舱撤离/登船类 lord 的 " +
@@ -192,6 +192,7 @@ namespace RimLean
         [HarmonyPriority(Priority.First)]
         private static bool Prefix(LordToil_EnterShuttleOrLeave __instance)
         {
+            if (State == null || !State.Active) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -222,8 +223,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(LordToil_EnterShuttleOrLeave __instance)
+        private static void Postfix(LordToil_EnterShuttleOrLeave __instance, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) { skippedThisCall = false; return; }
             bool wasSkipped = skippedThisCall;
             skippedThisCall = false;
             if (wasSkipped) return;

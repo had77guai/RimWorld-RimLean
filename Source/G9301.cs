@@ -15,7 +15,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 运行探针：Slot=manifest 行号(626)；打点见四访问器 GetColonistsLabel/GetSlavesLabel/GetPrisonersLabel/GetDescText（Transpiler 注入的运行时回调）（Entered=入口 / Fallback=guard 判否放行原版 / Hit=命中 / Miss=未命中；异常 catch 路径不计）。
-        private const int Slot = 625;
+        private const int Slot = 623;
         public const string ContractId = "G9301.Verse.CommandSetBedOwnerType.TranslateCache.v1";
         public const string ContractDescription =
             "承载 Verse.Command_SetBedOwnerType..ctor(RimWorld.Building_Bed)@0x06003065：ctor 内四处固定 key 的 Translator.Translate 加 TaggedString.op_Implicit 三联组原位换为本类访问器，译文按 activeLanguage、defaultLanguage、DevMode 三元戳缓存；锚点或成员解析不符即回原指令 fail-open；严格等价依据为四键常量且仅依赖上述三元状态，图标与字段赋值路径不动；范围限于构造器内四处，ProcessInput 内同名三联组属本模块主张范围外的残留。";

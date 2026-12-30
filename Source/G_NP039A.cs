@@ -24,7 +24,7 @@ namespace RimLean
     public static class G_NP039A
     {
         public static ModuleState State;
-        private const int Slot = 528;
+        private const int Slot = 526;
         public const string ContractId = "G_NP039A.D8.6.shoulddrawrotated-memo.v1";
         public static string ContractDescription =
             "消除这部分成本：Graphic_Multi.ShouldDrawRotated 每次访问重复读 MatEast/MatNorth/MatWest " +

@@ -170,7 +170,7 @@ namespace RimLean
         private static int globalGeneGen;
         private static long calls, hits, builds, faults, invalidations;
         // 探针槽位：Slot = manifest 行号（392），打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 391;
+        private const int Slot = 389;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -282,8 +282,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            if (State == null) { if (meter) ModuleProbe.Fallback(Slot); return true; }
-            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             calls++;
             try
             {
@@ -316,10 +315,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn_GeneTracker __instance, float __result)
+        private static void Postfix(Pawn_GeneTracker __instance, float __result, bool __runOriginal)
         {
-            if (State == null) return;
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (__instance == null) return;

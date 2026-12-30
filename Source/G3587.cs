@@ -173,7 +173,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 探针：Slot=manifest 行号(372)；打点见 Prefix(GetReservationsCount)：Entered=入口 / Fallback=Gate 假放行 / Hit=子集计数写 __result 跳原体 / Miss=各 misses++ 放行路；6 个失效面 Postfix 只做簿记不打点，catch 异常放行不计。
-        private const int Slot = 371;
+        private const int Slot = 369;
 
         private static ResCache MakeResCache(Verse.AI.AttackTargetReservationManager ignored) { return new ResCache(); }
 

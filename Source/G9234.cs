@@ -41,7 +41,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号(717)，打点见 Prefix；无 Miss 分支（Probe.S2SlotsReady 门控）。
-        private const int Slot = 716;
+        private const int Slot = 714;
         public const string ContractId = "G9234.Waylith.pipeline-state-equals-direct.v1";
         public const string ContractDescription =
             "改什么：Waylith.Rendering.PipelineState.Equals(PipelineState)（实测 145B / 44 指令 / 12 调用）"

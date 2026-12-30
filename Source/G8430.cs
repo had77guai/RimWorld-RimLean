@@ -101,7 +101,7 @@ namespace RimLean
     public static class G8430
     {
         public static ModuleState State;
-        private const int Slot = 695;
+        private const int Slot = 693;
         public const string ContractId = "G8430.D9.2.cachedTutorTag-lazy-fill-transpiler.v1";
         public const string ContractDescription =
             "安全阀：仅当当前宿主 sha16=11d7c9faf52be229 实测形态逐字成立——InterfaceTryActivate codeSize=148/" +

@@ -30,7 +30,7 @@ namespace RimLean
         private static MethodInfo depthHelper;
         private static long rewrites, noops, faults;
         // ★ RimLean 探针：Slot=清单行号(499)，在 AtlasDepth helper 的真实分支记录。
-        private const int Slot = 498;
+        private const int Slot = 496;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -65,7 +65,7 @@ namespace RimLean
     public static class G9163
     {
         public static ModuleState State;
-        private const int Slot = 670;
+        private const int Slot = 668;
         public const string ContractId = "G9163.DesignatorBuild.DrawSkillRequirement.v1";
         public const string ContractDescription =
             "承载  ExactKey Assembly-CSharp::RimWorld.Designator_Build::DrawSkillRequirement(RimWorld.SkillDef,int,float,ref float)@0x0600B9B5；" +

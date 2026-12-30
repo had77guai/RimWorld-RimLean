@@ -62,7 +62,7 @@ namespace RimLean
     public static class G9117
     {
         public static ModuleState State;
-        private const int Slot = 704;
+        private const int Slot = 702;
         // ★ RimLean 探针：Slot=manifest 行号 705（Entered 入口 / guard 不成立记 Fallback / Hit 生效 / Miss 未生效，catch 不计）。
         public const string ContractId = "G9117.DateReadout.reset-translate-hoist.v1";
         public const string ContractDescription = @"承载 RimWorld.DateReadout::Reset@0x0600C20F（当前静态方法 / codeSize=381 / 135 条指令）。

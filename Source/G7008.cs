@@ -63,7 +63,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=414，四槽打点见 Prefix_Notify_LinkerCreatedOrDestroyed（Probe.S2SlotsReady 门控）。
-        private const int Slot = 414;
+        private const int Slot = 412;
         public const string ContractId = "G7008.D1.5.00049.linkgrid-percell-flag-aggregate.v1";
 
         public const string ContractDescription =

@@ -141,7 +141,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(210)，四槽真实分支见 Prefix（Postfix仅回填不计槽）。
-        private const int Slot = 209;
+        private const int Slot = 207;
 
         // ── 补丁靶 ────────────────────────────────────────────────────────────
         
@@ -289,8 +289,9 @@ namespace RimLean
                                    ref Verse.LookMode lookMode,
                                    bool desperate,
                                    bool preferDeepIfDesperateAndAmbiguous,
-                                   bool __result)
+                                   bool __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (FParsers == null) return;

@@ -15,7 +15,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号(716)，打点见 PushShape/StaticPredicate/CachedLength（Transpiler 插入/替换的运行时助手）；无 Fallback 分支（Probe.S2SlotsReady 门控）。
-        private const int Slot = 715;
+        private const int Slot = 713;
         public const string ContractId = "G9232.sketchgen.monument-resolveint-static-predicate.v1";
         public const string ContractDescription =
             "承载 Assembly-CSharp::RimWorld.SketchGen.SketchResolver_Monument::ResolveInt(RimWorld.SketchGen.SketchResolveParams)@0x0600D394。" +

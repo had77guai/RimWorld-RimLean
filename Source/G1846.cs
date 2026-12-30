@@ -196,8 +196,8 @@ namespace RimLean
         private static readonly object cacheLock = new object();
 
         private static long lookups, hits, misses, faults;
-        // ★ RimLean 探针：Slot=manifest行号(220)；打点见Memo（Entered=入口 / Fallback=guard假放行 / Hit=生效 / Miss=尝试未生效；异常catch不计）。
-        private const int Slot = 219;
+        // ★ RimLean 探针：Slot=manifest行号(217)；打点见Memo（Entered=入口 / Fallback=guard假放行 / Hit=生效 / Miss=尝试未生效；异常catch不计）。（T21 2B 订正：常量 217 为真值）
+        private const int Slot = 217;
         private static MethodBase cachedA, cachedB;
         private static MethodInfo helperFlags, helperDefault;
         private static MethodInfo mGetFieldFlags, mGetFieldDefault;
@@ -210,6 +210,7 @@ namespace RimLean
             lookups = hits = misses = faults = 0;
         }
 
+        // T21 2B 口径：尾追加与 Report() 同款槽段使细行/导出对账；name==null 旁路直呼 GetField 不计 lookups/槽（保留 ArgumentNullException 语义，只登记不改行为）。
         public static string Diagnostics()
         {
             int n;
@@ -217,7 +218,8 @@ namespace RimLean
             return "G1846 缓存查询=" + lookups + "｜命中=" + hits + "｜未命中回落真反射=" + misses +
                    "｜故障=" + faults + "｜键数=" + n +
                    "｜指令数指纹 " + VarStrInstrs + "/" + VarXmlInstrs +
-                   "｜codeSize 指纹 " + VarStrCodeSize + "/" + VarXmlCodeSize;
+                   "｜codeSize 指纹 " + VarStrCodeSize + "/" + VarXmlCodeSize +
+                   "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=不适用]";
         }
 
         // ── 记忆化核心：命中即返回首查所得的同一个 FieldInfo（未命中才回落真反射）────────

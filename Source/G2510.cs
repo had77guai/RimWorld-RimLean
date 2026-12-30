@@ -137,7 +137,7 @@ namespace RimLean
         private static long calls, cheapClears, fullClears, snapshots, faults;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（311）；打点见 Transpiler 运行时替换体 PrepareExtantGrid/PrepareFoundGrid/SnapshotCells（Entered=替换体入口 / Hit=只清置过位的格或取本区快照生效 / Miss=尺寸不符退回整块清零或入参不全；替换体内无Gate守卫⇒fallback不适用；MarkCell为恒Set纯记账不打点；异常catch不计）。
-        private const int Slot = 310;
+        private const int Slot = 308;
         private static int lastTransHits;
 
         // ── 锚点计数（可观测，供自检与诊断直接读数）──────────────────────────

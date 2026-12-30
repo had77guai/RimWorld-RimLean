@@ -179,7 +179,7 @@ namespace RimLean
         // 私有字段（≥2，CS0169 规避；由 Stats/Transpiler/helper 引用）。
         private static long rewrites, nops, faults, calls, tales;
         // ★ RimLean 特敏探针：Slot=manifest行号(463)，三槽真实分支见 FireAndGetEmpty（Transpiler织入替身）。
-        private const int Slot = 463;
+        private const int Slot = 461;
 
         public static void Bind(ModuleState state) { State = state; }
 

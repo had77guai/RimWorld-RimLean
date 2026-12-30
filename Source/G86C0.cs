@@ -149,7 +149,7 @@ namespace RimLean
 
         private static long applied, skipped, faults;
         // ★ RimLean 诊断打点：Slot=manifest 行号(492)，在 FillVisibleCache/FindLastVisibleIndex 的真实分支处计数。
-        private const int Slot = 491;
+        private const int Slot = 489;
         private static string lastSkip = "";
         private static string slotDiag = "";
         private static bool resolved;

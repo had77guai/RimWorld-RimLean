@@ -68,7 +68,7 @@ namespace RimLean
     public static class G9159
     {
         public static ModuleState State;
-        private const int Slot = 593;
+        private const int Slot = 591;
 
         public const string ContractId = "G9159.CaravanRideableUtility.IconTipMemo.v1";
 
@@ -357,8 +357,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(Pawn __0, string __result, bool __state)
+        private static void Postfix(Pawn __0, string __result, bool __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state) return; // 命中路径：一个字都不写
             if (State == null || !State.Active) return;
             try

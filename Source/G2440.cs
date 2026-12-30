@@ -76,7 +76,7 @@ namespace RimLean
     public static class G2440
     {
         public static ModuleState State;
-        private const int Slot = 340;
+        private const int Slot = 338;
         public const string ContractId = "G2440.D9.5.multipawn-dests-contains-hashset.v1";
 
         public static string ContractDescription =

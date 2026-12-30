@@ -84,7 +84,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8009.D2.5.lungrot-bodyparts-statecache.v1";
         // ★ RimLean 特敏探针：Slot=manifest行号（443）；打点见 GlrPrefix（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 442;
+        private const int Slot = 440;
 
         // 安全阀：仅在 1.7 实测形态（codeSize 56/441 + 静态性/签名/所属模块 + 代际键字段签名）逐字成立时启用缓存门；
         // 任一锚点漂移、State.Blocked、_version 字段缺失或异常 ⇒ 无条件 return true 放行原版（绝不 false、绝不抛）。
@@ -222,11 +222,12 @@ namespace RimLean
         [HarmonyPrefix]
         private static bool GlrPrefix(Pawn __0, ref IEnumerable<BodyPartRecord> __result)
         {
+            bool meter = Probe.S2SlotsReady;
+            if (meter) ModuleProbe.Entered(Slot);
+            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             __result = null;
             try
             {
-                bool meter = Probe.S2SlotsReady;
-                if (meter) ModuleProbe.Entered(Slot);
                 if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; } // 降级门：一律放行
                 if (__0 == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 object hediffs; int version, hedCount;
@@ -251,8 +252,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void GlrPostfix(Pawn __0, IEnumerable<BodyPartRecord> __result, Exception __exception)
+        private static void GlrPostfix(Pawn __0, IEnumerable<BodyPartRecord> __result, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__exception != null || __result == null) return;

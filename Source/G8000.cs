@@ -69,7 +69,7 @@ namespace RimLean
         private static int memoFrame = -1;
         private static long hits, misses, faults;
         // ★ RimLean 探针：Slot=manifest行号(436)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 435;
+        private const int Slot = 433;
 
         private static Type needsTrackerType, needDefType, needType;
         private static MethodInfo mTarget;
@@ -175,8 +175,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(ref bool __result, object __instance, NeedDef def, ref Need need, int __state)
+        private static void Postfix(ref bool __result, object __instance, NeedDef def, ref Need need, int __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state != 0) return; // 命中已被前缀写值跳体，无需回填
             if (__instance == null || def == null) return;
             try

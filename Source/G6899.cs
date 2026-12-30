@@ -577,7 +577,7 @@ namespace RimLean
         private static int s_pass;       // 轮号：每进一个求值根 +1（记忆作废）
         private static long served, hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(374)，打点见 WorkerPrefix/NullifiedPrefix/InstPrefix 三核心前缀（Hook 委托至此，不重复计）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 373;
+        private const int Slot = 371;
         private static long nullServed, nullHits, nullMisses;
 
         private static MethodInfo[] s_wk = new MethodInfo[6];
@@ -789,11 +789,11 @@ namespace RimLean
             }
         }
 
-        private static void WorkerPostfix(Pawn pawn, ThoughtWorker worker, ref float __result)
+        private static void WorkerPostfix(Pawn pawn, ThoughtWorker worker, ref float __result, bool __runOriginal)
         {
             try
             {
-                if (!Gate.CanUse(State)) return;
+                if (!__runOriginal || !Gate.CanUse(State)) return;
                 if (s_depth <= 0 || pawn == null || worker == null) return;
                 // 前缀命中时原体被跳过，postfix 仍会跑，读到的 __result 就是前缀回放的那个值 ⇒ 覆写无害。
                 MemoKey key = new MemoKey { Pawn = pawn, Worker = worker };
@@ -813,9 +813,10 @@ namespace RimLean
         {
             return WorkerPrefix(__0, __instance, ref __result);
         }
-        private static void WorkerPostfixHook(Pawn __0, ref float __result, ThoughtWorker __instance)
+        private static void WorkerPostfixHook(Pawn __0, ref float __result, ThoughtWorker __instance, bool __runOriginal)
         {
-            WorkerPostfix(__0, __instance, ref __result);
+            if (!__runOriginal || !Gate.CanUse(State)) return;
+            WorkerPostfix(__0, __instance, ref __result, __runOriginal);
         }
 
         
@@ -858,11 +859,11 @@ namespace RimLean
             }
         }
 
-        private static void NullifiedPostfix(Pawn __0, ThoughtDef __1, ref bool __result)
+        private static void NullifiedPostfix(Pawn __0, ThoughtDef __1, ref bool __result, bool __runOriginal)
         {
             try
             {
-                if (!Gate.CanUse(State)) return;
+                if (!__runOriginal || !Gate.CanUse(State)) return;
                 if (s_depth <= 0 || __0 == null || __1 == null) return;
                 NullifiedKey key = new NullifiedKey { Pawn = __0, Def = __1 };
                 s_nullCache[key] = new MemoSlot { Pass = s_pass, Value = (__result ? 1f : 0f) };
@@ -881,9 +882,10 @@ namespace RimLean
             return InstPrefix(__instance, ref __result, __originalMethod, "MoodOffset");
         }
 
-        private static void MoodOffsetPostfix(Thought __instance, ref float __result, MethodInfo __originalMethod)
+        private static void MoodOffsetPostfix(Thought __instance, ref float __result, MethodInfo __originalMethod, bool __runOriginal)
         {
-            InstPostfix(__instance, ref __result, __originalMethod, "MoodOffset");
+            if (!__runOriginal || !Gate.CanUse(State)) return;
+            InstPostfix(__instance, ref __result, __originalMethod, "MoodOffset", __runOriginal);
         }
 
         
@@ -892,9 +894,10 @@ namespace RimLean
             return InstPrefix(__instance, ref __result, __originalMethod, "OpinionOffset");
         }
 
-        private static void OpinionOffsetPostfix(Thought __instance, ref float __result, MethodInfo __originalMethod)
+        private static void OpinionOffsetPostfix(Thought __instance, ref float __result, MethodInfo __originalMethod, bool __runOriginal)
         {
-            InstPostfix(__instance, ref __result, __originalMethod, "OpinionOffset");
+            if (!__runOriginal || !Gate.CanUse(State)) return;
+            InstPostfix(__instance, ref __result, __originalMethod, "OpinionOffset", __runOriginal);
         }
 
         /// <summary>thought 家族记忆的通用前缀（键 = 实例 + 方法 token）。</summary>
@@ -929,11 +932,11 @@ namespace RimLean
             }
         }
 
-        private static void InstPostfix(object instance, ref float __result, MethodInfo original, string what)
+        private static void InstPostfix(object instance, ref float __result, MethodInfo original, string what, bool __runOriginal)
         {
             try
             {
-                if (!Gate.CanUse(State)) return;
+                if (!__runOriginal || !Gate.CanUse(State)) return;
                 if (s_depth <= 0 || instance == null || original == null) return;
                 InstKey key = new InstKey { Instance = instance, Method = original.MetadataToken };
                 s_instCache[key] = new MemoSlot { Pass = s_pass, Value = __result };

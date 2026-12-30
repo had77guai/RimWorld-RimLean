@@ -82,7 +82,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(732)，四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 731;
+        private const int Slot = 729;
         public const string ContractId = "G9097.Skyfaller.hitroof-indexed-scan.v1";
         public const string ContractDescription =
             "承载 Assembly-CSharp::RimWorld.Skyfaller::HitRoof 的当前版本实读锚点 0x0600B3C1（codeSize=263 / 82 条指令）。"

@@ -76,7 +76,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=manifest行号(419)，四槽打点见 Prefix_RoofChanged（Probe.S2SlotsReady 门控）。
-        private const int Slot = 418;
+        private const int Slot = 416;
         public const string ContractId = "G7012.D1.5.00063.roof-district-equalization-lazy.v1";
 
         public const string ContractDescription =

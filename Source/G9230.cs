@@ -44,7 +44,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 模块探针：Slot=manifest行号(605)，打点见 SumEdgeCounts（Transpiler 替换体，运行时被调用）；无 Miss 分支（NA miss）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 604;
+        private const int Slot = 602;
         public const string ContractId = "G9230.VC-RH-SKETCH_ROOM_LAYOUT_RESOLVE.fillaroundedges-sum.v1";
         public const string ContractDescription =
             "RoomGenUtility.FillAroundEdges 内 IL 的 Enumerable.Sum<CellRect>(room.rects, selector) 改为 List 索引循环 checked 求和，selector 仍为原缓存委托本体（ContractedBy(1).EdgeCellsCount），Rand 调用次数与顺序不变（Sum 不耗 RNG、辅助不耗 RNG），后续 RandomInRange/RoundToInt/Max 与递归 int 重载调用原样执行；锚点不唯一或任何异常时原样放回指令。";

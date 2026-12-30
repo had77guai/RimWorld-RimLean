@@ -52,7 +52,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（829）；打点=本类型自身方法内 Entered/Fallback/Hit/Miss（带 S2SlotsReady 门；catch 异常路不计）。
-        private const int Slot = 828;
+        private const int Slot = 826;
 
         public const string ContractId = "G9070.VC-RH-PROFILER_ASSEMBLIES_REFLECTION_UI.filter-buffer-reuse.v1";
 

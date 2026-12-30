@@ -41,7 +41,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（819）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 818;
+        private const int Slot = 816;
 
         public const string ContractId = "G9025.ProfilerUI.findlevelrow-span.v1";
 
@@ -112,9 +112,10 @@ namespace RimLean
             }
 
             [HarmonyPostfix]
-            private static void Postfix(ref int __result)
+            private static void Postfix(ref int __result, bool __runOriginal)
             {
-                Postfix_Shadow(ref __result);
+                if (!__runOriginal || State == null || !State.Active) return;
+                Postfix_Shadow(ref __result, __runOriginal);
             }
         }
 
@@ -160,8 +161,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix_Shadow(ref int __result)
+        private static void Postfix_Shadow(ref int __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (!shadowHas) return;
             shadowHas = false;
             shadowChecked++;
@@ -209,8 +211,8 @@ namespace RimLean
             if (mPost == null)
                 return "G9025 Postfix 影子校验方法缺失";
             ParameterInfo[] po = mPost.GetParameters();
-            if (mPost.ReturnType != typeof(void) || po.Length != 1 || po[0].ParameterType != typeof(int).MakeByRefType())
-                return "G9025 Postfix 签名异常：要求 void Postfix(ref int __result)";
+            if (mPost.ReturnType != typeof(void) || po.Length != 2 || po[0].ParameterType != typeof(int).MakeByRefType() || po[1].ParameterType != typeof(bool))
+                return "G9025 Postfix 签名异常：要求 Postfix(ref int __result, bool __runOriginal)";
             int cs = S062IlScan.CodeSize(MFindLevelRow);
             if (cs != 71)
                 return "G9025 FindLevelRow codeSize=" + cs + "，要求 71";

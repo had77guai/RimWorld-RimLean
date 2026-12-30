@@ -72,7 +72,7 @@ namespace RimLean
     //     命中（ThoughtNullified 五链查 / Need_Authority / Need_Indoors），非 AdjustSeverity 链根、
     //     非同挂载目标。Core.cs 共存表无本挂载点 ⇒ 无既有覆盖、无重复覆盖冲突。逐字读 #L25 +
     //     1.7 真 IL 后未发现「多独立成本面并列 / 一补丁只消一半」。
-    //   形态：namespace RimLean / [LeanModule("G6963",...,HostGen.V17), HarmonyPatch] /
+    //   形态：namespace RimLean / LeanModule("G6963",...,HostGen.V17), HarmonyPatch] /
     //     Bind(ModuleState) / 纯 [HarmonyPrefix] / 探针槽位为私有常量 Slot /
     //     Validate() 主动 Block 是正确防崩设计。
     //     静态审查通过 ≠ 运行验证；编译、安装与运行验证由整体构建流程统一执行。
@@ -134,7 +134,7 @@ namespace RimLean
 
         private static long calls, hits, misses, rebuilds, faults;
         // ★ RimLean 专用探针：Slot=模块清单行号(395)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 394;
+        private const int Slot = 392;
 
         public static void Bind(ModuleState state) { State = state; }
 

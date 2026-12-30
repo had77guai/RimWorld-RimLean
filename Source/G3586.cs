@@ -204,7 +204,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(371)；打点见 Prefix(GetMaxPreferredReservationsCount)：Entered=入口 / Fallback=Gate假放行 / Hit=缓存命中写__result跳原体 / Miss=各misses++放行路；Postfix记账与3个失效面Postfix为簿记不打点，catch异常放行不计。
-        private const int Slot = 370;
+        private const int Slot = 368;
 
         private static Mgr MakeMgr(Verse.AI.AttackTargetReservationManager ignored) { return new Mgr(); }
 

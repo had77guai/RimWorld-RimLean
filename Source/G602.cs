@@ -135,7 +135,7 @@ namespace RimLean
 
         private static int hits, misses, faults, skipped;
         // ★ RimLean 特敏探针：Slot=manifest行号(132)，打点见 Prefix（Paused 同 tick 记忆化）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 131;
+        private const int Slot = 129;
 
         public static void Bind(ModuleState state) { State = state; }
 

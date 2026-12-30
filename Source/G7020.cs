@@ -130,7 +130,7 @@ namespace RimLean
         private static readonly ConditionalWeakTable<MapFileCompressor, Map> MapCache =
             new ConditionalWeakTable<MapFileCompressor, Map>();
 
-        private const int Slot = 424;
+        private const int Slot = 422;
         public static void Bind(ModuleState state) { State = state; }
 
         // ── Targets（冲突检测按本方法枚举真实补丁目标）──

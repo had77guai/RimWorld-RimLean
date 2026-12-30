@@ -81,7 +81,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 性能探针：Slot=模块清单行号（589）；计数点在 Prefix（进入=守卫前入口 / 回落=守卫放行原版 / 命中=跳过原方法 / 未命中=尝试未生效走原版；异常 catch 路径不计）。
-        private const int Slot = 588;
+        private const int Slot = 586;
         public const string ContractId = "G9137.ZoneFishing.inspect-string-stamp.v1";
         public const string ContractDescription =
             "承载 RimWorld.Zone_Fishing::GetInspectString@0x06007D7F（当前 codeSize=826 / 222 条指令 / 实例 override）。\n"
@@ -360,8 +360,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(Zone_Fishing __instance, string __result, KeyState __state)
+        private static void Postfix(Zone_Fishing __instance, string __result, KeyState __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!__state.Captured) return;
             try
             {

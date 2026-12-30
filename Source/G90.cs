@@ -108,7 +108,7 @@ namespace RimLean
         // ⚠ 实测复证：改成惰性构建后 TYPE_INITIALIZER_NULL=True。
         private static long entries, skips, passes, faults, rescans, overrideHits, patchHits;
         // 性能计数槽位：Slot=模块清单行号(74)，对应 Prefix 的真实分支。
-        private const int Slot = 73;
+        private const int Slot = 71;
         private static int lastRevision;
         private static bool scanned;
         private static bool anyOverride;

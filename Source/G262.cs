@@ -175,7 +175,7 @@ namespace RimLean
         private static bool windowOpen;
 
         // ★ 诊断计数：Slot=清单行号（86）；计数见 ForPrefix（Entered=入口 / Fallback=守卫未命中、放行原版 / Hit=命中 / Miss=未命中；异常路径不计）。
-        private const int Slot = 85;
+        private const int Slot = 83;
         private static long calls, hits, misses, inserts, caps, faults;
 
         public static void Bind(ModuleState state) { State = state; }
@@ -382,7 +382,7 @@ namespace RimLean
         private static bool ForPrefix(PathRequest request, ref PathFinder.MapGridRequest __result)
         {
             bool meter = Probe.S2SlotsReady; if (meter) ModuleProbe.Entered(Slot);
-            if (!windowOpen || request == null) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            if (!Gate.CanUse(State) || !windowOpen || request == null) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             calls++;
             try
             {
@@ -408,9 +408,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void ForPostfix(PathRequest request, ref PathFinder.MapGridRequest __result)
+        private static void ForPostfix(PathRequest request, ref PathFinder.MapGridRequest __result, bool __runOriginal)
         {
-            if (!windowOpen || request == null) return;
+            if (!__runOriginal || !Gate.CanUse(State) || !windowOpen || request == null) return;
             try
             {
                 if (Memo.Count >= MemoCap) { caps++; return; }   // 退避上限：停止写入，退化原版

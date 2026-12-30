@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using Verse;
 
 namespace RimLean
 {
@@ -74,6 +75,18 @@ namespace RimLean
                 { "G6994", new[] { "G344" } }
             };
 
+        // 预设结果文案统一走 Keyed 翻译；语言未激活时回退中文默认串（不抛）。
+        private static string Ui(string key, string zhFallback)
+        {
+            try { string s = key.Translate(); return string.IsNullOrEmpty(s) || string.Equals(s, key, StringComparison.Ordinal) ? zhFallback : s; }
+            catch { return zhFallback; }
+        }
+
+        private static string UiF(string key, string zhFallbackFormat, params object[] args)
+        {
+            return string.Format(CultureInfo.InvariantCulture, Ui(key, zhFallbackFormat), args);
+        }
+
         public static PresetOutcome ComputePlan(PresetProfile profile, LeanSettings config, List<ModuleState> modules)
         {
             var outcome = new PresetOutcome
@@ -141,6 +154,11 @@ namespace RimLean
                 }
                 if (meta != null && (meta.IsRetired || meta.NotEffective || meta.IsOwnerSemantic))
                     continue;
+                // T23 三分法硬闸：纯计量观察器 / 可选原版修复 / Beta 候选一律不进智能预设（AllRequest 已在上分支处理，不受影响；手动勾选不经本路径）。
+                if (ModuleCatalog.PureMeterObserverIds.Contains(s.Id)
+                    || ModuleCatalog.OriginalBugfixIds.Contains(s.Id)
+                    || ModuleCatalog.BetaCandidateIds.Contains(s.Id))
+                    continue;
 
                 bool isWeak = meta != null && meta.IsWeakEquiv;
                 bool isLowRisk = meta == null || meta.RiskTag == null || meta.RiskTag.StartsWith("低", StringComparison.Ordinal);
@@ -153,10 +171,6 @@ namespace RimLean
                 else if (profile == PresetProfile.Balanced && isBal) selected.Add(s.Id);
                 else if (profile == PresetProfile.Aggressive && isAgg) selected.Add(s.Id);
             }
-
-            // G1 必采项（只要未命中硬门且非 AllRequest，按现有规则附带；Conservative/Balanced/Aggressive 均为低风险安全项）
-            if (!hardBlockedCode.ContainsKey("G1") && !preYieldSet.Contains("G1") && byId.ContainsKey("G1") && profile != PresetProfile.AllRequest)
-                selected.Add("G1");
 
             // Dependency & Conflict closure to fixed point
             var yieldSet = new HashSet<string>(preYieldSet, StringComparer.Ordinal);
@@ -187,6 +201,17 @@ namespace RimLean
                     {
                         string depId = deps[k];
                         if (string.IsNullOrEmpty(depId) || depId == m.Id) continue;
+                        // T24 三集合硬守卫：非 AllRequest 预设严禁经依赖闭包把纯计量/原版修复/Beta 候选拉回 selected。
+                        if (profile != PresetProfile.AllRequest
+                            && (ModuleCatalog.PureMeterObserverIds.Contains(depId)
+                                || ModuleCatalog.OriginalBugfixIds.Contains(depId)
+                                || ModuleCatalog.BetaCandidateIds.Contains(depId)))
+                        {
+                            selected.Remove(m.Id);
+                            depBlockedSet.Add(m.Id);
+                            changed = true;
+                            break;
+                        }
                         if (hardBlockedCode.ContainsKey(depId) || yieldSet.Contains(depId) || depBlockedSet.Contains(depId) || !byId.ContainsKey(depId))
                         {
                             selected.Remove(m.Id);
@@ -224,7 +249,7 @@ namespace RimLean
                         {
                             selected.Remove(b.Id);
                             yieldSet.Add(b.Id);
-                            yieldReason[b.Id] = "同靶让渡给 " + a.Id + "（" + c + "）";
+                            yieldReason[b.Id] = UiF("RimLean.UI.Preset.ReasonYieldTarget", "同靶让渡给 {0}（{1}）", a.Id, c);
                             changed = true;
                         }
                     }
@@ -234,8 +259,8 @@ namespace RimLean
             {
                 // 兜底迭代上限耗尽仍未收敛：如实标注，避免把未定点的闭包结果当作已闭合结论。
                 outcome.MismatchNote = string.IsNullOrEmpty(outcome.MismatchNote)
-                    ? "依赖/冲突闭包在迭代上限内未收敛"
-                    : outcome.MismatchNote + "；依赖/冲突闭包在迭代上限内未收敛";
+                    ? Ui("RimLean.UI.Preset.ReasonClosureUnconverged", "依赖/冲突闭包在迭代上限内未收敛")
+                    : outcome.MismatchNote + "；" + Ui("RimLean.UI.Preset.ReasonClosureUnconverged", "依赖/冲突闭包在迭代上限内未收敛");
             }
 
             // Build RequestedIds:
@@ -264,14 +289,14 @@ namespace RimLean
                 else if (depBlockedSet.Contains(id))
                 {
                     outcome.PredictedBlocks[id] = CodeDepBlocked;
-                    outcome.PredictedReasons[id] = "依赖模块被硬门剔除";
+                    outcome.PredictedReasons[id] = Ui("RimLean.UI.Preset.ReasonDepBlocked", "依赖模块被硬门剔除");
                 }
                 else if (yieldSet.Contains(id))
                 {
                     outcome.PredictedBlocks[id] = CodeYield;
                     string yr;
                     yieldReason.TryGetValue(id, out yr);
-                    outcome.PredictedReasons[id] = yr ?? "同靶让渡";
+                    outcome.PredictedReasons[id] = yr ?? Ui("RimLean.UI.Preset.ReasonYield", "同靶让渡");
                 }
                 else if (selected.Contains(id))
                 {
@@ -280,7 +305,7 @@ namespace RimLean
                 else
                 {
                     outcome.PredictedBlocks[id] = CodeRuntimeOther;
-                    outcome.PredictedReasons[id] = "未入选";
+                    outcome.PredictedReasons[id] = Ui("RimLean.UI.Preset.ReasonNotSelected", "未入选");
                 }
             }
             outcome.PredictedActiveCount = predActive;
@@ -332,7 +357,7 @@ namespace RimLean
                         // §8.1：等待启用确认（合同 xxx）；保留原 reason 尾注，不掩盖 R01/R02/R08 的 DEP 原因。
                         string contract = string.IsNullOrEmpty(s.ContractId) ? "-" : s.ContractId;
                         string tail = string.IsNullOrEmpty(s.Reason) ? "" : "；" + s.Reason;
-                        reason = "等待启用确认（合同 " + contract + "）" + tail;
+                        reason = UiF("RimLean.UI.Preset.ReasonWaitingConsent", "等待启用确认（合同 {0}）", contract) + tail;
                     }
                     else
                     {
@@ -354,7 +379,7 @@ namespace RimLean
             foreach (string code in AllCodes) sumB += outcome.BucketCounts[code];
             outcome.ConservationOk = (outcome.RequestedCount == applied + blocked) && (sumB == blocked);
             if (applied != outcome.PredictedActiveCount)
-                outcome.MismatchNote = "T0预计=" + outcome.PredictedActiveCount + " T1实测=" + applied;
+                outcome.MismatchNote = UiF("RimLean.UI.Preset.MismatchCounts", "T0预计={0} T1实测={1}", outcome.PredictedActiveCount, applied);
 
             if (!string.IsNullOrEmpty(configDir))
             {
@@ -365,7 +390,7 @@ namespace RimLean
                 catch (Exception e)
                 {
                     outcome.MismatchNote = (string.IsNullOrEmpty(outcome.MismatchNote) ? "" : outcome.MismatchNote + "；")
-                        + "结果文件导出失败：" + Gate.Desc(e);
+                        + UiF("RimLean.UI.Preset.ExportFailed", "结果文件导出失败：{0}", Gate.Desc(e));
                 }
             }
             LastOutcome = outcome;
@@ -465,7 +490,7 @@ namespace RimLean
                 if (o.BucketCounts.TryGetValue(c, out n) && n > 0) parts.Add(c + "=" + n);
             }
             string tail = parts.Count == 0 ? "" : "（" + string.Join(", ", parts.ToArray()) + "）";
-            return o.Profile + "：请求 " + o.RequestedCount + "｜实生效 " + o.ActualAppliedCount + "｜拦截 " + o.BlockedCount + tail;
+            return UiF("RimLean.UI.Preset.SummaryLine", "{0}：请求 {1}｜实生效 {2}｜拦截 {3}{4}", o.Profile, o.RequestedCount, o.ActualAppliedCount, o.BlockedCount, tail);
         }
 
         private static void WriteResultFiles(PresetOutcome o, string configDir)

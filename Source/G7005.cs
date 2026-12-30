@@ -21,8 +21,8 @@ namespace RimLean
     //        宿主语义逐字：avoidGrid[cell]=(byte)Mathf.Min(avoidGrid[cell]+amount,255)），
     //        在「采集模式」下把它的写入截下来 ⇒ 炮塔圈格集合与宿主**逐格同源**，
     
-    //        建筑增删只重算**受影响炮塔**（受影响判据：变更格到炮塔的距离 ≤ 炮塔最小射程+4，
-    //        即该炮塔可能受影响圈带的上界；射程由宿主 VerbProperties.EffectiveMinRange(1) 反射取得）。
+    //        建筑增删只重算**受影响炮塔**（受影响判据：变更格到炮塔的距离 ≤ 炮塔最大射程 VerbProperties.range+4，
+    //        即宿主 PrintAvoidGridAroundTurret 外环半径；最小射程仅决定其内圈起点，range 字段取不到时失败放行原方法）。
     //     ② 全图扩散扫描：宿主 ExpandAvoidGridIntoEdifices 的规则逐指令实读为
     //        「源格 i：avoidGrid[i]≠0 且 i 上无建筑 ⇒ 对 i 的 8 邻格 c（有建筑者）
     
@@ -37,7 +37,7 @@ namespace RimLean
     //   自校验 + 安全降级：
     //     · 每次宿主全量重建（Regenerate）之后，本模块重建自己的模型并**逐格与宿主网格比对**；
     //       有任何不一致 ⇒ trusted=false ⇒ 之后一律让宿主走全量重建（输出与原版逐字一致，只是慢）。
-    //     · 任一反射探针失败（炮塔圈入口、最小射程、索引器）⇒ trusted=false ⇒ 同上。
+    //     · 任一反射探针失败（炮塔圈入口、最大射程 range 字段、索引器）⇒ trusted=false ⇒ 同上。
     //     · 写回只写**本模块算出的局部格**，其余格沿用宿主 ⇒ 最小写面。
     //
     
@@ -58,7 +58,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(411)，四槽打点见 PrefNotifySpawned/PrefNotifyDespawned（Probe.S2SlotsReady 门控）。
-        private const int Slot = 410;
+        private const int Slot = 408;
 
         public const string ContractId = "G7005.D1.5.00043.avoidgrid-incremental.v1";
 
@@ -68,7 +68,7 @@ namespace RimLean
             "  whole-grid dirty, and the rebuild contains a PER-TURRET full-range radial LOS pass\n" +
             "  plus a WHOLE-MAP diffusion scan: Regenerate clears the NativeArray, walks\n" +
             "  allBuildingsColonist and for every ai_combatDangerous turret paints the ring at\n" +
-            "  (min range + 4) radius with per-cell WalkableByNormal and GenSight.LineOfSight\n" +
+            "  (range + 4) radius with per-cell WalkableByNormal and GenSight.LineOfSight\n" +
             "  (thousands of raycasts for one long-range turret), then ExpandAvoidGridIntoEdifices\n" +
             "  scans every one of the NumGridCells with IndexToCell + GetEdifice + 8-neighbour\n" +
             "  write-back.\n" +
@@ -79,7 +79,7 @@ namespace RimLean
             "  ring cell set is produced by the host itself - no radius, offset array or LOS rule is\n" +
             "  re-implemented here, hence no drift from the host. Only the turrets that can be\n" +
             "  affected by a changed cell are recomputed (a changed cell within the turret's\n" +
-            "  min-range + 4 band can change that turret's ring). (2) The host's expansion rule\n" +
+            "  range + 4 band can change that turret's ring). (2) The host's expansion rule\n" +
             "  (source cell i with avoidGrid[i]!=0 and no edifice on i pushes\n" +
             "  avoidGrid[c]=(byte)Mathf.Min(Mathf.Max(avoidGrid[c],avoidGrid[i]),255) to its 8\n" +
             "  neighbours that carry an edifice) is applied to the LOCAL set only (changed cells,\n" +
@@ -128,10 +128,10 @@ namespace RimLean
         private static readonly List<Anchor> anchors = new List<Anchor>();
         private static MethodBase mNotifySpawn, mNotifyDespawn, mRegenerate, mExpand, mGetGrid, mIncrement;
         private static Type tAvoidGrid, tTurretGun, tVerbProperties;
-        private static MethodInfo miPrintAroundTurret, miGetItem, miSetItem, miEffectiveMinRange;
-        // 反射句柄修复: MinRangeOf/ResyncModel 依赖的其余反射句柄, 由 EnsureProbes 硬探针统一持有
+        private static MethodInfo miPrintAroundTurret, miGetItem, miSetItem;
+        // 反射句柄修复: MaxRangeOf/ResyncModel 依赖的其余反射句柄, 由 EnsureProbes 硬探针统一持有
         private static PropertyInfo piGunCompEq, piPrimaryVerb, piNumGridCells;
-        private static FieldInfo fiVerbProps, fiCellIndices;
+        private static FieldInfo fiVerbProps, fiCellIndices, fiVerbRange;
         private static MethodInfo miIndexToCell;
         private static Type tVerb, tCellIndices, tCompEquippable;
         private static bool probesReady, probesFailed;
@@ -237,25 +237,14 @@ namespace RimLean
                 miGetItem = AccessTools.Method(tAvoidGrid, "get_Item", new Type[] { typeof(IntVec3) });
                 miSetItem = AccessTools.Method(tAvoidGrid, "set_Item", new Type[] { typeof(IntVec3), typeof(byte) });
                 if (miPrintAroundTurret == null || miGetItem == null || miSetItem == null) { probesFailed = true; return false; }
-                // ⚠ 1.7 实测更正（本地自写 PE/CLI 解析器独立核证）：
-                //    EffectiveMinRange **不在 Verse.AI.AvoidGrid 上** —— 该类自有成员共 13 个 = **自有方法 12 个 + 构造器 1 个**（GetMethods 不返回构造器）
-                //    （get_Grid/get_Item/set_Item/.ctor/Dispose/Regenerate/Notify_BuildingSpawned/
-                //      Notify_BuildingDespawned/DebugDrawOnMap/PrintAvoidGridAroundTurret/
-                //      IncrementAvoidGrid/ExpandAvoidGridIntoEdifices/DebugDraw），不含该名；
-                //    它在 Verse.VerbProperties 上，宿主 PrintAvoidGridAroundTurret 的调用点是
-                
-                
-                MethodInfo[] all = tVerbProperties.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                for (int i = 0; i < all.Length; i++)
-                {
-                    if (all[i].Name != "EffectiveMinRange") continue;
-                    ParameterInfo[] ps = all[i].GetParameters();
-                    if (ps.Length != 1 || ps[0].ParameterType != typeof(bool)) continue;
-                    miEffectiveMinRange = all[i];
-                    break;
-                }
-                if (miEffectiveMinRange == null) { probesFailed = true; return false; }
-                // 反射依赖修复(MEDIUM): MinRangeOf 与 ResyncModel 的其余反射依赖一并纳入硬探针, 任一漂移即 probesFailed。
+                // 宿主 Verse.AI.AvoidGrid.PrintAvoidGridAroundTurret 实读（ilspycmd -t 单类型）：
+                //   float range = tur.GunCompEq.PrimaryVerb.verbProps.range;
+                //   float num = verbProps.EffectiveMinRange(allowAdjacentShot: true);
+                //   int num2 = GenRadial.NumCellsInRadius(range + 4f);  // 外环由最大射程决定
+                //   for (i = num < 1f ? 0 : NumCellsInRadius(num); i < num2; ...)  // 最小射程仅内圈起点
+                fiVerbRange = tVerbProperties.GetField("range", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (fiVerbRange == null || fiVerbRange.FieldType != typeof(float)) { probesFailed = true; return false; }
+                // 反射依赖修复(MEDIUM): MaxRangeOf 与 ResyncModel 的其余反射依赖一并纳入硬探针, 任一漂移即 probesFailed。
                 // 宿主实测(Assembly-CSharp.dll):
                 
                 
@@ -321,7 +310,7 @@ namespace RimLean
             }
 
             if (!EnsureProbes())
-                return "G7005 anchor fail: 反射探针缺失（炮塔圈入口 / 索引器 / 最小射程 / GunCompEq / PrimaryVerb / verbProps / CellIndices）。";
+                return "G7005 anchor fail: 反射探针缺失（炮塔圈入口 / 索引器 / 最大射程 range 字段 / GunCompEq / PrimaryVerb / verbProps / CellIndices）。";
             if (AccessTools.Method(tAvoidGrid, SyntheticMember, Type.EmptyTypes) != null)
                 return "G7005 anchor fail: 合成成员命中，探针自检失败。";
             return null;
@@ -357,6 +346,7 @@ namespace RimLean
         [HarmonyPrefix]
         private static bool PrefIncrement(object[] __args)
         {
+            if (State == null || !Gate.CanUse(State)) return true;
             if (!capturing) return true;                 // 非采集态 ⇒ 原体照写
             try
             {
@@ -514,8 +504,8 @@ namespace RimLean
                 for (int i = 0; i < turrets.Count; i++)
                 {
                     Building t = turrets[i];
-                    float range = MinRangeOf(t);
-                    if (range < 0) return false;                    // 取不到射程 ⇒ 放行原体(未提交任何 delta)
+                    float range = MaxRangeOf(t);
+                    if (range < 0) return false;                    // 取不到最大射程 ⇒ 放行原体(未提交任何 delta)
                     if (!AnyWithin(t.Position, changed, range + 4f)) continue;
                     HashSet<IntVec3> ring = CaptureRing(grid, t);
                     if (ring == null) return false;                 // 采集失败 ⇒ 放行原体(未提交任何 delta)
@@ -627,13 +617,12 @@ namespace RimLean
             catch (Exception e) { Probe.ReportException(Slot, "G7005", e); return null; }
         }
 
-        private static float MinRangeOf(Building turret)
+        private static float MaxRangeOf(Building turret)
         {
-            if (miEffectiveMinRange == null) return -1f;
+            if (fiVerbRange == null) return -1f;
             try
             {
                 // 1.7 真实路径（自跑 IL 实读）：get_GunCompEq → get_PrimaryVerb → <Verb 的 VerbProperties 字段>
-                
                 // 用 EnsureProbes 硬探针缓存的句柄(缺失已由 Validate Block), 不再逐次现查属性名
                 if (piGunCompEq == null || piPrimaryVerb == null) return -1f;
                 object gun = piGunCompEq.GetValue(turret, null);
@@ -641,10 +630,23 @@ namespace RimLean
                 object verb = piPrimaryVerb.GetValue(gun, null);
                 if (verb == null) return -1f;
                 object props = VerbPropsOf(verb);
-                if (props == null) return -1f;
-                object r = miEffectiveMinRange.Invoke(props, new object[] { true });
+                return MaxRangeOfProps(props);
+            }
+            catch (Exception e) { Probe.ReportException(Slot, "G7005", e); return -1f; }
+        }
+
+        // 筛选半径入口：宿主外环半径 = VerbProperties.range + 4（EffectiveMinRange(true) 仅决定内圈起点）。
+        // 取不到字段/空值/NaN/Inf/负值 ⇒ -1 ⇒ HandleNotify 放行原体（fail-open，不改变原方法执行）。
+        private static float MaxRangeOfProps(object props)
+        {
+            if (props == null || fiVerbRange == null) return -1f;
+            try
+            {
+                object r = fiVerbRange.GetValue(props);
                 if (r == null) return -1f;
-                return Convert.ToSingle(r);
+                float v = Convert.ToSingle(r);
+                if (float.IsNaN(v) || float.IsInfinity(v) || v < 0f) return -1f;
+                return v;
             }
             catch (Exception e) { Probe.ReportException(Slot, "G7005", e); return -1f; }
         }

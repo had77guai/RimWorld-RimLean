@@ -158,7 +158,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(203)，四槽真实分支见 Prefix（Postfix仅回填不计槽）。
-        private const int Slot = 202;
+        private const int Slot = 200;
 
         // ── Targets ───────────────────────────────────────────────────────────
         public static MethodBase[] Targets()

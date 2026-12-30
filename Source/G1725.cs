@@ -145,7 +145,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // 探针槽位：Slot=模块清单行号(212)，四个计数的真实分支见 Prefix_DataExposeUtility。
-        private const int Slot = 211;
+        private const int Slot = 209;
 
         private static readonly MethodInfo MAdd =
             AccessTools.Method(typeof(DataExposeUtility), "AddLineBreaksToLongString",

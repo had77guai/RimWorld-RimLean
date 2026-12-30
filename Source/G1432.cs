@@ -93,7 +93,7 @@ namespace RimLean
     public static class G1432
     {
         public static ModuleState State;
-        private const int Slot = 173;
+        private const int Slot = 171;
         public const string ContractId = "G1432.D8.5.invisibility-hediff-scan-framememo.v1";
 
         /// <summary>
@@ -363,6 +363,7 @@ namespace RimLean
         // ── 叶一：IsPsychologicallyInvisible ──
         internal static bool PsychPrefix(ref bool __result, Pawn pawn)
         {
+            if (State == null || !State.Active) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -395,8 +396,9 @@ namespace RimLean
             }
         }
 
-        internal static void PsychPostfix(bool __result, Pawn pawn)
+        internal static void PsychPostfix(bool __result, Pawn pawn, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (!Enabled() || pawn == null) return;
@@ -421,6 +423,7 @@ namespace RimLean
         // ── 叶二：IsHiddenFromPlayer ──
         internal static bool HiddenPrefix(ref bool __result, Pawn pawn)
         {
+            if (State == null || !State.Active) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -446,8 +449,9 @@ namespace RimLean
             }
         }
 
-        internal static void HiddenPostfix(bool __result, Pawn pawn)
+        internal static void HiddenPostfix(bool __result, Pawn pawn, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (!Enabled() || pawn == null) return;
@@ -484,14 +488,22 @@ namespace RimLean
         public static class PsychPatch
         {
             public static bool Prefix(ref bool __result, Pawn pawn) { return G1432.PsychPrefix(ref __result, pawn); }
-            public static void Postfix(bool __result, Pawn pawn) { G1432.PsychPostfix(__result, pawn); }
+            public static void Postfix(bool __result, Pawn pawn, bool __runOriginal)
+            {
+                if (!__runOriginal || State == null || !State.Active) return;
+                G1432.PsychPostfix(__result, pawn, __runOriginal);
+            }
         }
 
         [HarmonyPatch(typeof(RimWorld.InvisibilityUtility), "IsHiddenFromPlayer")]
         public static class HiddenPatch
         {
             public static bool Prefix(ref bool __result, Pawn pawn) { return G1432.HiddenPrefix(ref __result, pawn); }
-            public static void Postfix(bool __result, Pawn pawn) { G1432.HiddenPostfix(__result, pawn); }
+            public static void Postfix(bool __result, Pawn pawn, bool __runOriginal)
+            {
+                if (!__runOriginal || State == null || !State.Active) return;
+                G1432.HiddenPostfix(__result, pawn, __runOriginal);
+            }
         }
 
         // ── IL 走步器（步长表按 OperandType 硬编，**不信反射 Size**；

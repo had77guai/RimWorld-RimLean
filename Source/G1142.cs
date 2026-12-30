@@ -151,7 +151,7 @@ namespace RimLean
             new Dictionary<ThingDef, bool>();
 
         private static long calls, kept, filtered, misses, faults;
-        private const int Slot = 151;
+        private const int Slot = 149;
 
         public static void Bind(ModuleState state) { State = state; }
 

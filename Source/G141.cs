@@ -16,7 +16,7 @@ namespace RimLean
     public static class G141
     {
         public static ModuleState State;
-        private const int Slot = 77;
+        private const int Slot = 75;
         public const string ContractId = "G141.D2.6.clamor-lord-notify-dedupe.v1";
         public const string ContractDescription =
             "本模块消除的这部分成本中的两段：Pawn.NotifyLordOfClamor 与 " +

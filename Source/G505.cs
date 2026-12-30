@@ -91,7 +91,7 @@ namespace RimLean
             "  7. 任何异常 ⇒ faults++ + Gate.Block 并原样放行，绝不吞异常、绝不改变原版返回值。";
 
         // ★ RimLean 探针：Slot=模块清单行号(113)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 112;
+        private const int Slot = 110;
         private static readonly Dictionary<int, string> memo = new Dictionary<int, string>();
         private static readonly FieldInfo activeLangField =
             AccessTools.Field(typeof(LanguageDatabase), "activeLanguage");

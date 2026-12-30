@@ -182,7 +182,7 @@ namespace RimLean
         /// <summary>ModuleProbe 的 ManifestRow 用 nameof(G2450.Bind) 锚它，缺了整个 dll 编不出来。</summary>
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号（348）；决策方法入口打点（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch不计Fallback）。
-        private const int Slot = 347;
+        private const int Slot = 345;
 
         // ── 反射解析（静态成员一律不给初值 ⇒ 不生成 .cctor）──
         private static Type tTargeter;
@@ -314,9 +314,9 @@ namespace RimLean
 
         /// <summary>记一次（原体跑完后才有结果）。前缀命中跳过原体时记忆已有效 ⇒ 不会覆写。</summary>
         [HarmonyPostfix]
-        private static void PostfixCurrentTargetUnderMouse(bool __0, ref LocalTargetInfo __result)
+        private static void PostfixCurrentTargetUnderMouse(bool __0, ref LocalTargetInfo __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!inWindow) return;
             try
             {

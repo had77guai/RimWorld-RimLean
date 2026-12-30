@@ -47,7 +47,7 @@ namespace RimLean
     public static class G9216
     {
         public static ModuleState State;
-        private const int Slot = 713;
+        private const int Slot = 711;
 
         public const string ContractId = "G9216.VC-RH-BASEGEN_LAYOUT_RESOLVE.signal-tag-single-alloc.v1";
 

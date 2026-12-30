@@ -220,7 +220,7 @@ namespace RimLean
         private static long hits, misses, faults, rebuilds, degraded, replacements, bypassed, tailFast;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（313）；打点见 Transpiler 运行时替身 MirrorContains/MirrorAdd/MirrorRemove 与 MirrorOf 的 guard 行，嵌套前缀 ContainsCellPrefix 经外层 Probe* 包装器落点（Entered=替身/前缀入口 / Fallback=guard假 / Hit=镜像路径生效 / Miss=镜像不可用退回原版语义；MirrorOf异常catch返回null路径不重复计）。
-        private const int Slot = 312;
+        private const int Slot = 310;
         private static void ProbeEntered() { bool meter = Probe.S2SlotsReady; if (meter) ModuleProbe.Entered(Slot); }
         private static void ProbeHit() { bool meter = Probe.S2SlotsReady; if (meter) ModuleProbe.Hit(Slot); }
         private static void ProbeMiss() { bool meter = Probe.S2SlotsReady; if (meter) ModuleProbe.Miss(Slot); }

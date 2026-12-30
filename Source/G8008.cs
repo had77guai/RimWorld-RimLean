@@ -75,7 +75,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8008.D7.1.feedpatient-ishungry-tick-memo.v1";
         // ★ RimLean 探针：Slot=模块清单行号（442）；打点见 Prefix（Entered=入口 / Fallback=守卫放行原版 / Hit=生效 / Miss=尝试未生效；异常 catch 路径不计）。
-        private const int Slot = 441;
+        private const int Slot = 439;
 
         public static string ContractDescription =
             "安全阀：缓存有效期=单一游戏 tick（tick 变即整表 Clear），MAX_KEYS=4096 达上限即整表清空、成本按原版复现；" +
@@ -155,11 +155,12 @@ namespace RimLean
         [HarmonyPrefix]
         private static bool Prefix(Pawn __0, ref bool __result)
         {
+            bool meter = Probe.S2SlotsReady;
+            if (meter) ModuleProbe.Entered(Slot);
+            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             __result = false;
             try
             {
-                bool meter = Probe.S2SlotsReady;
-                if (meter) ModuleProbe.Entered(Slot);
                 if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; }
                 if (__0 == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 int tick = Tick();
@@ -188,8 +189,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn __0, bool __result, Exception __exception)
+        private static void Postfix(Pawn __0, bool __result, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__exception != null) return;

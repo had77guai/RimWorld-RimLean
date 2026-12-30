@@ -101,7 +101,7 @@ namespace RimLean
 
         // 计量槽：Slot = 模块清单第 36 行（R08 在 ModuleProbe.Manifest[] 中的顺序位置）。
         //   两个执行路径 = 两个独立注解挂载体（PushRequest 前缀 / PathFinderTick 后缀）。
-        private const int Slot = 36;
+        private const int Slot = 35;
 
         private static bool TryTick(out int now)
         {

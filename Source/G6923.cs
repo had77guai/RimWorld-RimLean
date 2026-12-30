@@ -140,7 +140,7 @@ namespace RimLean
         private static int defCount;
         private static long calls, hits, builds, faults;
         // ★ RimLean 探针：Slot=381（manifest 行号），真实分支打点见 Prefix。
-        private const int Slot = 381;
+        private const int Slot = 379;
 
         public static void Bind(ModuleState state) { State = state; }
 

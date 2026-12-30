@@ -125,7 +125,7 @@ namespace RimLean
         private static readonly Entry[] cache = new Entry[CacheSlots];
         private static int hits, misses, skipped, faults, fills;
         // ★ RimLean 特敏探针：Slot=manifest行号(134)，打点见 Prefix（Quest 信号前缀过滤）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 133;
+        private const int Slot = 131;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -143,7 +143,7 @@ namespace RimLean
     public static class G2423
     {
         public static ModuleState State;
-        private const int Slot = 332;
+        private const int Slot = 330;
         public const string ContractId = "G2423.D9.5.drag-highlight-instanced.v1";
 
         public static string ContractDescription =

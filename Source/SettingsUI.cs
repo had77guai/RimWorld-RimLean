@@ -28,7 +28,7 @@ namespace RimLean
 
     public sealed partial class RimLeanMod
     {
-        private enum Request { None, Conservative, Balanced, Aggressive, AllRequest, Export, Import, Diagnostic, AllOff, ReleaseKill, ToggleDebugForce, ExitDebugForce, OpenLogDir, ClearLogs, ApplyLogDir }
+        private enum Request { None, Conservative, Balanced, Aggressive, AllRequest, Export, Import, Diagnostic, AllOff, ReleaseKill, ToggleDebugForce, ExitDebugForce, OpenLogDir, ClearLogs, ApplyLogDir, PureReset, BenchmarkAB, BenchmarkCategories, BenchmarkStop }
         private static readonly Listing_Standard Listing = new Listing_Standard();
         private static readonly string[] Events = new string[32];
         private static int eventCursor, eventCount;
@@ -76,6 +76,23 @@ namespace RimLean
         private static bool filterActive = true, filterBlocked = true, filterCaution = true, filterDisabled = true, filterRetired = false;
         private static readonly HashSet<string> expandedTech = new HashSet<string>(StringComparer.Ordinal);
         private static readonly Dictionary<string, float> textHeightCache = new Dictionary<string, float>(StringComparer.Ordinal);
+        // ── 虚拟滚动缓存（T23 §2.2.1）：可见行布局只在筛选/状态/展开/语言/宽度/尾部输入变化时重算；每帧仅绘制视口±80px相交行 ──
+        private const int KindCategory = 0, KindModule = 1, KindHud = 2, KindProbe = 3, KindCoexist = 4, KindPureResetBtn = 5, KindBenchRow = 6, KindLogsHeader = 7, KindLogStatus = 8, KindFallbackNote = 9, KindCustomLabel = 10, KindLogDraft = 11, KindLogBtns = 12, KindDigestHeader = 13, KindDigestLine = 14, KindDigestMore = 15, KindPerfNotice = 16, KindHighPatchNote = 17, KindManualCleanup = 18;
+        private sealed class VisibleRow
+        {
+            public int Kind, Index, Aux;
+            public float YTop, Height, HeaderHeight, SubHeight, DetailHeight;
+            public string Text;
+        }
+        private static readonly List<VisibleRow> visibleRows = new List<VisibleRow>();
+        private static float cachedContentHeight;
+        private static bool cachedValid;
+        private static float cachedViewWidth = -1f;
+        private static int cachedStateHash, cachedExpandedHash, cachedExpandedCount, cachedCatMask, cachedFilterBits, cachedDigestHash;
+        private static string cachedSearchQuery, cachedLogDirStatus, cachedFallbackReason, cachedPerformanceNotice, cachedHighPatchNote, cachedManualCleanup;
+        private static object cachedLanguage;
+        private static bool cachedBenchRunning;
+        private static bool pureResetPendingProbeOff;
         private static PresetOutcome pendingPresetOutcome;
 
         
@@ -95,19 +112,23 @@ namespace RimLean
             Rect listRect = new Rect(inRect.x, listTop, inRect.width, listH);
             Rect barRect = new Rect(inRect.x, listRect.yMax + 4f, inRect.width, BottomBarHeight);
 
-            bool inScroll = false, inListing = false;
+            bool inScroll = false;
             try
             {
                 DrawFilterBar(filterRect);
-                float content = MeasureList(listRect.width - 20f);
-                viewRect.x = 0f; viewRect.y = 0f; viewRect.width = listRect.width - 20f;
+                float listWidth = listRect.width - 20f;
+                EnsureVisibleCache(listWidth);
+                float content = ready ? cachedContentHeight : 40f;
+                viewRect.x = 0f; viewRect.y = 0f; viewRect.width = listWidth;
                 viewRect.height = Mathf.Max(listRect.height, content);
                 Widgets.BeginScrollView(listRect, ref scrollPosition, viewRect);
                 inScroll = true;
-                Listing.Begin(viewRect);
-                inListing = true;
-                if (!ready) Listing.Label(Ui("RimLean.UI.List.Initializing", "设置正在初始化，下一帧就绪。"));
-                else DrawModuleList(viewRect.width);
+                if (!ready)
+                {
+                    string initText = Ui("RimLean.UI.List.Initializing", "设置正在初始化，下一帧就绪。");
+                    Widgets.Label(new Rect(viewRect.x, viewRect.y, viewRect.width, MeasureTextHeight(initText, viewRect.width)), initText);
+                }
+                else DrawVirtualList(viewRect.width, listRect.height);
             }
             catch (Exception e)
             {
@@ -115,7 +136,6 @@ namespace RimLean
             }
             finally
             {
-                if (inListing) try { Listing.End(); } catch { }
                 if (inScroll) try { Widgets.EndScrollView(); } catch { }
                 // 底栏与「退出调试强制」永远独立绘制于 ScrollView 之外，不受列表异常阻断
                 DrawBottomBar(barRect);
@@ -161,7 +181,7 @@ namespace RimLean
                 string code = ModuleCatalog.CategoryCodes[k];
                 Rect cr = new Rect(r.x + (k + 1) * (cw + 4f), cy, cw, 24f);
                 DrawFilterToggle(cr, ref catSelected[k], code);
-                TooltipHandler.TipRegion(cr, code + " " + ModuleCatalog.CategoryName(code));
+                TooltipHandler.TipRegion(cr, code + " " + CategoryDisplayName(code));
             }
             // 行 3：摘要信息行
             int shown = CountFilteredModules();
@@ -178,9 +198,45 @@ namespace RimLean
             GUI.color = old;
         }
 
+        // P2-1: desired[] 已在 ProcessUi 每帧末尾由 Config.Wants 同步一次；Count/Measure/Draw 三遍统一读该快照，不再每遍每模块重算 Wants()（同一帧内与 Config.Wants 同值，夹具矩阵验证）。未就绪时回落 Config.Wants 本身。
+        private static bool WantedAt(int index, ModuleState s)
+        {
+            if (ready && desired != null && index >= 0 && index < desired.Length) return desired[index];
+            return Config != null && s != null && Config.Wants(s.Id);
+        }
+
+        // 分类名走 ModCatalog 既有 Cat 键（8 语已齐），缺键/未知码回落目录中文名。
+        private static string CategoryDisplayName(string code)
+        {
+            string key;
+            switch (code)
+            {
+                case "01": case "02": case "03": case "04": case "05": case "06": case "07": case "08": case "09": key = "RimLean.Mod.Cat." + code; break;
+                default: key = "RimLean.Mod.Cat.Default"; break;
+            }
+            return Ui(key, ModuleCatalog.CategoryName(code));
+        }
+
+        // RiskTag 前缀（低/中/注意/实验）走 Ui 键；后缀是模块目录数据串，原样透传。
+        private static string RiskTagDisplay(string riskTag)
+        {
+            if (string.IsNullOrEmpty(riskTag)) return riskTag ?? "";
+            int cut = riskTag.IndexOf('·');
+            if (cut <= 0) return riskTag;
+            string prefix = riskTag.Substring(0, cut);
+            string key = null;
+            if (prefix == "低") key = "RimLean.UI.Risk.Low";
+            else if (prefix == "中") key = "RimLean.UI.Risk.Mid";
+            else if (prefix == "注意") key = "RimLean.UI.Risk.Caution";
+            else if (prefix == "实验") key = "RimLean.UI.Risk.Experiment";
+            if (key == null) return riskTag;
+            return Ui(key, prefix) + riskTag.Substring(cut);
+        }
+
         private static bool MatchesFilters(ModuleState s, ModuleMeta m, bool isWanted)
         {
             if (s == null || m == null) return false;
+            // isWanted 为调用方帧快照（WantedAt），与 Config.Wants(s.Id) 同值；下方状态桶按 s.Active/s.Blocked 划分，与改前逐字等价。
             if (m.IsRetired) { if (!filterRetired) return false; }
             else
             {
@@ -226,7 +282,7 @@ namespace RimLean
                 int i = order[n];
                 ModuleState s = Gate.Modules[i];
                 ModuleMeta m = ModuleCatalog.Get(s);
-                bool w = Config != null && Config.Wants(s.Id);
+                bool w = WantedAt(i, s);
                 if (MatchesFilters(s, m, w)) c++;
             }
             return c;
@@ -279,45 +335,66 @@ namespace RimLean
             return sb.ToString();
         }
 
-        private static void DrawModuleList(float width)
+        // 虚拟滚动绘制（T23 §2.2.1）：只绘制与 [scrollY-80, scrollY+listHeight+80] 相交的缓存行；
+        // 每行控件与原 Listing 版本逐项同参（复选框/风险色标/一句话效果/详情按钮/详情框/尾部功能区），仅绝对定位替代顺序游标。
+        private static void DrawVirtualList(float width, float listHeight)
         {
-            if (order.Length != Gate.Modules.Count) RebuildOrder();
-            string catShown = null;
-            for (int n = 0; n < order.Length; n++)
+            float spacing = Listing.verticalSpacing;
+            float visTop = scrollPosition.y - 80f;
+            float visBottom = scrollPosition.y + listHeight + 80f;
+            for (int r = 0; r < visibleRows.Count; r++)
             {
-                int i = order[n];
-                try
+                VisibleRow row = visibleRows[r];
+                if (row.YTop + row.Height < visTop || row.YTop > visBottom) continue;
+                try { DrawVisibleRow(row, width, spacing); }
+                catch (Exception e)
                 {
+                    string errText;
+                    if (row.Index >= 0 && row.Index < Gate.Modules.Count)
+                        errText = UiF("RimLean.UI.List.RowRenderError", "{0} 行渲染异常：{1}", Gate.Modules[row.Index].Id, Gate.Desc(e));
+                    else
+                        errText = UiF("RimLean.UI.List.FooterRenderError", "尾部信息渲染异常：{0}", Gate.Desc(e));
+                    Widgets.Label(new Rect(0f, row.YTop, width, MeasureTextHeight(errText, width)), errText);
+                }
+            }
+        }
+
+        private static void DrawFooterCheckbox(Rect rect, string label, string tip, ref bool val, ref bool changed)
+        {
+            bool old = val;
+            Widgets.CheckboxLabeled(rect, label, ref val);
+            if (old != val) changed = true;
+            if (!string.IsNullOrEmpty(tip)) TooltipHandler.TipRegion(rect, tip);
+        }
+
+        private static void DrawVisibleRow(VisibleRow row, float width, float spacing)
+        {
+            Rect rect = new Rect(0f, row.YTop, width, row.Height);
+            switch (row.Kind)
+            {
+                case KindCategory:
+                    Widgets.Label(rect, row.Text ?? "");
+                    break;
+                case KindModule:
+                {
+                    int i = row.Index;
+                    if (i < 0 || i >= desired.Length || i >= Gate.Modules.Count) break;
                     ModuleState s = Gate.Modules[i];
                     ModuleMeta m = ModuleCatalog.Get(s);
-                    bool w = Config != null && Config.Wants(s.Id);
-                    if (!MatchesFilters(s, m, w)) continue;
-
-                    if (m.CatCode != catShown)
-                    {
-                        catShown = m.CatCode;
-                        Listing.Label("── " + catShown + " " + ModuleCatalog.CategoryName(catShown) + " ──");
-                    }
-
                     string header = BuildHeaderText(s, m);
+                    Rect headerRect = new Rect(rect.x, rect.y, width, row.HeaderHeight);
                     bool old = desired[i];
-                    Listing.CheckboxLabeled(header, ref desired[i], m.PlainEffect);
+                    Widgets.CheckboxLabeled(headerRect, header, ref desired[i]);
                     if (old != desired[i] && i < changedFlags.Length) changedFlags[i] = true;
-
-                    // 副行：双通道风险标签 + 一句话白话效果 + 折叠详情按钮（用 Widgets.Label 与 MeasureTextHeight 对齐样式，防止换行被裁）
-                    float effW = Mathf.Max(80f, width - 216f);
-                    float effectH = MeasureTextHeight(m.PlainEffect, effW) + 2f;
-                    float subH = Mathf.Max(22f, effectH);
-                    Rect subRect = Listing.GetRect(subH);
+                    TooltipHandler.TipRegion(headerRect, m.PlainEffect);
+                    Rect subRect = new Rect(rect.x, rect.y + row.HeaderHeight + spacing, width, row.SubHeight);
                     Rect tagRect = new Rect(subRect.x, subRect.y, 132f, 20f);
                     Color oldC = GUI.color;
                     GUI.color = ModuleCatalog.RiskColor(m.RiskTag);
-                    Widgets.Label(tagRect, "[" + m.RiskTag + "]");
+                    Widgets.Label(tagRect, "[" + RiskTagDisplay(m.RiskTag) + "]");
                     GUI.color = oldC;
-
-                    Rect effRect = new Rect(tagRect.xMax + 4f, subRect.y, Mathf.Max(80f, subRect.width - 216f), subH);
+                    Rect effRect = new Rect(tagRect.xMax + 4f, subRect.y, Mathf.Max(80f, subRect.width - 216f), row.SubHeight);
                     Widgets.Label(effRect, m.PlainEffect);
-
                     bool exp = expandedTech.Contains(s.Id);
                     Rect btnRect = new Rect(subRect.xMax - 76f, subRect.y, 74f, 20f);
                     if (Widgets.ButtonText(btnRect, exp ? Ui("RimLean.UI.Button.DetailsExpanded", "详情 ▴") : Ui("RimLean.UI.Button.DetailsCollapsed", "详情 ▾")))
@@ -325,72 +402,95 @@ namespace RimLean
                         if (exp) expandedTech.Remove(s.Id);
                         else expandedTech.Add(s.Id);
                     }
-
                     if (exp)
                     {
                         string det = BuildDetailText(s, m);
-                        float dh = MeasureTextHeight(det, width - 24f) + 8f;
-                        Rect detRect = Listing.GetRect(dh);
+                        Rect detRect = new Rect(rect.x, subRect.yMax + spacing, width, row.DetailHeight);
                         Widgets.DrawBoxSolid(detRect, new Color(0.12f, 0.13f, 0.15f, 0.65f));
-                        GUI.Label(new Rect(detRect.x + 8f, detRect.y + 4f, detRect.width - 16f, dh - 4f), det);
+                        GUI.Label(new Rect(detRect.x + 8f, detRect.y + 4f, detRect.width - 16f, row.DetailHeight - 4f), det);
                     }
-                    Listing.Gap(2f);
+                    break;
                 }
-                catch (Exception e) { Listing.Label(UiF("RimLean.UI.List.RowRenderError", "{0} 行渲染异常：{1}", Gate.Modules[i].Id, Gate.Desc(e))); }
-            }
-            try
-            {
-                bool oldHud = desiredHud;
-                Listing.CheckboxLabeled(Ui("RimLean.UI.Hud.ToggleLabel", "性能HUD（默认关）"), ref desiredHud,
-                    Ui("RimLean.UI.Hud.ToggleTooltip", "屏幕左上角看板：大字TPS（按速度着色）、每tick毫秒、模块健康摘要；点「详情」才显示技术明细。\nTPS 由 HUD 自测（每秒用游戏tick增量重算），不依赖 G1；关闭HUD不改变业务模块。"));
-                if (oldHud != desiredHud) hudChanged = true;
-                bool oldPc = desiredProbeCollect;
-                Listing.CheckboxLabeled(Ui("RimLean.UI.Probe.ToggleLabel", "特敏探针采集（默认关）"), ref desiredProbeCollect,
-                    Ui("RimLean.UI.Probe.ToggleTooltip", "全模块实机数据采集开关（不属于任何单个模块，不受模块启用表管辖）。\n开启后把全局必采项逐帧写进日志目录（默认 Config\\RimLeanLogs，JSONL）：TicksThisFrame、倍率（代码内读 TickRateMultiplier，不从 HUD 速档名反推）、帧毫秒、逐帧 tick 完成判别式、探针自身开销（元探针）。\n首行固定含 schema 版本、游戏版本、本 dll 构建 sha16、模块清单；无构建哈希的文件不可与其它版本数据 join。\n关闭时逐帧只有一次静态 bool 分支，无任何文件写入与字符串分配；开启时写缓冲、至多每秒写盘一次、按局轮换、容量上限自动截断。\n[!] 数据带「可信度受限」标记，只用于排查线索，不作为性能结论。"));
-                if (oldPc != desiredProbeCollect) probeChanged = true;
-                bool oldCe = desiredCoexist;
-                Listing.CheckboxLabeled(Ui("RimLean.UI.Coexist.ToggleLabel", "智能共存判定（默认开）"), ref desiredCoexist,
-                    Ui("RimLean.UI.Coexist.ToggleTooltip", "开启后会自动评估第三方补丁与本模组优化模块的兼容性，按需放行、拦截或让路；关闭后回退到既有行为。"));
-                if (oldCe != desiredCoexist) coexistChanged = true;
-
-                // ── 日志目录透明区：状态行缓存（仅操作后刷新，不每帧扫磁盘）+ 自定义路径框 + 三按钮 ──
-                Listing.Label(Ui("RimLean.UI.Logs.Header", "日志目录"));
-                Listing.Label(logDirStatus);
-                string logFallbackReason = Probe.LogDirFallbackReason ?? "";
-                if (logFallbackReason.Length > 0)
-                    Listing.Label(UiF("RimLean.UI.Logs.FallbackNote", "自定义目录不可用，已回退默认：{0}", logFallbackReason));
-                Listing.Label(Ui("RimLean.UI.Logs.CustomLabel", "自定义日志目录（留空=默认）"));
-                Rect draftRect = Listing.GetRect(24f);
-                logDirDraft = Widgets.TextField(draftRect, logDirDraft ?? "");
-                TooltipHandler.TipRegion(draftRect, Ui("RimLean.UI.Logs.CustomTip", "输入绝对路径后点「应用自定义目录」；留空并应用即恢复默认（Config\\RimLeanLogs）。非法或不可写路径会自动回退默认目录。"));
-                Rect logBtnRow = Listing.GetRect(24f);
-                const float logBtnGap = 6f;
-                float logBtnW = (logBtnRow.width - 2f * logBtnGap) / 3f;
-                Rect openRect = new Rect(logBtnRow.x, logBtnRow.y, logBtnW, 24f);
-                Rect clearRect = new Rect(logBtnRow.x + logBtnW + logBtnGap, logBtnRow.y, logBtnW, 24f);
-                Rect applyRect = new Rect(logBtnRow.x + 2f * (logBtnW + logBtnGap), logBtnRow.y, logBtnW, 24f);
-                if (Widgets.ButtonText(openRect, Ui("RimLean.UI.Logs.OpenLabel", "打开日志目录"))) request = Request.OpenLogDir;
-                TooltipHandler.TipRegion(openRect, Ui("RimLean.UI.Logs.OpenTip", "在系统文件管理器中打开当前日志目录。"));
-                if (Widgets.ButtonText(clearRect, Ui("RimLean.UI.Logs.ClearLabel", "一键清空日志"))) request = Request.ClearLogs;
-                TooltipHandler.TipRegion(clearRect, Ui("RimLean.UI.Logs.ClearTip", "只删除本模组自己生成的日志文件（探针/采集/异常日志）；目录中其它文件绝不触碰。"));
-                if (Widgets.ButtonText(applyRect, Ui("RimLean.UI.Logs.ApplyLabel", "应用自定义目录"))) request = Request.ApplyLogDir;
-                TooltipHandler.TipRegion(applyRect, Ui("RimLean.UI.Logs.ApplyTip", "校验并应用上方目录；留空=恢复默认。"));
-
-                if (DowngradeDigest.SessionSummaryLines.Count > 0)
+                case KindHud:
+                    DrawFooterCheckbox(rect, Ui("RimLean.UI.Hud.ToggleLabel", "性能HUD（默认关）"), Ui("RimLean.UI.Hud.ToggleTooltip", "屏幕左上角看板：大字TPS（按速度着色）、每tick毫秒、模块健康摘要；点「详情」才显示技术明细。\nTPS 由 HUD 自测（每秒用游戏tick增量重算），不依赖 G1；关闭HUD不改变业务模块。"), ref desiredHud, ref hudChanged);
+                    break;
+                case KindProbe:
+                    DrawFooterCheckbox(rect, Ui("RimLean.UI.Probe.ToggleLabel", "特敏探针采集（默认关）"), Ui("RimLean.UI.Probe.ToggleTooltip", "全模块实机数据采集开关（不属于任何单个模块，不受模块启用表管辖）。\n开启后把全局必采项逐帧写进日志目录（默认 Config\\RimLeanLogs，JSONL）：TicksThisFrame、倍率（代码内读 TickRateMultiplier，不从 HUD 速档名反推）、帧毫秒、逐帧 tick 完成判别式、探针自身开销（元探针）。\n首行固定含 schema 版本、游戏版本、本 dll 构建 sha16、模块清单；无构建哈希的文件不可与其它版本数据 join。\n关闭时逐帧只有一次静态 bool 分支，无任何文件写入与字符串分配；开启时写缓冲、至多每秒写盘一次、按局轮换、容量上限自动截断。\n[!] 数据带「可信度受限」标记，只用于排查线索，不作为性能结论。"), ref desiredProbeCollect, ref probeChanged);
+                    break;
+                case KindCoexist:
+                    DrawFooterCheckbox(rect, Ui("RimLean.UI.Coexist.ToggleLabel", "智能共存判定（默认开）"), Ui("RimLean.UI.Coexist.ToggleTooltip", "开启后会自动评估第三方补丁与本模组优化模块的兼容性，按需放行、拦截或让路；关闭后回退到既有行为。"), ref desiredCoexist, ref coexistChanged);
+                    break;
+                case KindPureResetBtn:
+                    if (Widgets.ButtonText(new Rect(rect.x, rect.y, Mathf.Min(360f, rect.width), rect.height), Ui("RimLean.UI.PureReset", "纯净重置（严格等价推荐，关探针）"))) request = Request.PureReset;
+                    break;
+                case KindBenchRow:
+                    if (Gate.SoftBypassBenchmark.Running)
+                    {
+                        string stText = UiF("RimLean.UI.BenchmarkRunning", "测速运行中：{0}", Gate.SoftBypassBenchmark.StatusText ?? "");
+                        float stopW = 120f;
+                        Widgets.Label(new Rect(rect.x, rect.y, Mathf.Max(80f, rect.width - stopW - 8f), rect.height), stText);
+                        if (Widgets.ButtonText(new Rect(rect.xMax - stopW, rect.y, stopW, rect.height), Ui("RimLean.UI.BenchmarkStop", "停止测速"))) request = Request.BenchmarkStop;
+                    }
+                    else
+                    {
+                        float bw = (rect.width - 8f) / 2f;
+                        if (Widgets.ButtonText(new Rect(rect.x, rect.y, bw, rect.height), Ui("RimLean.UI.BenchmarkAB", "A/B 测速（约 85 秒）"))) request = Request.BenchmarkAB;
+                        if (Widgets.ButtonText(new Rect(rect.x + bw + 8f, rect.y, bw, rect.height), Ui("RimLean.UI.BenchmarkCategories", "分类测速（约 115 秒）"))) request = Request.BenchmarkCategories;
+                    }
+                    break;
+                case KindLogsHeader:
+                    Widgets.Label(rect, Ui("RimLean.UI.Logs.Header", "日志目录"));
+                    break;
+                case KindLogStatus:
+                    Widgets.Label(rect, logDirStatus ?? "");
+                    break;
+                case KindFallbackNote:
+                    Widgets.Label(rect, UiF("RimLean.UI.Logs.FallbackNote", "自定义目录不可用，已回退默认：{0}", Probe.LogDirFallbackReason ?? ""));
+                    break;
+                case KindCustomLabel:
+                    Widgets.Label(rect, Ui("RimLean.UI.Logs.CustomLabel", "自定义日志目录（留空=默认）"));
+                    break;
+                case KindLogDraft:
+                    logDirDraft = Widgets.TextField(rect, logDirDraft ?? "");
+                    TooltipHandler.TipRegion(rect, Ui("RimLean.UI.Logs.CustomTip", "输入绝对路径后点「应用自定义目录」；留空并应用即恢复默认（Config\\RimLeanLogs）。非法或不可写路径会自动回退默认目录。"));
+                    break;
+                case KindLogBtns:
                 {
-                    Listing.Label(UiF("RimLean.UI.List.SessionDigestHeader", "── 本次会话降级/让渡摘要（共 {0} 条） ──", DowngradeDigest.SessionSummaryLines.Count));
-                    int maxShow = Math.Min(6, DowngradeDigest.SessionSummaryLines.Count);
-                    for (int d = 0; d < maxShow; d++) Listing.Label("  • " + DowngradeDigest.SessionSummaryLines[d]);
-                    if (DowngradeDigest.SessionSummaryLines.Count > maxShow)
-                        Listing.Label(UiF("RimLean.UI.List.SessionDigestMore", "  …另有 {0} 条，点底栏「导出诊断」看全。", DowngradeDigest.SessionSummaryLines.Count - maxShow));
+                    const float logBtnGap = 6f;
+                    float logBtnW = (rect.width - 2f * logBtnGap) / 3f;
+                    Rect openRect = new Rect(rect.x, rect.y, logBtnW, 24f);
+                    Rect clearRect = new Rect(rect.x + logBtnW + logBtnGap, rect.y, logBtnW, 24f);
+                    Rect applyRect = new Rect(rect.x + 2f * (logBtnW + logBtnGap), rect.y, logBtnW, 24f);
+                    if (Widgets.ButtonText(openRect, Ui("RimLean.UI.Logs.OpenLabel", "打开日志目录"))) request = Request.OpenLogDir;
+                    TooltipHandler.TipRegion(openRect, Ui("RimLean.UI.Logs.OpenTip", "在系统文件管理器中打开当前日志目录。"));
+                    if (Widgets.ButtonText(clearRect, Ui("RimLean.UI.Logs.ClearLabel", "一键清空日志"))) request = Request.ClearLogs;
+                    TooltipHandler.TipRegion(clearRect, Ui("RimLean.UI.Logs.ClearTip", "只删除本模组自己生成的日志文件（探针/采集/异常日志）；目录中其它文件绝不触碰。"));
+                    if (Widgets.ButtonText(applyRect, Ui("RimLean.UI.Logs.ApplyLabel", "应用自定义目录"))) request = Request.ApplyLogDir;
+                    TooltipHandler.TipRegion(applyRect, Ui("RimLean.UI.Logs.ApplyTip", "校验并应用上方目录；留空=恢复默认。"));
+                    break;
                 }
-                if (Gate.PerformanceNotice.Length != 0) Listing.Label(Gate.PerformanceNotice);
-                if (Gate.DiagnosticHighPatchModsNote.Length != 0) Listing.Label(Gate.DiagnosticHighPatchModsNote);
-                string manualCleanup = ManualCleanupNote();
-                if (manualCleanup != null) Listing.Label(manualCleanup);
+                case KindDigestHeader:
+                    Widgets.Label(rect, UiF("RimLean.UI.List.SessionDigestHeader", "── 本次会话降级/让渡摘要（共 {0} 条） ──", DowngradeDigest.SessionSummaryLines.Count));
+                    break;
+                case KindDigestLine:
+                    if (row.Aux >= 0 && row.Aux < DowngradeDigest.SessionSummaryLines.Count)
+                        Widgets.Label(rect, "  • " + DowngradeDigest.SessionSummaryLines[row.Aux]);
+                    break;
+                case KindDigestMore:
+                    Widgets.Label(rect, UiF("RimLean.UI.List.SessionDigestMore", "  …另有 {0} 条，点底栏「导出诊断」看全。", Math.Max(0, DowngradeDigest.SessionSummaryLines.Count - Math.Min(6, DowngradeDigest.SessionSummaryLines.Count))));
+                    break;
+                case KindPerfNotice:
+                    Widgets.Label(rect, Gate.PerformanceNotice);
+                    break;
+                case KindHighPatchNote:
+                    Widgets.Label(rect, Gate.DiagnosticHighPatchModsNote);
+                    break;
+                case KindManualCleanup:
+                    Widgets.Label(rect, ManualCleanupNote() ?? "");
+                    break;
             }
-            catch (Exception e) { Listing.Label(UiF("RimLean.UI.List.FooterRenderError", "尾部信息渲染异常：{0}", Gate.Desc(e))); }
         }
+
 
         private static void RefreshLogDirStatus()
         {
@@ -416,55 +516,162 @@ namespace RimLean
             return null;
         }
 
-        private static float MeasureList(float width)
+        // 虚拟滚动缓存（T23 §2.2.1）：替代原每帧 MeasureList 全量测量。行高算术与原 MeasureList 逐项一致
+        // （每项 +verticalSpacing、模块行尾 +2 Gap、总高补原首 16 + 尾 16 与旧 viewRect.height 一致，行 YTop 自 0 起同 Listing 游标）。
+        // 失效签名廉价比对：模块状态整数哈希（Active/Blocked/WaitingConsent/desired/BlockCode/Reason/ContractId，不建长串）
+        // + 筛选字段 + 展开集哈希 + 语言对象引用 + 宽度 + 尾部输入串/摘要哈希 + 测速运行布尔。任一变化才整表重建一次。
+        private static void EnsureVisibleCache(float width)
         {
-            if (!ready) return 40f;
+            if (!ready) { cachedContentHeight = 40f; return; }
             if (order.Length != Gate.Modules.Count) RebuildOrder();
-            float total = 16f;
+            int stateHash = ComputeModuleStateHash();
+            int expandedHash = 0;
+            foreach (string id in expandedTech) expandedHash += (id != null ? id.GetHashCode() : 0) * 397;
+            int catMask = 0;
+            for (int k = 0; k < 9; k++) if (catSelected[k]) catMask |= 1 << k;
+            int filterBits = (filterActive ? 1 : 0) | (filterBlocked ? 2 : 0) | (filterCaution ? 4 : 0) | (filterDisabled ? 8 : 0) | (filterRetired ? 16 : 0);
+            object lang = LanguageDatabase.activeLanguage;
+            string fallback = Probe.LogDirFallbackReason ?? "";
+            string manual = ManualCleanupNote();
+            int digestHash = ComputeDigestHash();
+            bool benchRunning = Gate.SoftBypassBenchmark.Running;
+            if (cachedValid
+                && width == cachedViewWidth
+                && stateHash == cachedStateHash
+                && expandedHash == cachedExpandedHash && expandedTech.Count == cachedExpandedCount
+                && catMask == cachedCatMask && filterBits == cachedFilterBits
+                && string.Equals(searchQuery, cachedSearchQuery, StringComparison.Ordinal)
+                && object.ReferenceEquals(lang, cachedLanguage)
+                && string.Equals(logDirStatus, cachedLogDirStatus, StringComparison.Ordinal)
+                && string.Equals(fallback, cachedFallbackReason, StringComparison.Ordinal)
+                && string.Equals(Gate.PerformanceNotice, cachedPerformanceNotice, StringComparison.Ordinal)
+                && string.Equals(Gate.DiagnosticHighPatchModsNote, cachedHighPatchNote, StringComparison.Ordinal)
+                && string.Equals(manual, cachedManualCleanup, StringComparison.Ordinal)
+                && digestHash == cachedDigestHash
+                && benchRunning == cachedBenchRunning)
+                return;
+            cachedViewWidth = width;
+            cachedStateHash = stateHash;
+            cachedExpandedHash = expandedHash;
+            cachedExpandedCount = expandedTech.Count;
+            cachedCatMask = catMask;
+            cachedFilterBits = filterBits;
+            cachedSearchQuery = searchQuery;
+            cachedLanguage = lang;
+            cachedLogDirStatus = logDirStatus;
+            cachedFallbackReason = fallback;
+            cachedPerformanceNotice = Gate.PerformanceNotice;
+            cachedHighPatchNote = Gate.DiagnosticHighPatchModsNote;
+            cachedManualCleanup = manual;
+            cachedDigestHash = digestHash;
+            cachedBenchRunning = benchRunning;
+            RebuildVisibleCache(width);
+            cachedValid = true;
+        }
+
+        private static int ComputeModuleStateHash()
+        {
+            unchecked
+            {
+                int h = 17;
+                for (int n = 0; n < order.Length; n++)
+                {
+                    int i = order[n];
+                    ModuleState s = Gate.Modules[i];
+                    if (s == null) { h = h * 31 - 1; continue; }
+                    int bits = (s.Active ? 1 : 0) | (s.Blocked ? 2 : 0) | (s.WaitingConsent ? 4 : 0);
+                    if (ready && desired != null && i >= 0 && i < desired.Length && desired[i]) bits |= 8;
+                    h = h * 31 + bits;
+                    h = h * 31 + (s.BlockCode != null ? s.BlockCode.GetHashCode() : 0);
+                    h = h * 31 + (s.Reason != null ? s.Reason.GetHashCode() : 0);
+                    h = h * 31 + (s.ContractId != null ? s.ContractId.GetHashCode() : 0);
+                }
+                return h;
+            }
+        }
+
+        private static int ComputeDigestHash()
+        {
+            unchecked
+            {
+                int h = 17;
+                var lines = DowngradeDigest.SessionSummaryLines;
+                h = h * 31 + lines.Count;
+                for (int d = 0; d < lines.Count; d++) h = h * 31 + (lines[d] != null ? lines[d].GetHashCode() : 0);
+                return h;
+            }
+        }
+
+        private static VisibleRow AddVisibleRow(int kind, int index, int aux, float yTop, float height, string text)
+        {
+            VisibleRow row = new VisibleRow();
+            row.Kind = kind; row.Index = index; row.Aux = aux; row.YTop = yTop; row.Height = height; row.Text = text;
+            visibleRows.Add(row);
+            return row;
+        }
+
+        private static float AddFooterRow(int kind, int aux, float y, float height, string text, float spacing)
+        {
+            AddVisibleRow(kind, -1, aux, y, height, text);
+            return y + height + spacing;
+        }
+
+        private static void RebuildVisibleCache(float width)
+        {
+            visibleRows.Clear();
+            float spacing = Listing.verticalSpacing;
+            float y = 0f;
             string catShown = null;
             for (int n = 0; n < order.Length; n++)
             {
-                ModuleState s = Gate.Modules[order[n]];
+                int i = order[n];
+                ModuleState s = Gate.Modules[i];
                 ModuleMeta m = ModuleCatalog.Get(s);
-                bool w = Config != null && Config.Wants(s.Id);
+                bool w = WantedAt(i, s);
                 if (!MatchesFilters(s, m, w)) continue;
                 if (m.CatCode != catShown)
                 {
                     catShown = m.CatCode;
-                    total += MeasureTextHeight("── " + catShown + " " + ModuleCatalog.CategoryName(catShown) + " ──", width) + Listing.verticalSpacing;
+                    string catText = "── " + catShown + " " + CategoryDisplayName(catShown) + " ──";
+                    float catH = MeasureTextHeight(catText, width);
+                    AddVisibleRow(KindCategory, -1, 0, y, catH, catText);
+                    y += catH + spacing;
                 }
-                total += MeasureTextHeight(BuildHeaderText(s, m), width) + Listing.verticalSpacing;
-                total += Mathf.Max(22f, MeasureTextHeight(m.PlainEffect, Mathf.Max(80f, width - 216f)) + 2f) + Listing.verticalSpacing;
-                if (expandedTech.Contains(s.Id))
-                    total += MeasureTextHeight(BuildDetailText(s, m), width - 24f) + 8f + Listing.verticalSpacing;
-                total += 2f;
+                float headerH = MeasureTextHeight(BuildHeaderText(s, m), width);
+                float subH = Mathf.Max(22f, MeasureTextHeight(m.PlainEffect, Mathf.Max(80f, width - 216f)) + 2f);
+                bool exp = expandedTech.Contains(s.Id);
+                float detailH = exp ? MeasureTextHeight(BuildDetailText(s, m), width - 24f) + 8f : 0f;
+                float rowH = headerH + spacing + subH + spacing + (exp ? detailH + spacing : 0f) + 2f;
+                VisibleRow row = AddVisibleRow(KindModule, i, 0, y, rowH, null);
+                row.HeaderHeight = headerH; row.SubHeight = subH; row.DetailHeight = detailH;
+                y += rowH;
             }
-            total += MeasureTextHeight(Ui("RimLean.UI.Hud.ToggleLabel", "性能HUD（默认关）"), width) + Listing.verticalSpacing;
-            total += MeasureTextHeight(Ui("RimLean.UI.Probe.ToggleLabel", "特敏探针采集（默认关）"), width) + Listing.verticalSpacing;
-            total += MeasureTextHeight(Ui("RimLean.UI.Coexist.ToggleLabel", "智能共存判定（默认开）"), width) + Listing.verticalSpacing;
-            // 日志目录透明区：标题行 + 状态行（+ 条件回退说明行）+ 自定义路径标签行 + 文本框行 + 按钮行
-            total += MeasureTextHeight(Ui("RimLean.UI.Logs.Header", "日志目录"), width) + Listing.verticalSpacing;
-            total += MeasureTextHeight(logDirStatus, width) + Listing.verticalSpacing;
+            y = AddFooterRow(KindHud, 0, y, MeasureTextHeight(Ui("RimLean.UI.Hud.ToggleLabel", "性能HUD（默认关）"), width), null, spacing);
+            y = AddFooterRow(KindProbe, 0, y, MeasureTextHeight(Ui("RimLean.UI.Probe.ToggleLabel", "特敏探针采集（默认关）"), width), null, spacing);
+            y = AddFooterRow(KindCoexist, 0, y, MeasureTextHeight(Ui("RimLean.UI.Coexist.ToggleLabel", "智能共存判定（默认开）"), width), null, spacing);
+            y = AddFooterRow(KindPureResetBtn, 0, y, 24f, null, spacing);
+            y = AddFooterRow(KindBenchRow, 0, y, 24f, null, spacing);
+            y = AddFooterRow(KindLogsHeader, 0, y, MeasureTextHeight(Ui("RimLean.UI.Logs.Header", "日志目录"), width), null, spacing);
+            y = AddFooterRow(KindLogStatus, 0, y, MeasureTextHeight(logDirStatus, width), null, spacing);
             string logFallbackReason = Probe.LogDirFallbackReason ?? "";
             if (logFallbackReason.Length > 0)
-                total += MeasureTextHeight(UiF("RimLean.UI.Logs.FallbackNote", "自定义目录不可用，已回退默认：{0}", logFallbackReason), width) + Listing.verticalSpacing;
-            total += MeasureTextHeight(Ui("RimLean.UI.Logs.CustomLabel", "自定义日志目录（留空=默认）"), width) + Listing.verticalSpacing;
-            total += 24f + Listing.verticalSpacing;
-            total += 24f + Listing.verticalSpacing;
+                y = AddFooterRow(KindFallbackNote, 0, y, MeasureTextHeight(UiF("RimLean.UI.Logs.FallbackNote", "自定义目录不可用，已回退默认：{0}", logFallbackReason), width), null, spacing);
+            y = AddFooterRow(KindCustomLabel, 0, y, MeasureTextHeight(Ui("RimLean.UI.Logs.CustomLabel", "自定义日志目录（留空=默认）"), width), null, spacing);
+            y = AddFooterRow(KindLogDraft, 0, y, 24f, null, spacing);
+            y = AddFooterRow(KindLogBtns, 0, y, 24f, null, spacing);
             if (DowngradeDigest.SessionSummaryLines.Count > 0)
             {
-                total += MeasureTextHeight(Ui("RimLean.UI.List.SessionDigestHeaderShort", "── 本次会话降级/让渡摘要 ──"), width) + Listing.verticalSpacing;
+                y = AddFooterRow(KindDigestHeader, 0, y, MeasureTextHeight(Ui("RimLean.UI.List.SessionDigestHeaderShort", "── 本次会话降级/让渡摘要 ──"), width), null, spacing);
                 int maxShow = Math.Min(6, DowngradeDigest.SessionSummaryLines.Count);
                 for (int d = 0; d < maxShow; d++)
-                    total += MeasureTextHeight("  • " + DowngradeDigest.SessionSummaryLines[d], width) + Listing.verticalSpacing;
+                    y = AddFooterRow(KindDigestLine, d, y, MeasureTextHeight("  • " + DowngradeDigest.SessionSummaryLines[d], width), null, spacing);
                 if (DowngradeDigest.SessionSummaryLines.Count > maxShow)
-                    total += MeasureTextHeight("…", width) + Listing.verticalSpacing;
+                    y = AddFooterRow(KindDigestMore, 0, y, MeasureTextHeight("…", width), null, spacing);
             }
-            if (Gate.PerformanceNotice.Length != 0) total += MeasureTextHeight(Gate.PerformanceNotice, width) + Listing.verticalSpacing;
-            if (Gate.DiagnosticHighPatchModsNote.Length != 0) total += MeasureTextHeight(Gate.DiagnosticHighPatchModsNote, width) + Listing.verticalSpacing;
-            string manualCleanup = ManualCleanupNote();
-            if (manualCleanup != null) total += MeasureTextHeight(manualCleanup, width) + Listing.verticalSpacing;
-            return total + 16f;
+            if (Gate.PerformanceNotice.Length != 0) y = AddFooterRow(KindPerfNotice, 0, y, MeasureTextHeight(Gate.PerformanceNotice, width), null, spacing);
+            if (Gate.DiagnosticHighPatchModsNote.Length != 0) y = AddFooterRow(KindHighPatchNote, 0, y, MeasureTextHeight(Gate.DiagnosticHighPatchModsNote, width), null, spacing);
+            if (cachedManualCleanup != null) y = AddFooterRow(KindManualCleanup, 0, y, MeasureTextHeight(cachedManualCleanup, width), null, spacing);
+            cachedContentHeight = y + 32f;
         }
 
         private static void RebuildOrder()
@@ -524,9 +731,11 @@ namespace RimLean
             if (BarButton4(bar, 1, 2, Ui("RimLean.UI.Action.ExportDiagnostic.Label", "导出诊断"), Ui("RimLean.UI.Action.ExportDiagnostic.Tip", "导出mod列表、模块状态、预设结果、降级摘要及Debug绕过核查记录；不含对话或凭据。"))) request = Request.Diagnostic;
             if (BarButton4(bar, 1, 3, Ui("RimLean.UI.Action.AllOff.Label", "全部关闭"), Ui("RimLean.UI.Action.AllOff.Tip", "把全部模块的启用表清空（不动急停 bit）；所有模块立即卸载并恢复原版计算。"))) request = Request.AllOff;
 
-            if (BarButton4(bar, 2, 0, Ui("RimLean.UI.Action.ReleaseKill.Label", "解除急停"), Ui("RimLean.UI.Action.ReleaseKill.Tip", "清掉急停 bit 并删除哨兵文件，使模块恢复按原启用表挂载。仅在急停生效时可点。"))) request = Request.ReleaseKill;
+            if (BarButton4(bar, 2, 0, Ui("RimLean.UI.Action.ReleaseKill.Label", "解除急停"), Ui("RimLean.UI.Action.ReleaseKill.Tip", "清除急停标记并写盘（仅限无哨兵文件时）；哨兵存在时请手动删除哨兵文件。重启游戏后生效；不承诺运行期热卸载已挂载模块。仅在急停生效时可点。"))) request = Request.ReleaseKill;
             float colW = (bar.width - 24f) / 4f;
             GUI.Label(new Rect(bar.x + (colW + 8f), bar.y + 2 * 36f, colW, 28f), KillStateText());
+            if (Gate.BootFailed) GUI.Label(new Rect(bar.x + (colW + 8f), bar.y + 3 * 36f, 2f * colW + 8f, 28f), Ui("RimLean.UI.Notice.BootFailed", "启动初始化失败：部分模块未挂载。请查看日志中的 RimLean 错误，修复后重启游戏。"));
+            GUI.Label(new Rect(bar.x + 3 * (colW + 8f), bar.y + 3 * 36f, colW, 28f), ConsentWriteStateText());
 
             bool dfOn = Config != null && Config.DebugForce;
             // Debug 强制关闭全部回退防线：平时使用低调灰暗色置于角落避免误点，仅真实激活时才亮鲜红警告
@@ -538,6 +747,11 @@ namespace RimLean
             GUI.Label(new Rect(bar.x + 3 * (colW + 8f), bar.y + 2 * 36f - 2f, colW, 34f), DebugForceStateText());
             GUI.color = oldC;
 
+            {
+                float reauditW = (bar.width - 24f) / 4f;
+                Rect reauditRect = new Rect(bar.x, bar.y + 3 * 36f, reauditW, 28f);
+                if (Widgets.ButtonText(reauditRect, Ui("RimLean.UI.Button.ReauditButton", "重新校验"))) RevalidateNow();
+            }
             GUI.Label(new Rect(bar.x + 2f, bar.yMax - 22f, bar.width - 4f, 22f), Notice);
         }
 
@@ -755,7 +969,6 @@ namespace RimLean
                 case "R06": return Ui("RimLean.UI.Tip.R06", "A0默认关：原同步完整资源账，204tick原扫；结构/公开字典变化原扫；关闭先对账。8图，每图256组/32768储格/65536物件出现/4096Def。");
                 case "R22": return Ui("RimLean.UI.Tip.R22", "A0默认关：原种植协程类型位置索引，原序/回调/随机保持；每类8个List、每List最多65536项；关闭清位置表。");
                 case "R12": return Ui("RimLean.UI.Tip.R12", "A0默认关：仅原组件查询的完整RuntimeType二元关系；8192对加最近槽，原Def/组件字段/循环现读，未知Type原路。");
-                case "R07": return Ui("RimLean.UI.Tip.R07", "A2默认关：清扫专责短期普通失败等待，最多29游戏tick；可少建闲逛Job，普通选择/随机轨迹可能改变；原硬事件继续，关闭恢复原扫描。");
                 case "R15": return Ui("RimLean.UI.Tip.R15", "A0默认关：仅原GC通知的同批记忆稳定清理，不改保留集合；64至65536项私有缓冲，默认顺序后端，关闭释放派生引用。");
                 case "R09": return Ui("RimLean.UI.Tip.R09", "A0默认关：改写点上移到技能追踪器的一次集中调用，只改道其中唯一一处；trait/午夜/升级降级仍走原版。基因兼容闸：探到有其他 Mod 的补丁在改技能衰减（如装了该类基因），本模块整条让路交还原链。");
                 case "R03": return Ui("RimLean.UI.Tip.R03", "A0默认关：改在寻路主循环入口直读引擎当帧权威脏格集（8个只读前缀，脏格只来自直读、通知点降为计量与结构变更探测），只采集不发布增量、原版全量照跑；8图，脏格超4096或超全图八分之一即整表作废，无整表快照。");
@@ -812,7 +1025,7 @@ namespace RimLean
                 RefreshLogDirStatus();
                 logDirUiInit = true;
             }
-            if (!Gate.ApplyPending && pendingPresetOutcome != null)
+            if (!Gate.ApplyPending && !Gate.ApplyInFlight && pendingPresetOutcome != null)
             {
                 string cfgDir = null;
                 try { cfgDir = GenFilePaths.ConfigFolderPath; } catch { }
@@ -848,6 +1061,10 @@ namespace RimLean
                 else if (current == Request.Balanced) ApplyDynamicPreset(PresetProfile.Balanced);
                 else if (current == Request.Aggressive) ApplyDynamicPreset(PresetProfile.Aggressive);
                 else if (current == Request.AllRequest) ApplyDynamicPreset(PresetProfile.AllRequest);
+                else if (current == Request.PureReset) PureReset();
+                else if (current == Request.BenchmarkAB) StartBenchmark(false);
+                else if (current == Request.BenchmarkCategories) StartBenchmark(true);
+                else if (current == Request.BenchmarkStop) StopBenchmark();
                 else if (current == Request.Export) Export();
                 else if (current == Request.Import) Import();
                 else if (current == Request.Diagnostic) Diagnostic();
@@ -903,47 +1120,361 @@ namespace RimLean
             }
         }
         private static void ApplyDynamicPreset(PresetProfile profile)
-        {
-            PresetOutcome plan = PresetEngine.ComputePlan(profile, Config, Gate.Modules);
-            var needContracts = new List<string>();
-            for (int i = 0; i < Gate.Modules.Count; i++)
-            {
-                ModuleState ms = Gate.Modules[i];
-                if (!plan.RequestedIds.Contains(ms.Id) || string.IsNullOrEmpty(ms.ContractId) || Config.Approved(ms.ContractId))
-                    continue;
-                ModuleMeta meta = ModuleCatalog.Get(ms);
-                if (meta != null && meta.IsOwnerSemantic) continue; // owner 级语义项不自动批量授权
-                if (!needContracts.Contains(ms.ContractId)) needContracts.Add(ms.ContractId);
-            }
+        { ApplyDynamicPreset(profile, null, false); }
 
-            if (needContracts.Count > 0 && Find.WindowStack != null)
+        private static void ApplyDynamicPreset(PresetProfile profile, HashSet<string> excludeIds, bool pureReset)
+        {
+            if (Config != null && Config.KillActive)
             {
-                string warn = profile == PresetProfile.AllRequest
-                    ? Ui("RimLean.UI.Dialog.PresetWarnAll", "\n说明：你选择的是「全部启用(带护栏)」，除默认档外也会尝试启用实验项及高开销模块；冲突仲裁、IL校验与异常自动回退保护依然全量生效。")
-                    : "";
-                string msg = UiF("RimLean.UI.Dialog.PresetConfirmHead", "预设「{0}」共请求 {1} 个模块（预计生效 {2} 个）。\n其中有 {3} 个行为等价/安全兜底优化模块的运行合同尚未授权。", profile, plan.RequestedCount, plan.PredictedActiveCount, needContracts.Count)
-                    + warn + Ui("RimLean.UI.Dialog.PresetConfirmAsk", "\n\n是否一次性授权这些合同并立即应用该预设？");
-                Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(msg, delegate
-                {
-                    if (Config == null) return;
-                    string cur = Config.ApprovedContracts ?? "";
-                    var approved = new HashSet<string>(cur.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
-                    for (int k = 0; k < needContracts.Count; k++) approved.Add(needContracts[k]);
-                    Config.ApprovedContracts = string.Join(",", approved.OrderBy(x => x, StringComparer.Ordinal).ToArray());
-                    pendingPresetOutcome = plan;
-                    if (!Commit(Canonical(plan.RequestedIds), Config.Hud)) return;
-                    notice = UiF("RimLean.UI.Notice.PresetAppliedWithConsent", "{0}：已授权并请求 {1}，预计生效 {2}（本帧应用后回读实际状态）。", profile, plan.RequestedCount, plan.PredictedActiveCount);
-                }, delegate
+                notice = Ui("RimLean.UI.Notice.BatchKillBlocked", "急停生效中，未处理任何启用请求。");
+                return;
+            }
+            PresetOutcome plan = PresetEngine.ComputePlan(profile, Config, Gate.Modules);
+            if (excludeIds != null && excludeIds.Count > 0)
+            {
+                plan.RequestedIds.ExceptWith(excludeIds);
+                plan.RequestedCount = plan.RequestedIds.Count;
+            }
+            var pending = Gate.CollectPendingConsent(plan.RequestedIds);
+            if (pending.Count > 0)
+            {
+                if (Find.WindowStack == null)
                 {
                     notice = UiF("RimLean.UI.Notice.PresetCancelled", "已取消预设「{0}」，当前配置保持不变。", profile);
-                }, false, Ui("RimLean.UI.Dialog.PresetConfirmTitle", "边缘性能：原序 - 预设启用确认")));
+                    return;
+                }
+                if (!string.IsNullOrEmpty(Gate.ConsentWriteErrorState))
+                    notice = UiF("RimLean.UI.Notice.ConsentWriteError", "同意写入未恢复：盘面可能未更新（{0}）。请勿反复确认，稍后重试或重启游戏。", Gate.ConsentWriteErrorState);
+                if (Gate.ConsentWriteBackoffActive)
+                {
+                    notice = Ui("RimLean.UI.Notice.ConsentWriteBackoff", "上次保存未成功，退避期内暂不弹出确认窗，请稍后重试。");
+                    return;
+                }
+                pureResetPendingProbeOff = pureReset;
+                Gate.BatchConsentDialogOpen = true;
+                try
+                {
+                    Find.WindowStack.Add(new BatchConsentWindow(pending, CountAlreadyApproved(plan.RequestedIds), delegate(BatchConsentDecision decision)
+                    {
+                        OnPresetBatchDecision(profile, plan, pending, decision);
+                    }));
+                }
+                catch (Exception e)
+                {
+                    Gate.BatchConsentDialogOpen = false;
+                    pureResetPendingProbeOff = false;
+                    try { Log.Error("[RimLean] preset batch consent open failed: " + Gate.Desc(e)); } catch { }
+                    notice = UiF("RimLean.UI.Notice.ConsentOpenFailed", "确认窗打开失败：{0}", Gate.Desc(e));
+                }
                 return;
             }
 
             pendingPresetOutcome = plan;
             if (!Commit(Canonical(plan.RequestedIds), Config.Hud)) return;
-            notice = UiF("RimLean.UI.Notice.PresetApplied", "{0}：已请求 {1}，预计生效 {2}（本帧应用后回读实际状态）。", profile, plan.RequestedCount, plan.PredictedActiveCount);
+            bool probeStillOn = pureReset && Config != null && Config.ProbeCollect;
+            if (probeStillOn) CommitProbe(false);
+            if (!probeStillOn || !Config.ProbeCollect)
+                notice = UiF("RimLean.UI.Notice.PresetApplied", "{0}：已请求 {1}，预计生效 {2}（本帧应用后回读实际状态）。", profile, plan.RequestedCount, plan.PredictedActiveCount);
         }
+
+        // 纯净重置（T23 §2.3.4）：沿用智能均衡预设应用路径（ComputePlan→同意→Commit 同一事务），
+        // 计算后剔除三集合与四停用模块；成功落盘后关探针（同意取消不关、直通/同意成功才走 CommitProbe 写盘路径）。
+        private static void PureReset()
+        {
+            if (Config == null) return;
+            if (Config.KillActive)
+            {
+                notice = Ui("RimLean.UI.Notice.BatchKillBlocked", "急停生效中，未处理任何启用请求。");
+                return;
+            }
+            var exclude = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in ModuleCatalog.PureMeterObserverIds) exclude.Add(id);
+            foreach (string id in ModuleCatalog.BetaCandidateIds) exclude.Add(id);
+            foreach (string id in ModuleCatalog.OriginalBugfixIds) exclude.Add(id);
+            exclude.Add("R02"); exclude.Add("R13"); exclude.Add("G2308"); exclude.Add("G_NS018_12");
+            ApplyDynamicPreset(PresetProfile.Balanced, exclude, true);
+        }
+
+        // 软旁路测速入口（契约 Gate.SoftBypassBenchmark）：仅游戏运行中可启；成功后关闭设置窗回地图（沿用 Window.Close 同族写法）。
+        private static void StartBenchmark(bool categoryMode)
+        {
+            if (Current.ProgramState != ProgramState.Playing || Current.Game == null)
+            {
+                notice = Ui("RimLean.UI.BenchmarkUnavailable", "游戏未在运行，无法开始测速。");
+                return;
+            }
+            if (!Gate.SoftBypassBenchmark.Start(categoryMode))
+            {
+                notice = Ui("RimLean.UI.BenchmarkUnavailable", "游戏未在运行，无法开始测速。");
+                return;
+            }
+            CloseSettingsWindow();
+        }
+
+        private static void StopBenchmark()
+        {
+            Gate.SoftBypassBenchmark.Abort();
+            notice = null;
+        }
+
+        private static void CloseSettingsWindow()
+        {
+            try
+            {
+                var ws = Find.WindowStack;
+                if (ws == null) return;
+                for (int i = 0; i < ws.Windows.Count; i++)
+                {
+                    Window w = ws.Windows[i] as Window;
+                    if (w != null && w.GetType() == typeof(Dialog_ModSettings)) { w.Close(); break; }
+                }
+            }
+            catch { }
+        }
+
+        private static int CountAlreadyApproved(IEnumerable<string> requestedIds)
+        {
+            if (Config == null || requestedIds == null) return 0;
+            var wanted = new HashSet<string>(requestedIds, StringComparer.Ordinal);
+            int n = 0;
+            for (int i = 0; i < Gate.Modules.Count; i++)
+            {
+                ModuleState s = Gate.Modules[i];
+                if (s != null && wanted.Contains(s.Id) && !s.Blocked && s.ContractId != null && Config.Approved(s.ContractId)) n++;
+            }
+            return n;
+        }
+
+        private static void OnPresetBatchDecision(PresetProfile profile, PresetOutcome plan, List<PendingConsentItem> pending, BatchConsentDecision decision)
+        {
+            if (Config == null) return;
+            bool pure = pureResetPendingProbeOff; pureResetPendingProbeOff = false;
+            if (decision == BatchConsentDecision.Cancelled)
+            {
+                notice = UiF("RimLean.UI.Notice.PresetCancelled", "已取消预设「{0}」，当前配置保持不变。", profile);
+                return;
+            }
+            var cids = new List<string>();
+            var enabledIds = new HashSet<string>(plan.RequestedIds, StringComparer.Ordinal);
+            int removedActual = 0;
+            for (int i = 0; i < pending.Count; i++)
+            {
+                if (decision == BatchConsentDecision.ApproveAll || pending[i].Group == 0) cids.Add(pending[i].ContractId);
+                if (decision == BatchConsentDecision.StrictOnly && pending[i].Group != 0 && enabledIds.Remove(pending[i].Id)) removedActual++;
+            }
+            // T19 R1 B1：预设改走 Core 单次写事务（批准集+新启用表一次落盘、回读校验、失败补偿旧双快照），不再 Approve+Commit 两写。
+            // 实际剔除以事务盘面增量为准（旧 EnabledIds 中未进入新串条目数，与 Pump 同口径）；上方本地计数仅为请求侧参考，下方以事务返回值覆盖。KillActive 由事务入口同口径拒写。
+            int txRemoved;
+            if (!Gate.TryConsentWriteTransaction(cids, Canonical(enabledIds), Config.Hud, out txRemoved))
+            {
+                notice = UiF("RimLean.UI.Notice.SettingsSaveFailed", "保存设置失败，盘面状态可能未更新（内存已恢复原值）：{0}", ConsentWriteFailureDetail());
+                return;
+            }
+            Gate.ApplyPending = true;
+            pendingPresetOutcome = plan;
+            removedActual = txRemoved;
+            bool probeStillOn = pure && Config.ProbeCollect;
+            if (probeStillOn) CommitProbe(false);
+            if (probeStillOn && Config.ProbeCollect) { }
+            else if (decision == BatchConsentDecision.StrictOnly)
+                notice = UiF("RimLean.UI.Notice.PresetAppliedStrictRemoved", "{0}：已保存；实际剔除 {1} 项，启用 {2} 项。", profile, removedActual, enabledIds.Count);
+            else
+                notice = UiF("RimLean.UI.Notice.PresetAppliedWithConsent", "{0}：已授权并请求 {1}，预计生效 {2}（本帧应用后回读实际状态）。", profile, plan.RequestedCount, plan.PredictedActiveCount);
+        }
+
+        public enum BatchConsentDecision { ApproveAll, StrictOnly, Cancelled }
+
+        // T17: unified batch consent window. Preset / import / Pump (manual-check) paths share this
+        // window; the window itself never writes Config — the onDecision callback executes the choice.
+        public sealed class BatchConsentWindow : Window
+        {
+            private readonly List<PendingConsentItem> pending;
+            private readonly int alreadyApprovedCount;
+            private Action<BatchConsentDecision> onDecision;
+            private bool decided;
+            private Vector2 scrollPosition;
+
+            public BatchConsentWindow(List<PendingConsentItem> pendingItems, int alreadyApproved, Action<BatchConsentDecision> callback)
+            {
+                pending = pendingItems ?? new List<PendingConsentItem>();
+                alreadyApprovedCount = alreadyApproved;
+                onDecision = callback;
+                absorbInputAroundWindow = true;
+            }
+
+            protected override void SetInitialSizeAndPosition()
+            {
+                float w = Mathf.Min(840f, UI.screenWidth - 40f);
+                float h = Mathf.Min(700f, UI.screenHeight - 40f);
+                windowRect = new Rect((UI.screenWidth - w) / 2f, (UI.screenHeight - h) / 2f, w, h);
+            }
+
+            public override void DoWindowContents(Rect inRect)
+            {
+                try { DrawContents(inRect); }
+                catch (Exception e)
+                {
+                    try { Log.Error("[RimLean] T17 batch consent render failed: " + Gate.Desc(e)); } catch { }
+                    Decide(BatchConsentDecision.Cancelled);
+                }
+            }
+
+            private static string RowText(PendingConsentItem item)
+            {
+                string title = item.Meta != null ? item.Meta.PlainTitle : (item.State != null && item.State.Name != null ? item.State.Name : item.Id);
+                string row = item.Id + " " + title;
+                if (item.Meta != null && !string.IsNullOrEmpty(item.Meta.RiskTag)) row += " [" + RiskTagDisplay(item.Meta.RiskTag) + "]";
+                return row;
+            }
+
+            private void DrawContents(Rect inRect)
+            {
+                float y = inRect.y;
+                Text.Font = GameFont.Medium;
+                Widgets.Label(new Rect(inRect.x, y, inRect.width, 28f), UiF("RimLean.UI.Dialog.BatchConsentTitle", "新模块启用确认（待确认 {0} 项）", pending.Count));
+                Text.Font = GameFont.Small;
+                y += 32f;
+                if (alreadyApprovedCount > 0)
+                {
+                    Widgets.Label(new Rect(inRect.x, y, inRect.width, 22f), UiF("RimLean.UI.Dialog.BatchConsentAlreadyApproved", "本次请求中有 {0} 个模块已获授权，将直接启用，不再重复确认。", alreadyApprovedCount));
+                    y += 26f;
+                }
+                string explain = Ui("RimLean.UI.Dialog.BatchConsentExplain", "标红模块启用后行为将与原版不同，包括可能延迟（如 R01、G2184）与原版缺陷修复（VBF01、VBF02）。请逐条查看详情后再决定。弱等价模块单列一组，不属于标红组。所有模块随时可在设置中关闭，立即恢复原版计算。导入配置不会绕过本确认。");
+                float explainH = MeasureTextHeight(explain, inRect.width - 16f) + 8f;
+                Widgets.Label(new Rect(inRect.x, y, inRect.width - 16f, explainH), explain);
+                y += explainH + 4f;
+
+                float buttonsH = 32f;
+                float gap = 8f;
+                Rect scrollRect = new Rect(inRect.x, y, inRect.width, Mathf.Max(80f, inRect.yMax - y - buttonsH - gap));
+                float viewW = scrollRect.width - 20f;
+                var rowHeights = new List<float>(pending.Count);
+                float contentH = 18f;
+                for (int i = 0; i < pending.Count; i++)
+                {
+                    float prefixW = pending[i].Group == 2 ? 128f : 0f;
+                    float textW = Mathf.Max(80f, viewW - prefixW - 96f);
+                    float rh = Mathf.Max(24f, MeasureTextHeight(RowText(pending[i]), textW) + 2f);
+                    rowHeights.Add(rh);
+                    contentH += rh + 4f;
+                }
+                contentH += 3f * 34f;
+                Rect viewRect2 = new Rect(0f, 0f, viewW, Mathf.Max(scrollRect.height, contentH));
+                Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect2);
+                try
+                {
+                    float cy = 0f;
+                    string[] groupKeys = { "RimLean.UI.Dialog.BatchConsentGroupStrict", "RimLean.UI.Dialog.BatchConsentGroupWeak", "RimLean.UI.Dialog.BatchConsentGroupVisible" };
+                    string[] groupFallbacks = { "严格等价优化", "弱等价——请阅读详情", "行为将与原版不同" };
+                    for (int g = 0; g < 3; g++)
+                    {
+                        Widgets.Label(new Rect(0f, cy, viewW, 24f), Ui(groupKeys[g], groupFallbacks[g]));
+                        cy += 28f;
+                        for (int i = 0; i < pending.Count; i++)
+                        {
+                            PendingConsentItem item = pending[i];
+                            if (item.Group != g) continue;
+                            float rh = rowHeights[i];
+                            float textX = 0f;
+                            if (g == 2)
+                            {
+                                Color oldC = GUI.color;
+                                GUI.color = new Color(1f, 0.38f, 0.35f);
+                                Widgets.Label(new Rect(textX, cy, 124f, rh), Ui("RimLean.UI.Dialog.BatchConsentRowDifferent", "与原版不同"));
+                                GUI.color = oldC;
+                                textX += 128f;
+                            }
+                            Widgets.Label(new Rect(textX, cy, Mathf.Max(60f, viewW - textX - 96f), rh), RowText(item));
+                            Rect btnRect = new Rect(viewW - 88f, cy, 84f, 24f);
+                            if (Widgets.ButtonText(btnRect, Ui("RimLean.UI.Button.DetailsCollapsed", "详情 ▾"))) ShowDetail(item);
+                            cy += rh + 4f;
+                        }
+                        cy += 6f;
+                    }
+                }
+                finally { Widgets.EndScrollView(); }
+
+                float btnY = inRect.yMax - buttonsH;
+                float btnW = (inRect.width - gap * 2f) / 3f;
+                if (Widgets.ButtonText(new Rect(inRect.x, btnY, btnW, buttonsH), Ui("RimLean.UI.Button.BatchApproveAll", "全部确认启用"))) Decide(BatchConsentDecision.ApproveAll);
+                bool hasBC = false;
+                for (int i = 0; i < pending.Count; i++) if (pending[i].Group != 0) { hasBC = true; break; }
+                GUI.enabled = hasBC;
+                bool strictClicked = Widgets.ButtonText(new Rect(inRect.x + btnW + gap, btnY, btnW, buttonsH), Ui("RimLean.UI.Button.BatchStrictOnly", "仅启用严格等价项"));
+                GUI.enabled = true;
+                if (strictClicked) Decide(BatchConsentDecision.StrictOnly);
+                if (Widgets.ButtonText(new Rect(inRect.x + 2f * (btnW + gap), btnY, btnW, buttonsH), Ui("RimLean.UI.Button.BatchCancel", "取消"))) Decide(BatchConsentDecision.Cancelled);
+            }
+
+            private static void ShowDetail(PendingConsentItem item)
+            {
+                string body = item.State != null && item.State.ContractDescription != null ? item.State.ContractDescription : "";
+                if (item.HasCatalogNote && item.Meta != null)
+                {
+                    body += "\n\n" + item.Meta.PlainEffect + "\n\n" + item.Meta.TechSummary;
+                }
+                else
+                {
+                    body += "\n\n" + Ui("RimLean.UI.Dialog.BatchNoCatalog", "该模块暂无目录说明。");
+                }
+                try
+                {
+                    Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(body, delegate { }, delegate { }, false, Ui("RimLean.UI.Dialog.BatchDetailTitle", "模块详情")));
+                }
+                catch (Exception e)
+                {
+                    // 主确认窗仍在窗栈中：不复位 BatchConsentDialogOpen（其 PreClose 负责复位），仅记日志并提示。
+                    try { Log.Error("[RimLean] batch consent detail open failed: " + Gate.Desc(e)); } catch { }
+                    notice = UiF("RimLean.UI.Notice.ConsentOpenFailed", "确认窗打开失败：{0}", Gate.Desc(e));
+                }
+            }
+
+            private void Decide(BatchConsentDecision decision)
+            {
+                if (decided) return;
+                decided = true;
+                Action<BatchConsentDecision> cb = onDecision;
+                onDecision = null;
+                try { if (cb != null) cb(decision); }
+                finally { Close(); }
+            }
+
+            public override void PreClose()
+            {
+                base.PreClose();
+                Gate.BatchConsentDialogOpen = false;
+                if (!decided)
+                {
+                    decided = true;
+                    Action<BatchConsentDecision> cb = onDecision;
+                    onDecision = null;
+                    if (cb != null)
+                    {
+                        try { cb(BatchConsentDecision.Cancelled); } catch { }
+                    }
+                }
+            }
+        }
+
+        private static void RevalidateNow()
+        {
+            if (Config == null) return;
+            int before = 0;
+            for (int i = 0; i < Gate.Modules.Count; i++) if (Gate.Modules[i].Blocked) before++;
+            Gate.ManualRevalidate();
+            int after = 0;
+            for (int i = 0; i < Gate.Modules.Count; i++) if (Gate.Modules[i].Blocked) after++;
+            // T19 R1 B2：三态分流——完成 / 急停跳过(skipped) / 未完整完成失败，不得再把 skipped 假报为完成。
+            // skipped 与 incomplete 复用同一既有键（不新增 XML 键），简中回退文案分别明示「已跳过」与「未完整完成」，且附 Note 原文。
+            string auditNote = Gate.LastAuditRoundNote ?? "";
+            if (Gate.LastAuditRoundCompleted)
+                notice = UiF("RimLean.UI.Dialog.ReauditDone", "重新校验完成。已禁用模块：{0} -> {1}。", before, after);
+            else if (auditNote.StartsWith("skipped"))
+                notice = UiF("RimLean.UI.Dialog.ReauditIncomplete", "重新校验已跳过（急停生效或诊断禁周期审计），本次未执行校验：{0}", auditNote);
+            else
+                notice = UiF("RimLean.UI.Dialog.ReauditIncomplete", "重新校验未完整完成：{0}", auditNote);
+        }
+
         private static void ConfirmEnableDebugForce()
         {
             if (Config == null || Config.DebugForce) return;
@@ -971,21 +1502,25 @@ namespace RimLean
         { return string.Join(",", Gate.Modules.Where(m => ids.Contains(m.Id)).Select(m => m.Id).OrderBy(x => x).ToArray()); }
         private static void Preset(string ids)
         { if (Config.Wants("G1")) ids += ",G1"; Commit(ids, Config.Hud); }
+        // T19 R1 B1：写失败明细（Kill 拒写优先，其次双失败错误态，再次为补偿已回写旧快照口径）。
+        private static string ConsentWriteFailureDetail()
+        {
+            if (Config != null && Config.KillActive) return "KillActive";
+            string es = Gate.ConsentWriteErrorState;
+            return string.IsNullOrEmpty(es) ? "回读校验不一致，补偿已回写旧快照" : es;
+        }
         private static bool Commit(string ids, bool hud)
         {
-            string oldIds = Config.EnabledIds; bool oldHud = Config.Hud;
-            try
+            // T19 R1 B1：Commit 本体并入同一单次写事务（批准集不变、整串置入新启用表+Hud、回读校验三字段、失败补偿旧快照）。
+            // KillActive 由事务入口同口径拒写；成功才置 ApplyPending 并提示已保存，失败提示含明确明细且不置位。
+            int txRemoved;
+            if (!Gate.TryConsentWriteTransaction(null, ids, hud, out txRemoved))
             {
-                Config.EnabledIds = ids; Config.Hud = hud; Instance.WriteSettings();
-                Gate.ApplyPending = true; notice = Ui("RimLean.UI.Notice.SettingsSaved", "设置已保存；模块状态在本帧Update更新。");
-                return true;
-            }
-            catch (Exception e)
-            {
-                Config.EnabledIds = oldIds; Config.Hud = oldHud;
-                notice = UiF("RimLean.UI.Notice.SettingsSaveFailed", "保存设置失败，已恢复原值：{0}", Gate.Desc(e));
+                notice = UiF("RimLean.UI.Notice.SettingsSaveFailed", "保存设置失败，盘面状态可能未更新（内存已恢复原值）：{0}", ConsentWriteFailureDetail());
                 return false;
             }
+            Gate.ApplyPending = true; notice = Ui("RimLean.UI.Notice.SettingsSaved", "设置已保存；模块状态在本帧Update更新。");
+            return true;
         }
         // 采集开关独立于模块启用表，单独提交（失败回滚，绝不半写）
         private static void CommitProbe(bool on)
@@ -999,36 +1534,28 @@ namespace RimLean
                 desiredProbeCollect = Config.ProbeCollect; probeChanged = false;
                 return;
             }
-            bool old = Config.ProbeCollect;
-            try
+            // T19 R1 M8：改走 Core 单字段事务（回读校验+失败补偿旧快照+双失败错误态），不再裸写后仅内存回滚。
+            if (!Gate.TryProbeCollectWriteTransaction(on))
             {
-                Config.ProbeCollect = on; Instance.WriteSettings();
-                notice = on ? Ui("RimLean.UI.Notice.ProbeOn", "采集已开启：全局必采项开始写 JSONL，路径见诊断输出的 jsonl=。")
-                            : Ui("RimLean.UI.Notice.ProbeOff", "采集已关闭：逐帧只剩一次静态 bool 分支，无文件写入。");
+                notice = UiF("RimLean.UI.Notice.ProbeSaveFailed", "保存采集开关失败，盘面状态可能未更新（内存已恢复原值）：{0}", ConsentWriteFailureDetail());
+                return;
             }
-            catch (Exception e)
-            {
-                Config.ProbeCollect = old;
-                notice = UiF("RimLean.UI.Notice.ProbeSaveFailed", "保存采集开关失败，已恢复原值：{0}", Gate.Desc(e));
-            }
+            notice = on ? Ui("RimLean.UI.Notice.ProbeOn", "采集已开启：全局必采项开始写 JSONL，路径见诊断输出的 jsonl=。")
+                        : Ui("RimLean.UI.Notice.ProbeOff", "采集已关闭：逐帧只剩一次静态 bool 分支，无文件写入。");
         }
 
         // 智能共存判定开关：独立于模块启用表；写盘后置 ApplyPending，让本帧 Update 重走共存裁决（W7 落盘该配置项）。
         private static void CommitCoexist(bool on)
         {
-            bool old = Config.CoexistAdjudication;
-            try
+            // T19 R1 M8：改走 Core 单字段事务（回读校验+失败补偿旧快照+双失败错误态），不再裸写后仅内存回滚。
+            if (!Gate.TryCoexistWriteTransaction(on))
             {
-                Config.CoexistAdjudication = on; Instance.WriteSettings();
-                Gate.ApplyPending = true;
-                notice = on ? Ui("RimLean.UI.Notice.CoexistOn", "智能共存判定已开启。")
-                            : Ui("RimLean.UI.Notice.CoexistOff", "智能共存判定已关闭：共存判定回退到既有行为。");
+                notice = UiF("RimLean.UI.Notice.CoexistSaveFailed", "共存开关保存失败，盘面状态可能未更新（内存已恢复原值）：{0}", ConsentWriteFailureDetail());
+                return;
             }
-            catch (Exception e)
-            {
-                Config.CoexistAdjudication = old;
-                notice = UiF("RimLean.UI.Notice.CoexistSaveFailed", "共存开关保存失败，已恢复原值：{0}", Gate.Desc(e));
-            }
+            Gate.ApplyPending = true;
+            notice = on ? Ui("RimLean.UI.Notice.CoexistOn", "智能共存判定已开启。")
+                        : Ui("RimLean.UI.Notice.CoexistOff", "智能共存判定已关闭：共存判定回退到既有行为。");
         }
         // ⛔ 不得复用 Preset("")：Preset 会把 ",G1" 重新拼回启用串，",G1" 经 Wants 判定仍为 true，
         // "全部关闭"就会漏掉 G1。这里直接提交空串，只动 EnabledIds，不碰急停 bit。
@@ -1037,32 +1564,43 @@ namespace RimLean
             if (!Commit("", Config.Hud)) return;
             notice = Ui("RimLean.UI.Notice.AllOffDone", "已清空全部模块启用表：所有模块卸载、恢复原版计算（未动急停 bit，需要时可再开）。");
         }
+        // 同意写入状态常显：错误态 > 退避态 > 上次实际剔除数（Gate 字段原值，Pump 事务路径置位）。
+        private static string ConsentWriteStateText()
+        {
+            string errorState = Gate.ConsentWriteErrorState;
+            if (!string.IsNullOrEmpty(errorState)) return UiF("RimLean.UI.Notice.ConsentWriteError", "同意写入未恢复：盘面可能未更新（{0}）。请勿反复确认，稍后重试或重启游戏。", errorState);
+            if (Gate.ConsentWriteBackoffActive) return Ui("RimLean.UI.Notice.ConsentWriteBackoff", "上次保存未成功，退避期内暂不弹出确认窗，请稍后重试。");
+            int removed = Gate.LastConsentRemovedCount;
+            if (removed > 0) return UiF("RimLean.UI.Notice.ConsentLastRemoved", "上次批量确认实际剔除 {0} 项。", removed);
+            return "";
+        }
+
         // 急停状态常显：急停是"粘"的，不显形玩家会以为 mod 坏了。两条通道分别报出来。
         private static string KillStateText()
         {
             if (Config == null || !Config.KillActive) return Ui("RimLean.UI.Kill.NotTriggered", "急停：未触发");
-            return Ui("RimLean.UI.Kill.Active", "急停：已生效（全部模块已卸载）")
+            return Ui("RimLean.UI.Kill.Active", "急停：已生效（重启后才解除；运行期不热卸载）")
                 + (Config.KillSwitch ? Ui("RimLean.UI.Kill.IncludesBit", " · 含 bit") : "")
                 + (Config.SentinelPresent ? Ui("RimLean.UI.Kill.IncludesSentinel", " · 含哨兵文件") : "");
         }
-        // 解除急停必须两通道同清：只清 bit 会被哨兵文件继续否决，只删文件则会被 bit 继续否决。
+        // 急停为启动级 debug 暗门（1.0.0 前内部排障）：放哨兵文件重启生效、删哨兵重启解除；运行期不热卸载已挂载模块。
+        // 分流：哨兵在场时仅提示手动删除 <dll同目录>\RimLean.KILLSWITCH 后重启（本页不写盘、不自动删文件）；仅 KillSwitch 位在场且无哨兵时才清 bit 写盘并提示重启生效。
         private static void ReleaseKillSwitch()
         {
             if (Config == null || !Config.KillActive) { notice = Ui("RimLean.UI.Notice.KillNotActive", "急停未触发，无需解除。"); return; }
-            string sentinelPath = null; bool removed = false;
+            string sentinelPath = null;
+            try { string dir = LeanSettings.SentinelDirectory(); if (!string.IsNullOrEmpty(dir)) sentinelPath = Path.Combine(dir, LeanSettings.SentinelFileName); } catch { }
+            if (Config.SentinelPresent)
+            {
+                notice = UiF("RimLean.UI.Notice.KillSentinelManualRemove", "急停哨兵仍在：请手动删除 {0} 后重启游戏；本页不会自动删除该文件，也不会在运行期热卸载已挂载模块。", sentinelPath ?? LeanSettings.SentinelFileName);
+                return;
+            }
             try
             {
-                string dir = LeanSettings.SentinelDirectory();
-                if (!string.IsNullOrEmpty(dir)) sentinelPath = Path.Combine(dir, LeanSettings.SentinelFileName);
-                bool bitOld = Config.KillSwitch, senOld = Config.SentinelPresent;
-                try
-                {
-                    Config.KillSwitch = false; Config.SentinelPresent = false; Instance.WriteSettings();
-                }
-                catch (Exception) { Config.KillSwitch = bitOld; Config.SentinelPresent = senOld; throw; }
-                if (sentinelPath != null && File.Exists(sentinelPath)) { File.Delete(sentinelPath); removed = true; }
-                Gate.ApplyPending = true;
-                notice = UiF("RimLean.UI.Notice.KillReleased", "急停已解除（bit 已清{0}）；模块将按原启用表在本帧重新挂载。", removed ? Ui("RimLean.UI.Notice.KillReleasedSentinelRemoved", "，哨兵文件已删除") : "");
+                bool bitOld = Config.KillSwitch;
+                try { Config.KillSwitch = false; Instance.WriteSettings(); }
+                catch (Exception) { Config.KillSwitch = bitOld; throw; }
+                notice = Ui("RimLean.UI.Notice.KillReleased", "急停标记已清除并写盘；请重启游戏后生效（运行期已挂载模块不会热卸载）。");
             }
             catch (Exception e)
             {
@@ -1086,6 +1624,11 @@ namespace RimLean
         }
         private static void Import()
         {
+            if (Config != null && Config.KillActive)
+            {
+                notice = Ui("RimLean.UI.Notice.BatchKillBlocked", "急停生效中，未处理任何启用请求。");
+                return;
+            }
             if (!File.Exists(ExportPath) || new FileInfo(ExportPath).Length > 65536) throw new InvalidDataException(Ui("RimLean.UI.Error.ConfigMissingOrTooLarge", "配置缺失或超过64KiB"));
             var readerSettings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 65536 };
             var doc = new XmlDocument { XmlResolver = null };
@@ -1099,14 +1642,77 @@ namespace RimLean
                 if (!Gate.Modules.Any(m => m.Id == id) || !ids.Add(id)) throw new InvalidDataException(Ui("RimLean.UI.Error.InvalidOrDuplicateModuleId", "非法或重复模块ID"));
             bool hud;
             if (!bool.TryParse(root["Hud"].InnerText, out hud)) throw new InvalidDataException(Ui("RimLean.UI.Error.InvalidHudBool", "HUD布尔值非法"));
+            var pending = Gate.CollectPendingConsent(ids);
+            if (pending.Count > 0)
+            {
+                if (Find.WindowStack == null)
+                {
+                    notice = Ui("RimLean.UI.Notice.BatchImportCancelled", "已取消导入，当前配置保持不变。");
+                    return;
+                }
+                if (!string.IsNullOrEmpty(Gate.ConsentWriteErrorState))
+                    notice = UiF("RimLean.UI.Notice.ConsentWriteError", "同意写入未恢复：盘面可能未更新（{0}）。请勿反复确认，稍后重试或重启游戏。", Gate.ConsentWriteErrorState);
+                if (Gate.ConsentWriteBackoffActive)
+                {
+                    notice = Ui("RimLean.UI.Notice.ConsentWriteBackoff", "上次保存未成功，退避期内暂不弹出确认窗，请稍后重试。");
+                    return;
+                }
+                Gate.BatchConsentDialogOpen = true;
+                try
+                {
+                    Find.WindowStack.Add(new BatchConsentWindow(pending, CountAlreadyApproved(ids), delegate(BatchConsentDecision decision)
+                    {
+                        OnImportBatchDecision(ids, hud, pending, decision);
+                    }));
+                }
+                catch (Exception e)
+                {
+                    Gate.BatchConsentDialogOpen = false;
+                    try { Log.Error("[RimLean] import batch consent open failed: " + Gate.Desc(e)); } catch { }
+                    notice = UiF("RimLean.UI.Notice.ConsentOpenFailed", "确认窗打开失败：{0}", Gate.Desc(e));
+                }
+                return;
+            }
             Commit(Canonical(ids), hud);
         }
+
+        private static void OnImportBatchDecision(HashSet<string> ids, bool hud, List<PendingConsentItem> pending, BatchConsentDecision decision)
+        {
+            if (Config == null) return;
+            if (decision == BatchConsentDecision.Cancelled)
+            {
+                notice = Ui("RimLean.UI.Notice.BatchImportCancelled", "已取消导入，当前配置保持不变。");
+                return;
+            }
+            var cids = new List<string>();
+            var enabledIds = new HashSet<string>(ids, StringComparer.Ordinal);
+            int removedActual = 0;
+            for (int i = 0; i < pending.Count; i++)
+            {
+                if (decision == BatchConsentDecision.ApproveAll || pending[i].Group == 0) cids.Add(pending[i].ContractId);
+                if (decision == BatchConsentDecision.StrictOnly && pending[i].Group != 0 && enabledIds.Remove(pending[i].Id)) removedActual++;
+            }
+            // T19 R1 B1：导入改走 Core 单次写事务（批准集+新启用表+Hud 一次落盘、回读校验、失败补偿旧快照），不再两写。
+            // 实际剔除以事务盘面增量为准（与 Pump 同口径）；KillActive 由事务入口同口径拒写。
+            int txRemoved;
+            if (!Gate.TryConsentWriteTransaction(cids, Canonical(enabledIds), hud, out txRemoved))
+            {
+                notice = UiF("RimLean.UI.Notice.SettingsSaveFailed", "保存设置失败，盘面状态可能未更新（内存已恢复原值）：{0}", ConsentWriteFailureDetail());
+                return;
+            }
+            Gate.ApplyPending = true;
+            removedActual = txRemoved;
+            if (decision == BatchConsentDecision.StrictOnly)
+                notice = UiF("RimLean.UI.Notice.ImportAppliedStrictRemoved", "导入已保存；实际剔除 {0} 项，启用 {1} 项。", removedActual, enabledIds.Count);
+            else notice = Ui("RimLean.UI.Notice.SettingsSaved", "设置已保存；模块状态在本帧Update更新。");
+        }
+
         private static void Diagnostic()
         {
             var text = new StringBuilder(16384);
             text.AppendLine("RimLean diagnostic v1 " + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-            text.AppendLine("gameSha256=" + Gate.Hash(typeof(Thing).Assembly.Location));
-            text.AppendLine("harmonySha256=" + Gate.Hash(typeof(HarmonyLib.Harmony).Assembly.Location));
+            text.AppendLine("gameSha256=" + Gate.CachedGameSha256);
+            text.AppendLine("harmonySha256=" + Gate.CachedHarmonySha256);
             text.AppendLine("[mods]");
             foreach (var mod in LoadedModManager.RunningModsListForReading) text.AppendLine(mod.PackageId + "\t" + mod.Name);
             text.AppendLine("[modules]"); foreach (var module in Gate.Modules) text.AppendLine(module.Label);
@@ -1114,7 +1720,7 @@ namespace RimLean
             for (int i = 0; i < eventCount; i++) text.AppendLine(Events[(eventCursor - eventCount + i + Events.Length) % Events.Length]);
             text.AppendLine("[metrics]"); text.AppendLine(Gate.Summary);
             text.AppendLine(Gate.CeYieldTableStats());   
-            text.AppendLine(Gate.PerformanceNotice); text.AppendLine(Gate.DiagnosticHighPatchModsNote); text.AppendLine(Probe.Diagnostics()); text.AppendLine(R03.Diagnostics()); text.AppendLine(R09.Diagnostics()); text.AppendLine(R15.Diagnostics()); text.AppendLine(R07.Diagnostics()); text.AppendLine(R12.Diagnostics()); text.AppendLine(R22.Diagnostics()); text.AppendLine(R06.Diagnostics()); text.AppendLine(N1.Diagnostics()); text.AppendLine(N10.Diagnostics()); text.AppendLine(N11.Diagnostics()); text.AppendLine(N12.Diagnostics()); text.AppendLine(N13.Diagnostics()); text.AppendLine(N14.Diagnostics()); text.AppendLine(N15.Diagnostics()); text.AppendLine(N16.Diagnostics()); text.AppendLine(N17.Diagnostics()); text.AppendLine(N2.Diagnostics()); text.AppendLine(N3.Diagnostics()); text.AppendLine(N4.Diagnostics()); text.AppendLine(N5.Diagnostics()); text.AppendLine(N6.Diagnostics()); text.AppendLine(N7.Diagnostics()); text.AppendLine(N8.Diagnostics()); text.AppendLine(N9.Diagnostics()); text.AppendLine(R01.Diagnostics()); text.AppendLine(R02.Diagnostics()); text.AppendLine(R04.Diagnostics()); text.AppendLine(R05.Diagnostics()); text.AppendLine(R08.Diagnostics()); text.AppendLine(R10.Diagnostics()); text.AppendLine(R13.Diagnostics()); text.AppendLine(R16.Diagnostics()); text.AppendLine(R17.Diagnostics()); text.AppendLine(R18.Diagnostics()); text.AppendLine(R19.Diagnostics()); text.AppendLine(R20.Diagnostics());
+            text.AppendLine(Gate.PerformanceNotice); text.AppendLine(Gate.DiagnosticHighPatchModsNote); text.AppendLine(Probe.Diagnostics()); text.AppendLine(R03.Diagnostics()); text.AppendLine(R09.Diagnostics()); text.AppendLine(R15.Diagnostics()); text.AppendLine(R12.Diagnostics()); text.AppendLine(R22.Diagnostics()); text.AppendLine(R06.Diagnostics()); text.AppendLine(N1.Diagnostics()); text.AppendLine(N10.Diagnostics()); text.AppendLine(N11.Diagnostics()); text.AppendLine(N12.Diagnostics()); text.AppendLine(N13.Diagnostics()); text.AppendLine(N14.Diagnostics()); text.AppendLine(N15.Diagnostics()); text.AppendLine(N16.Diagnostics()); text.AppendLine(N17.Diagnostics()); text.AppendLine(N2.Diagnostics()); text.AppendLine(N3.Diagnostics()); text.AppendLine(N4.Diagnostics()); text.AppendLine(N5.Diagnostics()); text.AppendLine(N6.Diagnostics()); text.AppendLine(N7.Diagnostics()); text.AppendLine(N8.Diagnostics()); text.AppendLine(N9.Diagnostics()); text.AppendLine(R01.Diagnostics()); text.AppendLine(R02.Diagnostics()); text.AppendLine(R04.Diagnostics()); text.AppendLine(R05.Diagnostics()); text.AppendLine(R08.Diagnostics()); text.AppendLine(R10.Diagnostics()); text.AppendLine(R13.Diagnostics()); text.AppendLine(R16.Diagnostics()); text.AppendLine(R17.Diagnostics()); text.AppendLine(R18.Diagnostics()); text.AppendLine(R19.Diagnostics()); text.AppendLine(R20.Diagnostics());
             text.AppendLine("[exception-report]"); text.AppendLine(Probe.ExceptionReportSummary());
             text.AppendLine("[log-dir]"); text.AppendLine(Probe.LogDirStatusLine());
             text.AppendLine("linkAccepted=" + System.Threading.Interlocked.Read(ref LinkEndpoint.Accepted));
@@ -1129,8 +1735,184 @@ namespace RimLean
                 text.AppendLine("debugForce=" + Config.DebugForce + " sessionId=" + Config.DebugForceSessionId + " bypassCount=" + Config.DebugBypassCount + " logFailed=" + Config.DebugBypassLogFailed);
             if (!string.IsNullOrEmpty(Gate.LastDebugRestoreNote)) text.AppendLine("lastRestore=" + Gate.LastDebugRestoreNote);
             for (int i = 0; i < Gate.DebugBypassRecords.Count; i++) text.AppendLine(Gate.DebugBypassRecords[i]);
-            string path = Path.Combine(GenFilePaths.ConfigFolderPath, "RimLeanDiagnostic", "diagnostic.txt");
-            AtomicWrite(path, text.ToString()); notice = UiF("RimLean.UI.Notice.DiagnosticExported", "诊断已导出：{0}", path);
+            AppendUiSnapshot(text); // T21 2B 只读快照（整体/分节 try 隔离，失败不阻主导出）
+            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
+            string diagDir = Path.Combine(GenFilePaths.ConfigFolderPath, "RimLeanDiagnostic");
+            string path = Path.Combine(diagDir, "diagnostic_" + stamp + ".txt");
+            int suffix = 1;
+            while (File.Exists(path)) { path = Path.Combine(diagDir, "diagnostic_" + stamp + "_" + suffix.ToString(CultureInfo.InvariantCulture) + ".txt"); suffix++; }
+            string content = text.ToString();
+            AtomicWrite(path, content);
+            AtomicWrite(Path.Combine(diagDir, "diagnostic_latest.txt"), content);
+            notice = UiF("RimLean.UI.Notice.DiagnosticExported", "诊断已导出：{0}", Path.GetFileName(path));
         }
+
+        // ===== T21 2B 只读快照（[ui-snapshot]）=====
+        // 纪律：仅 Diagnostic() 手动导出时执行一次；纯读，不写宿主字段、不调 textGetter/FinalText、
+        // 不增删窗口。整体与分节各自 try/catch，失败只写 snapshot-error[节]=异常类型名，绝不中断主导出。
+        // 段头/键名全硬编码机读串（零新增 UI 键，与既有诊断段先例一致）。
+        private static void AppendUiSnapshot(StringBuilder sb)
+        {
+            try
+            {
+                sb.AppendLine("[ui-snapshot]");
+                sb.AppendLine("snapshot.utc=" + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                AppendSnapshotWindows(sb);
+                AppendSnapshotTips(sb);
+                AppendSnapshotModules(sb);
+                AppendSnapshotRefs(sb);
+                sb.AppendLine("snapshot.done=1");
+            }
+            catch (Exception e)
+            {
+                try { sb.AppendLine("snapshot-error[ui-snapshot]=" + e.GetType().Name); } catch { }
+            }
+        }
+
+        private static string SnapshotOneLine(string s)
+        {
+            if (s == null) return "";
+            var c = new StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                char ch = s[i];
+                if (ch < 0x20 || ch == 0x7F) ch = ' ';
+                else if (ch == '"') ch = '\'';
+                c.Append(ch);
+            }
+            return c.ToString().Replace('｜', '/');
+        }
+
+        private static string SnapshotTextHead40(string s)
+        {
+            if (s == null) return "";
+            int n = s.Length < 40 ? s.Length : 40; // 只读 signal.text 原文前 40 字符，控制字符清洗（绝不触发 FinalText/textGetter）
+            return SnapshotOneLine(s.Substring(0, n));
+        }
+
+        private static void AppendSnapshotWindows(StringBuilder sb)
+        {
+            try
+            {
+                Verse.WindowStack ws = null;
+                try { ws = Find.WindowStack; } catch { ws = null; }
+                int count = ws == null ? 0 : ws.Count;
+                sb.AppendLine("windowStack.count=" + count + " windowStack.truncated=" + (count > 50 ? 1 : 0));
+                int take = count < 50 ? count : 50;
+                for (int i = 0; i < take; i++)
+                {
+                    object wObj = null;
+                    try { wObj = ws.Windows[i]; } catch { wObj = null; }
+                    Verse.Window w = wObj as Verse.Window;
+                    if (w == null)
+                        sb.AppendLine("window[" + i + "].type=(null) window[" + i + "].layer=? window[" + i + "].ID=-1");
+                    else
+                        sb.AppendLine("window[" + i + "].type=" + (w.GetType().FullName ?? "(null)") + " window[" + i + "].layer=" + w.layer + " window[" + i + "].ID=" + w.ID);
+                }
+            }
+            catch (Exception e) { sb.AppendLine("snapshot-error[window]=" + e.GetType().Name); }
+        }
+
+        private static void AppendSnapshotTips(StringBuilder sb)
+        {
+            try
+            {
+                var activeTipsField = HarmonyLib.AccessTools.Field(typeof(TooltipHandler), "activeTips");
+                var frameField = HarmonyLib.AccessTools.Field(typeof(TooltipHandler), "frame");
+                var drawingField = HarmonyLib.AccessTools.Field(typeof(TooltipHandler), "drawingTips");
+                int frame = -1;
+                if (frameField != null) { object fv = frameField.GetValue(null); if (fv is int) frame = (int)fv; }
+                int drawingCount = -1;
+                if (drawingField != null) { object dv = drawingField.GetValue(null); var dl = dv as System.Collections.IList; if (dl != null) drawingCount = dl.Count; }
+                Dictionary<int, ActiveTip> dict = null;
+                if (activeTipsField != null) dict = activeTipsField.GetValue(null) as Dictionary<int, ActiveTip>;
+                if (dict == null)
+                {
+                    sb.AppendLine("tooltip.frame=" + frame + " drawTooltipEdges=" + DebugViewSettings.drawTooltipEdges + " activeTips.count=-1 drawingTips.count=" + drawingCount + " drawingTipsNote=instantaneous-only tips.truncated=0");
+                    sb.AppendLine("snapshot-error[tips]=FieldMissing");
+                    return;
+                }
+                var keys = new List<int>(dict.Keys); // 先拷贝再排序（禁迭代中改字典，与 G2308 纪律同向）
+                keys.Sort();
+                sb.AppendLine("tooltip.frame=" + frame + " drawTooltipEdges=" + DebugViewSettings.drawTooltipEdges + " activeTips.count=" + dict.Count + " drawingTips.count=" + drawingCount + " drawingTipsNote=instantaneous-only tips.truncated=" + (dict.Count > 200 ? 1 : 0));
+                int take = keys.Count < 200 ? keys.Count : 200;
+                for (int i = 0; i < take; i++)
+                {
+                    int key = keys[i];
+                    ActiveTip tip;
+                    if (!dict.TryGetValue(key, out tip) || tip == null) continue;
+                    TipSignal sig = tip.signal;
+                    string text = sig.text;
+                    int textLen = text == null ? 0 : text.Length;
+                    sb.AppendLine("tip[key=" + key + "].uniqueId=" + sig.uniqueId
+                        + " lastTriggerFrame=" + tip.lastTriggerFrame
+                        + " tipAgeFrames=" + (frame - tip.lastTriggerFrame)
+                        + " textLen=" + textLen
+                        + " textNonEmpty=" + (textLen > 0 ? 1 : 0)
+                        + " hasGetter=" + (sig.textGetter != null ? 1 : 0)
+                        + " textHead40=" + '"' + SnapshotTextHead40(text) + '"');
+                }
+            }
+            catch (Exception e) { sb.AppendLine("snapshot-error[tips]=" + e.GetType().Name); }
+        }
+
+        private static void AppendSnapshotModules(StringBuilder sb)
+        {
+            string[] ids = new string[] { "G2308", "G2309", "G2310", "G8020", "G1894" };
+            for (int k = 0; k < ids.Length; k++)
+            {
+                string id = ids[k];
+                try
+                {
+                    ModuleState st = null;
+                    for (int i = 0; i < Gate.Modules.Count; i++)
+                        if (Gate.Modules[i].Id == id) { st = Gate.Modules[i]; break; }
+                    if (st == null)
+                        sb.AppendLine("module." + id + ".state=NotFound module." + id + ".label=-");
+                    else
+                        sb.AppendLine("module." + id + ".state=" + (st.Active ? "Active" : (st.Blocked ? "Blocked" : "Inactive")) + " module." + id + ".label=" + SnapshotOneLine(st.Label));
+                }
+                catch (Exception e) { sb.AppendLine("snapshot-error[module-" + id + "]=" + e.GetType().Name); }
+                try
+                {
+                    string rep = null;
+                    if (id == "G2308") rep = G2308.Report();
+                    else if (id == "G2309") rep = G2309.Report();
+                    else if (id == "G2310") rep = G2310.Report();
+                    else if (id == "G8020") rep = G8020.Report();
+                    else if (id == "G1894") rep = G1894.Report();
+                    sb.AppendLine("module." + id + ".report=" + '"' + SnapshotOneLine(rep) + '"' + (id == "G8020" ? " targetsNote=Resolve-at-export" : ""));
+                }
+                catch (Exception e) { sb.AppendLine("snapshot-error[report-" + id + "]=" + e.GetType().Name); }
+            }
+        }
+
+        private static void AppendSnapshotRefs(StringBuilder sb)
+        {
+            try
+            {
+                var missing = new List<string>();
+                int ok = 0; // 与 G2308.ResolveRefs() 同口径逐项重解析（11 项存在性，非模块私有缓存值）
+                if (HarmonyLib.AccessTools.Field(typeof(TooltipHandler), "activeTips") != null) ok++; else missing.Add("TooltipHandler.activeTips");
+                if (HarmonyLib.AccessTools.Field(typeof(TooltipHandler), "frame") != null) ok++; else missing.Add("TooltipHandler.frame");
+                if (HarmonyLib.AccessTools.Field(typeof(DebugViewSettings), "drawTooltipEdges") != null) ok++; else missing.Add("DebugViewSettings.drawTooltipEdges");
+                if (HarmonyLib.AccessTools.Method(typeof(Mouse), "IsOver", new Type[] { typeof(Rect) }) != null) ok++; else missing.Add("Mouse.IsOver(Rect)");
+                if (HarmonyLib.AccessTools.Method(typeof(Widgets), "DrawBox", new Type[] { typeof(Rect), typeof(Texture2D) }) != null) ok++; else missing.Add("Widgets.DrawBox(Rect,Texture2D)");
+                if (HarmonyLib.AccessTools.Field(typeof(TipSignal), "uniqueId") != null) ok++; else missing.Add("TipSignal.uniqueId");
+                if (HarmonyLib.AccessTools.Field(typeof(TipSignal), "text") != null) ok++; else missing.Add("TipSignal.text");
+                if (HarmonyLib.AccessTools.Field(typeof(TipSignal), "textGetter") != null) ok++; else missing.Add("TipSignal.textGetter");
+                if (HarmonyLib.AccessTools.Field(typeof(ActiveTip), "lastTriggerFrame") != null) ok++; else missing.Add("ActiveTip.lastTriggerFrame");
+                if (HarmonyLib.AccessTools.Field(typeof(ActiveTip), "signal") != null) ok++; else missing.Add("ActiveTip.signal");
+                Type deck = Type.GetType("Verse.Steam.SteamDeck, Assembly-CSharp");
+                if (deck == null)
+                {
+                    try { foreach (var a in AppDomain.CurrentDomain.GetAssemblies()) { if (deck != null) break; Type t = a.GetType("Verse.Steam.SteamDeck", false); if (t != null) deck = t; } } catch { }
+                }
+                if (deck != null && HarmonyLib.AccessTools.Field(deck, "keyboardShowing") != null) ok++; else missing.Add("SteamDeck.keyboardShowing");
+                sb.AppendLine("g2308.refs ok=" + ok + "/11 missing=" + (missing.Count == 0 ? "(none)" : string.Join(",", missing.ToArray())) + " refsNote=re-resolved-at-export-not-cached");
+            }
+            catch (Exception e) { sb.AppendLine("snapshot-error[refs]=" + e.GetType().Name); }
+        }
+        // ===== T21 2B 只读快照结束 =====
     }
 }

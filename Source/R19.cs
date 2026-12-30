@@ -111,7 +111,7 @@ namespace RimLean
         // 计量插槽。Slot = 模块清单第 45 行（R19），从 ModuleProbe.Manifest[] 顺序实数得出。
         //   执行路径 = Prefix / Finalizer 这一对。RunMeasured 是 Prefix 注入的委托体，
         //   它就是**被测对象**（原版保存动作）本身，在它上面打点会把探针计到原版代码上 ⇒ 不插。
-        private const int Slot = 45;
+        private const int Slot = 44;
 
         private static double Ms(long ticks)
         { return (double)ticks * 1000.0 / (double)Stopwatch.Frequency; }

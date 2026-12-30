@@ -311,7 +311,7 @@ namespace RimLean
 
         private static long hits, recomputes, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(228)，四槽真实分支见 Prefix。
-        private const int Slot = 227;
+        private const int Slot = 225;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -100,7 +100,7 @@ namespace RimLean
 
         private static long rewrites, nops, faults, calls, fallbacks;
         // 探针打点：Slot=453（manifest 行号），四槽打点见助手方法 PhaseFor（Probe.S2SlotsReady 门控）。
-        private const int Slot = 453;
+        private const int Slot = 451;
 
         public static void Bind(ModuleState state) { State = state; }
 

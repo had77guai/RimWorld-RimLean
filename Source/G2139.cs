@@ -179,7 +179,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(241)，打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 240;
+        private const int Slot = 238;
 
         private static MethodBase Target()
         {
@@ -403,9 +403,9 @@ namespace RimLean
         // 后置：把**原版自己算出的**那条字符串收进缓存（本模块不重算、不改一个字）。
         // ⚠ 前缀跳体时后置仍会执行且读到 __result == 本模块写的值 ⇒「先写者胜」守卫
         //   保证它不会把别的值覆盖进来。
-        private static void PostfixInspect(CompPower __instance, ref string __result)
+        private static void PostfixInspect(CompPower __instance, ref string __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 PowerNet net = _pendingNet;

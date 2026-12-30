@@ -70,7 +70,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 744;
+        private const int Slot = 742;
 
         public const string ContractId = "G9167.ITab_Entity.fill-tab.v1";
 

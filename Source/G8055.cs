@@ -100,7 +100,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // RimLean 特敏探针：Slot=manifest行号（458），打点在改写织入的助手 FilterToList（真实每调用路径）。
-        private const int Slot = 457;
+        private const int Slot = 455;
         public const string ContractId = "G8055.D11.2.wanderingentities-pawns-where-tolist-elim.v1";
 
         

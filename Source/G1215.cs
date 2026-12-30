@@ -163,9 +163,12 @@ namespace RimLean
         private static readonly Color FlightShadowColor = new Color(1f, 1f, 1f, 0.5f);
 
         private static long calls, shapeA, shapeB, hits, stores, badMatSkipped, faults;
+        // T21 存疑埋点细行（只计数、不改决策路径）：shapeOther=Prefix 形状分类为非 A/B 的次数（补分类分母）；
+        // hitA/hitB=记忆命中按形状拆分（与 hits 合计一致）；postfixClassified=Postfix 内 ShapeOf 的实际分类次数。
+        private static long shapeOther, hitA, hitB, postfixClassified;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(162)，四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 161;
+        private const int Slot = 159;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -326,7 +329,7 @@ namespace RimLean
             try
             {
                 int shape = ShapeOf(req);
-                if (shape == 0) { if (meter) ModuleProbe.Miss(Slot); return true; }         // 不是这两个形状 ⇒ 一字不改地放行
+                if (shape == 0) { shapeOther++; if (meter) ModuleProbe.Miss(Slot); return true; } // 不是这两个形状 ⇒ 一字不改地放行（细行：非 A/B 计数）
                 if (shape == 1) shapeA++; else shapeB++;
                 Dictionary<Texture, Material> memo = shape == 1 ? MemoPawnCutout : MemoFlightShadow;
                 Material hit;
@@ -334,7 +337,7 @@ namespace RimLean
                 {
                     if (!memo.TryGetValue(req.mainTex, out hit)) { if (meter) ModuleProbe.Miss(Slot); return true; }   // 首次见 ⇒ 落回原方法建表
                 }
-                hits++; if (meter) ModuleProbe.Hit(Slot);
+                hits++; if (shape == 1) hitA++; else hitB++; if (meter) ModuleProbe.Hit(Slot); // 细行：命中按形状拆分
                 __result = hit;
                 return false;                        // 跳过原方法：省掉构造+归一化+8层哈希+TryGetValue+Equals
             }
@@ -348,13 +351,14 @@ namespace RimLean
 
         // ── Postfix：把原方法的产出记进表（失败路径不入表）─────────────────────
         [HarmonyPostfix]
-        private static void Postfix(MaterialRequest req, ref Material __result)
+        private static void Postfix(MaterialRequest req, ref Material __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (ReferenceEquals(__result, null)) return;
                 int shape = ShapeOf(req);
+                postfixClassified++;   // 细行：Postfix 实际执行的形状分类次数（含非 A/B；__result 为空/Gate 未开时未分类、不计）
                 if (shape == 0) return;
                 // ★ 失败路径不入表：原方法对 BadMat 不写 matDictionary，若本模块把 BadMat 记下，
                 //   一个「将来会成功」的请求会被永久钉死在 BadMat 上 ⇒ 与原版语义不同。
@@ -375,12 +379,13 @@ namespace RimLean
         public static void Clear()
         {
             calls = shapeA = shapeB = hits = stores = badMatSkipped = faults = 0;
+            shapeOther = hitA = hitB = postfixClassified = 0;
             lock (Sync) { MemoPawnCutout.Clear(); MemoFlightShadow.Clear(); }
         }
 
         public static string Report()
         {
-            return "G1215 MatFrom(请求)调用=" + calls + "｜形状A=" + shapeA + "｜形状B=" + shapeB + "｜记忆命中跳过=" + hits + "｜入表=" + stores + "｜BadMat不入表=" + badMatSkipped + "｜故障=" + faults + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
+            return "G1215 MatFrom(请求)调用=" + calls + "｜形状A=" + shapeA + "｜形状B=" + shapeB + "｜记忆命中跳过=" + hits + "｜入表=" + stores + "｜BadMat不入表=" + badMatSkipped + "｜故障=" + faults + "｜细行[非A/B=" + shapeOther + " 命中A=" + hitA + " 命中B=" + hitB + " Postfix分类=" + postfixClassified + "]｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
         }
 
         public static string Diagnostics()
@@ -389,7 +394,7 @@ namespace RimLean
             lock (Sync) { pa = MemoPawnCutout.Count; fb = MemoFlightShadow.Count; }
             return "G1215 MatFrom(请求)调用=" + calls + "｜形状A(pawn Cutout)=" + shapeA + "｜形状B(飞行阴影)=" + shapeB +
                 "｜记忆命中跳过=" + hits + "｜入表=" + stores + "｜BadMat不入表=" + badMatSkipped +
-                "｜故障=" + faults + "｜表容量 A/B=" + pa + "/" + fb +
+                "｜故障=" + faults + "｜细行[非A/B=" + shapeOther + " 命中A=" + hitA + " 命中B=" + hitB + " Postfix分类=" + postfixClassified + "]｜表容量 A/B=" + pa + "/" + fb +
                 "｜实测指令指纹 MatFrom/FlightShadow/Ctor=" + ExpectedMatFromInstr + "/" +
                 ExpectedFlightShadowInstr + "/" + ExpectedRequestCtorInstr;
         }

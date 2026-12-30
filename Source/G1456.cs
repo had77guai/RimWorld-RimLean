@@ -96,7 +96,7 @@ namespace RimLean
     public static class G1456
     {
         public static ModuleState State;
-        private const int Slot = 177;
+        private const int Slot = 175;
         public const string ContractId = "G1456.D8.5.portrait-cache-empty-group-reap.v1";
 
         public const string ContractDescription =
@@ -254,10 +254,10 @@ namespace RimLean
         [HarmonyPrefix]
         public static void Prefix()
         {
-            bool meter = Probe.S2SlotsReady;
-            if (meter) ModuleProbe.Entered(Slot);
             poolBefore = -1;
+            bool meter = Probe.S2SlotsReady;
             if (State == null || !Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return; }   // 运行时降级门
+            if (meter) ModuleProbe.Entered(Slot);
             try
             {
                 ICollection pool = fPoolRef != null ? fPoolRef() : null;

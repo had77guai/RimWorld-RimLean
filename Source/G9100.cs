@@ -37,7 +37,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号（505）；四类计数在补丁决策方法中打点（Entered=守卫前入口 / Fallback=守卫失败放行原版 / Hit=生效 / Miss=尝试未生效；异常路径不计）。
-        private const int Slot = 504;
+        private const int Slot = 502;
 
         public const string ContractId = "G9100.D4.6.beauty-sampling-terrain-stat-memo.v1";
 
@@ -176,9 +176,9 @@ namespace RimLean
 
         [HarmonyPostfix]
         private static void PostfixGetValueAbstract(StatWorker __instance, BuildableDef def, ThingDef stuffDef,
-                                                     float __result, Exception __exception)
+                                                     float __result, Exception __exception, bool __runOriginal)
         {
-            if (__exception != null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || __exception != null || !Gate.CanUse(State)) return;
             try
             {
                 if (depth <= 0 || def == null || stuffDef != null || !(def is TerrainDef)) return;

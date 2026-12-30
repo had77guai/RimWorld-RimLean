@@ -105,7 +105,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 探针打点：Slot=manifest行号(100)；打点见Transpiler运行时替身AnyNonEmpty：Entered=替身入口 / Hit=ICollection快路径(零分配) / Miss=源空返false与非集合走枚举器；替身内无Gate守卫(门只在Transpiler安装期判Blocked)⇒fallback不适用；枚举异常上抛(catch)不计。
-        private const int Slot = 99;
+        private const int Slot = 97;
 
         private static MethodBase MValid, MLinqAny, MGuard;
 

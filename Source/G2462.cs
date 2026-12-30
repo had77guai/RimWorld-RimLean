@@ -214,7 +214,7 @@ namespace RimLean
         /// ⚠ 与全部既有模块同形：ModuleProbe 的 ManifestRow 用 nameof(G2462.Bind) 锚它，缺了整个 dll 编不出来。
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号（319）；决策方法入口打点（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch不计Fallback）。
-        private const int Slot = 318;
+        private const int Slot = 316;
 
         private static long hits, misses, faults, overflows, scopeOpens;
 

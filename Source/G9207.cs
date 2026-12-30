@@ -67,7 +67,7 @@ namespace RimLean
         private static long hits;
         private static long fallbacks;
         // ★ RimLean 特敏探针：Slot=manifest行号(710)，三槽真实分支见 Prefix（miss 结构性不存在）。
-        private const int Slot = 709;
+        private const int Slot = 707;
 
         // 线程内复用；嵌套重入时直接 new 兜底，不污染外层正在用的表。
         [ThreadStatic] private static List<SurfaceTile.RiverLink> scratchAll;

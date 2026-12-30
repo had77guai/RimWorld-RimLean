@@ -184,7 +184,7 @@ namespace RimLean
         private static long hits, misses, faults;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（327）；打点见 PrefixGetStatValueAbstract（Entered=入口 / Fallback=guard假放行原版 / Hit=窗口内记忆命中跳原体 / Miss=窗口外或匹配条件不成立或记忆未命中放行原版；异常catch与Postfix/开窗钩子不计）。
-        private const int Slot = 326;
+        private const int Slot = 324;
         private static int depth;
 
         
@@ -284,9 +284,9 @@ namespace RimLean
 
         
         [HarmonyPostfix]
-        private static void PostfixGetStatValueAbstract(BuildableDef def, StatDef stat, ThingDef stuff, float __result)
+        private static void PostfixGetStatValueAbstract(BuildableDef def, StatDef stat, ThingDef stuff, float __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (depth <= 0) return;
@@ -300,13 +300,15 @@ namespace RimLean
 
         /// <summary>开窗：一次 GetScore = 一个窗口。窗口内记忆表清空。</summary>
         [HarmonyPrefix]
-        private static bool PrefixGetScore(Room room)
+        private static bool PrefixGetScore(Room room, out bool __state)
         {
+            __state = false;
             if (!Gate.CanUse(State)) return true;
             try
             {
                 depth++;
                 Clear();
+                __state = true;
             }
             catch (Exception) { faults++; }
             return true;
@@ -317,9 +319,9 @@ namespace RimLean
         /// ⚠ 原样回传 __exception ⇒ 异常照原样抛出，绝不吞异常。
         /// </summary>
         [HarmonyFinalizer]
-        private static Exception FinalizeGetScore(Room room, Exception __exception)
+        private static Exception FinalizeGetScore(Room room, bool __state, Exception __exception)
         {
-            try { if (depth > 0) depth--; Clear(); }
+            try { if (__state) { if (depth > 0) depth--; Clear(); } }
             catch (Exception) { faults++; }
             return __exception;
         }

@@ -33,7 +33,7 @@ namespace RimLean
             "original b__0 does. Same candidate string format, same 1..1000 bound, same fallback error+string. " +
             "Behavior-identical; only the redundant repeated full-list scan is removed.";
         private static long calls, faults;
-        private const int Slot = 529;
+        private const int Slot = 527;
 
         // 反射成员首次解析后缓存：FieldInfo 与宿主类型在进程内稳定，避免每次调用重复 TypeByName 全程序集搜索。
         private static FieldInfo _allZonesField;
@@ -96,6 +96,7 @@ namespace RimLean
         
         private static bool Prefix(object __instance, string __0, ref string __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             calls++;

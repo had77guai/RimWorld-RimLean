@@ -130,7 +130,7 @@ namespace RimLean
         private static int served, hits, misses, faults, blockedPath;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(370)，打点见 Prefix（TryFindBestFoodSourceFor 单次消费记忆前缀）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 369;
+        private const int Slot = 367;
 
         public static void Bind(ModuleState state) { State = state; }
 

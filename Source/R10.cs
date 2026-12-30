@@ -83,7 +83,7 @@ namespace RimLean
 
         // 计量槽位：Slot = Manifest 行号 38（R10），由 ModuleProbe.Manifest[] 的顺序实数得出。
         //   三个执行路径 = 三个独立注解挂载点（DirtyPainCache 后缀 / HasPreventsDeath 前缀 + 后缀）。
-        private const int Slot = 38;
+        private const int Slot = 37;
 
         // 输入封闭性核验：元素身份、def 身份与 preventsDeath 值必须逐项一致。
         // 只比 Hediff 身份无法识别原对象被换 def，单比 def 身份也无法识别同一 def 的值被改写。

@@ -52,7 +52,7 @@ namespace RimLean
     public static class G9251
     {
         public static ModuleState State;
-        private const int Slot = 676;
+        private const int Slot = 674;
 
         public const string ContractId = "G9251.ActivityWorker.GetInspectStringFragCache.v1";
 
@@ -286,9 +286,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(ActivityWorker __instance, ThingWithComps thing, StringBuilder sb, Capture __state)
+        private static void Postfix(ActivityWorker __instance, ThingWithComps thing, StringBuilder sb, Capture __state, bool __runOriginal)
         {
-            if (State == null || !State.Active || selfDisabled) return;
+            if (!__runOriginal || State == null || !State.Active || selfDisabled) return;
             if (__state == null || sb == null || __state.comp == null) return;
             try
             {

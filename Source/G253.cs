@@ -142,7 +142,7 @@ namespace RimLean
             new ConditionalWeakTable<PathFinderMapData, HashSet<CellRect>>();
 
         // ★ RimLean 特敏探针：Slot=manifest行号（85）；打点见Prefix（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 84;
+        private const int Slot = 82;
         private static long calls, dupSkip, kept, syncs, faults;
 
         public static void Bind(ModuleState state) { State = state; }

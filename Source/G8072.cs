@@ -130,7 +130,7 @@ namespace RimLean
         private static bool gateOpen = true;
         private static long hits, skipped, faults;
         // ★ RimLean 探针：Slot=470（模块清单行号），各计数槽的真实分支见 SetGameSecondsHelper/SuppressDevConsoleHelper（Transpiler 织入的两个替身方法）。
-        private const int Slot = 470;
+        private const int Slot = 468;
 
         public static void Bind(ModuleState state) { State = state; }
 

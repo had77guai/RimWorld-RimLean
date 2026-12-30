@@ -116,7 +116,7 @@ namespace RimLean
         private static long calls, skipped, ranFull, passthru, faults;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（84）；打点见 Transpiler 运行时守卫 CompleteIfNeeded（Entered=守卫入口 / Fallback=guard假原样Complete / Hit=句柄已完成省掉冗余Complete / Miss=句柄未完成走承重Complete；异常catch放行不计）。
-        private const int Slot = 83;
+        private const int Slot = 81;
 
         public static void Bind(ModuleState state) { State = state; }
 

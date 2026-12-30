@@ -115,7 +115,7 @@ namespace RimLean
     public static class G8651
     {
         public static ModuleState State;
-        private const int Slot = 493;
+        private const int Slot = 491;
         public const string ContractId = "G8651.D13.1-013.text-measure-striptags-alloc.v1";
 
         public const string ContractDescription =
@@ -364,6 +364,9 @@ namespace RimLean
             if (st == null || st.Blocked || !st.Active)
             { if (meter) ModuleProbe.Fallback(Slot); return ColoredText.StripTags(s); }      // 未启用 / 被禁 ⇒ 原样（成本复现）
             if (s == null) { if (meter) ModuleProbe.Miss(Slot); return null; }                // StripTags(null) ⇒ NullOrEmpty ⇒ 原样返回 null
+            // 无标签快路径（T24）：空串/无标签串宿主原样返回，零哈希探针、零入表。
+            if (string.IsNullOrEmpty(s) || (s.IndexOf('<') < 0 && s.IndexOf("(*", StringComparison.Ordinal) < 0))
+            { if (meter) ModuleProbe.Hit(Slot); hits++; return s; }
 
             // 缓存只被首次使用它的线程写入 ⇒ 别的线程原样走 StripTags（杜绝错配键值对）。
             int tid = Thread.CurrentThread.ManagedThreadId;
@@ -395,6 +398,7 @@ namespace RimLean
         private static void Store(string s, string r)
         {
             if (ReferenceEquals(r, s)) return;      // 原版没产生新实例（无标签快路径）⇒ 不入缓存
+            if (string.IsNullOrEmpty(s) || (s.IndexOf('<') < 0 && s.IndexOf("(*", StringComparison.Ordinal) < 0)) return; // 无标签串永不入表（T24 双保险）
             if (cache.Count >= CacheCap) return;   // 容量上限 ⇒ 内存有界（不再新增，不清空：保住热条目）
             cache[s] = r;
             lastIn = s; lastOut = r;

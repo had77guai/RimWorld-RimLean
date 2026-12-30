@@ -115,6 +115,10 @@ namespace RimLean
             public Map Map;
             public int X;
             public int Y;
+            // ★ TB-478：补 Z 维。宿主 IntVec3：x/z 为水平面坐标（East=(1,0,0)、North=(0,0,1)，
+            // LengthHorizontal 只用 x/z），y 为高度（地下层级，IsValid 判 y>=0）。原 Mem 只存 X/Y，
+            // 异 z（不同平面位置）的同 comp 调用会被误判同格而复用旧结果；补 Z 后三维全等才命中。
+            public int Z;
             public bool Val;
         }
 
@@ -124,7 +128,7 @@ namespace RimLean
 
         private static long calls, hits, misses, stores, faults;
         // ★ RimLean 特敏探针：Slot=143（manifest行号），真实分支打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 143;
+        private const int Slot = 141;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -235,7 +239,7 @@ namespace RimLean
                 IntVec3 pos = parent.Position;
                 Mem m;
                 if (Memo.TryGetValue(__instance, out m) && m.Tick == tick &&
-                    object.ReferenceEquals(m.Map, map) && m.X == pos.x && m.Y == pos.y)
+                    object.ReferenceEquals(m.Map, map) && m.X == pos.x && m.Y == pos.y && m.Z == pos.z)
                 {
                     if (meter) ModuleProbe.Hit(Slot);
                     hits++;
@@ -256,9 +260,9 @@ namespace RimLean
 
         // 原体已执行完毕，这里只把它的结果记下来，供同 tick 后续调用复用。
         // 写的是本模块私有的 Memo 表，不触碰任何游戏状态；即便失败也不影响原体返回值。
-        private static void Postfix(CompDissolution __instance, bool __result)
+        private static void Postfix(CompDissolution __instance, bool __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 Thing parent = __instance.parent;
@@ -271,6 +275,7 @@ namespace RimLean
                 m.Map = parent.MapHeld;
                 m.X = pos.x;
                 m.Y = pos.y;
+                m.Z = pos.z;
                 m.Val = __result;
                 stores++;
             }

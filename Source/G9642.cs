@@ -96,7 +96,7 @@ namespace RimLean
         private static object boundPawn;
         private static long calls, hits, misses, faults, generations;
         // ★ RimLean 特敏探针：Slot=512（manifest行号），真实分支打点见 四个 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 512;
+        private const int Slot = 510;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -218,9 +218,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void TooltipPostfix(object __0, Pawn __1, string __result, bool __state, Exception __exception)
+        private static void TooltipPostfix(object __0, Pawn __1, string __result, bool __state, Exception __exception, bool __runOriginal)
         {
-            if (!__state || __exception != null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || !__state || __exception != null || !Gate.CanUse(State)) return;
             try { if (EnsureGeneration()) Strings[new Key(__0, __1, 0f, KindTooltip)] = __result; }
             catch (Exception e) { faults++; Gate.Block(State, "G9642.TooltipPostfix/" + Gate.Desc(e)); }
         }
@@ -254,9 +254,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void RelationsPostfix(object __0, Pawn __1, string __result, bool __state, Exception __exception)
+        private static void RelationsPostfix(object __0, Pawn __1, string __result, bool __state, Exception __exception, bool __runOriginal)
         {
-            if (!__state || __exception != null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || !__state || __exception != null || !Gate.CanUse(State)) return;
             try { if (EnsureGeneration()) Strings[new Key(__0, __1, 0f, KindRelations)] = __result; }
             catch (Exception e) { faults++; Gate.Block(State, "G9642.RelationsPostfix/" + Gate.Desc(e)); }
         }
@@ -290,9 +290,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void HeightPostfix(object __0, float __1, Pawn __2, float __result, bool __state, Exception __exception)
+        private static void HeightPostfix(object __0, float __1, Pawn __2, float __result, bool __state, Exception __exception, bool __runOriginal)
         {
-            if (!__state || __exception != null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || !__state || __exception != null || !Gate.CanUse(State)) return;
             try { if (EnsureGeneration()) Heights[new Key(__0, __2, __1, KindHeight)] = __result; }
             catch (Exception e) { faults++; Gate.Block(State, "G9642.HeightPostfix/" + Gate.Desc(e)); }
         }
@@ -326,9 +326,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void RomancePostfix(Pawn __0, List<FloatMenuOption> __result, bool __state, Exception __exception)
+        private static void RomancePostfix(Pawn __0, List<FloatMenuOption> __result, bool __state, Exception __exception, bool __runOriginal)
         {
-            if (!__state || __exception != null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || !__state || __exception != null || !Gate.CanUse(State)) return;
             try
             {
                 if (EnsureGeneration())

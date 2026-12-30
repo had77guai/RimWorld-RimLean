@@ -52,7 +52,7 @@ namespace RimLean
         private static int cacheSourceCount;
         private static long calls, rebuilt, degraded, rewrites, nops, hits;
         // ★ RimLean 探针：Slot=清单行号(500)，在 ChoosePawnKind helper 的真实分支记录。
-        private const int Slot = 499;
+        private const int Slot = 497;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -122,7 +122,7 @@ namespace RimLean
 
         private static long calls, hits, faults;
         // ★ RimLean 特敏探针：Slot=375（manifest行号）；本模块不产生运行时分支探针打点，hits 计数段 B 锚点校验通过次数。
-        private const int Slot = 375;
+        private const int Slot = 373;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -83,7 +83,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8028.D5.4.snow-coexist-memo.v1";
-        private const int Slot = 777;
+        private const int Slot = 775;
 
         // 安全阀：仅当 1.7 实测形态与全部锚点逐字成立时安装；任一漂移/Blocked/异常 ⇒ fail-open 放行原版。
         public static string ContractDescription =
@@ -232,6 +232,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             try
             {
                 if (Blocked()) { if (meter) ModuleProbe.Fallback(Slot); return true; }
@@ -254,8 +255,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void PostCoexist(ThingDef def, bool __result)
+        private static void PostCoexist(ThingDef def, bool __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (Blocked() || def == null) return;

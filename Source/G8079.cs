@@ -128,7 +128,7 @@ namespace RimLean
         private static readonly object Lock = new object();
         private static long calls, hits, rebuilds, faults, nops, rewrites, watchHits;
 
-        private const int Slot = 472;
+        private const int Slot = 470;
 
         public static void Bind(ModuleState state) { State = state; }
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }

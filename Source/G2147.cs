@@ -129,7 +129,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(250)，打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 249;
+        private const int Slot = 247;
 
         public static MethodBase[] Targets()
         {
@@ -238,10 +238,10 @@ namespace RimLean
 
         // ── 后缀：仅在原体真的跑过时记账。命中路径（__state>=3）由前缀回放实返值，后缀直接跳过。──
         [HarmonyPostfix]
-        private static void Postfix(ThingDef __instance, bool __result, int __state)
+        private static void Postfix(ThingDef __instance, bool __result, int __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state == 0 || __state >= 3) return;                        // 0=不记账；3/4=前缀已命中跳体，前缀已记账
-            if (!Gate.CanUse(State)) return;
             try
             {
                 if (__instance == null) return;

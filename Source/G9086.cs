@@ -75,7 +75,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(843)，四槽打点见 RentBuffer 与 FormatInt（Probe.S2SlotsReady 门控）。
-        private const int Slot = 842;
+        private const int Slot = 840;
 
         public const string ContractId = "G9086.VC-RH-PROFILER_SETTINGS_DRAWER.refresh-target-matches-reuse.v1";
 

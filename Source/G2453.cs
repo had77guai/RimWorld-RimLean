@@ -156,7 +156,7 @@ namespace RimLean
         /// <summary>ModuleProbe 的 ManifestRow 用 nameof(G2453.Bind) 锚它，缺了整个 dll 编不出来。</summary>
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号（349）；决策方法入口打点（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch不计Fallback）。
-        private const int Slot = 348;
+        private const int Slot = 346;
 
         // ── 反射解析（静态成员一律不给初值 ⇒ 不生成 .cctor）──
         private static Type tTargeter;

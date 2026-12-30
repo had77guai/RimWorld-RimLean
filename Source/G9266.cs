@@ -58,7 +58,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(773），四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 772;
+        private const int Slot = 770;
 
         public const string ContractId = "G9266.CompRottable.CompInspectStringExtra.Cache.v1";
 
@@ -230,9 +230,9 @@ if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); ret
             }
         }
 
-        private static void Postfix(CompRottable __instance, string __result)
+        private static void Postfix(CompRottable __instance, string __result, bool __runOriginal)
         {
-            if (State == null || !State.Active) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__result == null) return;

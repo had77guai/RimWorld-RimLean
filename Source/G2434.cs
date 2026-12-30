@@ -80,7 +80,7 @@ namespace RimLean
     public static class G2434
     {
         public static ModuleState State;
-        private const int Slot = 337;
+        private const int Slot = 335;
         public const string ContractId = "G2434.D9.5.floatmenu-stillvalid-labelset.v1";
 
         public static string ContractDescription =

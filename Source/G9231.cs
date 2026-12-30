@@ -13,7 +13,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 模块探针：Slot=manifest行号(606)，打点见 SumCellRectBySelector（Transpiler 替换体，运行时被调用）；无 Miss/Fallback 分支（NA miss,fallback）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 605;
+        private const int Slot = 603;
         public const string ContractId = "G9231.VC-RH-SKETCH_ROOM_LAYOUT_RESOLVE.fillwithpadding-sumasarea.v1";
         public const string ContractDescription =
             "承载 ExactKey FillWithPadding(FloatRange 重载)@0x06007493（实测 public static、void、cs99、39指令、无异常区；尾调内层 int 重载 @0x06007494）。选择器返回 CellRect.Area，loc0=总和/100f，Width 命名以实测为准。"

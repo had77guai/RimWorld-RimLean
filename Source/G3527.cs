@@ -173,7 +173,7 @@ namespace RimLean
         private static long calls, hits, misses, faults;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(365)，打点见 Prefix（AnyAvailableDoctorFor 重排前缀）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 364;
+        private const int Slot = 362;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -100,7 +100,7 @@ namespace RimLean
         private static long calls, hits, misses, skipped, clears, overflows, faults;
 
         // ★ 运行期探针：Slot=164（清单行号 165），四槽打点见 PrefixLeaveLord（Probe.S2SlotsReady 门控）。
-        private const int Slot = 164;
+        private const int Slot = 162;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -57,7 +57,7 @@ namespace RimLean
     public static class R21
     {
         public static ModuleState State;
-        private const int Slot = 58;
+        private const int Slot = 56;
         public const string ContractId = "R21.A0.gatherdata-any-to-count.v1";
         public const string ContractDescription = "改什么：原版 GatherData 每次算完增量格变更后，用 Enumerable.Any(cellDeltas) 判「这批格子有没有变」。Any 只能拿到 IEnumerable 接口，必须先经接口调 GetEnumerator 取回一个 List<IntVec3> 的枚举器再 MoveNext 一次。本模块把这一个无谓词判空换成等价的 Count!=0，去掉接口分派、枚举器对象与那次 MoveNext。\\n好处：每帧省一次枚举器分配与两跳虚调用；行为逐字不变。\\n代价：收益很小，属于微秒级以下，本机没有实测数字。\\n安全网：只在锚点形状逐字命中时替换（ldarg.0 / ldfld cellDeltas / call Enumerable.Any / stfld 四条齐全且 cellDeltas 字段类型必须是 List<IntVec3>），命中数不等于 1 就**原样放行宿主指令体并停用本模块**（fail-closed：不抛异常、不留半截改写），宿主字段签名一变即失效。";
 

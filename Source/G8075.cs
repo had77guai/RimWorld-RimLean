@@ -144,7 +144,7 @@ namespace RimLean
 
         private static long rewrites, nops, faults, calls, accepted, rejected;
         // ★ RimLean 探针约定：Slot=模块清单行号(694)，三槽真实分支见 FilterAll（Transpiler 织入替身）。
-        private const int Slot = 693;
+        private const int Slot = 691;
 
         public static void Bind(ModuleState state) { State = state; }
 

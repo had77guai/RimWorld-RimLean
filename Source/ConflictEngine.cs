@@ -65,6 +65,8 @@ namespace RimLean
         public bool IsMeterTimer;
         public bool IsPureObserver;
         public readonly List<string> TargetKeys = new List<string>();
+        // M6 靶索引化预计算：Stage1 归一化靶键（NormalizeKeyString(TargetKeys) 逐条，含空串键与 Evaluate 的空串匹配同口径）；ExtractProfile 完成时一次填好。null 表示该画像未经 ExtractProfile 预计算，由 CandidateConflictIndices 惰性现算。
+        public List<string> Stage1TargetKeys;
         public readonly HashSet<string> TargetMethodIds = new HashSet<string>(StringComparer.Ordinal);
         public readonly HashSet<string> WatchKeys = new HashSet<string>(StringComparer.Ordinal);
         public readonly HashSet<string> DownstreamCallees = new HashSet<string>(StringComparer.Ordinal);
@@ -772,6 +774,9 @@ namespace RimLean
             foreach (HookSemantic h in prof.Hooks)
                 if (h.BindingSource == HookBindingSource.Unknown) prof.UnknownHookCount++;
             ApplyKnownProfileHints(prof);
+            // M6：Stage1 归一化靶键一次预计算，供 CandidateConflictIndices 靶索引复用（与 Evaluate 内 NormalizeKeyString(TargetKeys) 逐条同口径）。
+            prof.Stage1TargetKeys = new List<string>();
+            foreach (string tk in prof.TargetKeys) prof.Stage1TargetKeys.Add(NormalizeKeyString(tk));
             return prof;
         }
 
@@ -825,21 +830,6 @@ namespace RimLean
                     KeepHooks(prof, "Message::get_ShouldDrawBackground", "BackgroundPrefix");
                     KeepHooks(prof, "Message::Insert", "AfterInsert");
                     KeepHooks(prof, "Message::Remove", "AfterRemove");
-                    break;
-                case "R07":
-                case "R27": 
-                    KeepHooks(prof, "JobTrackerTickInterval", "TickBefore,TickAfter");
-                    KeepHooks(prof, "TryFindAndStartJob", "ScanBefore,StartAfter,ScanAfter");
-                    KeepHooks(prof, "JobGiver_Work::TryIssueJobPackage", "WorkBefore,WorkAfter,WorkFault");
-                    KeepHooks(prof, "ThinkNode_Tagger::TryIssueJobPackage", "IdleBefore");
-                    KeepHooks(prof, "ThinkNode_JobGiver::TryIssueJobPackage", "ErrorIdleBefore");
-                    KeepHooks(prof, "TryTakeOrderedJob", "CommandBefore");
-                    KeepHooks(prof, "Pawn_JobTracker::StopAll", "CommandBefore");
-                    KeepHooks(prof, "Log::Error(", "LogErrorBefore");
-                    KeepHooks(prof, "Log::ErrorOnce(", "LogErrorOnceBefore");
-                    KeepHooks(prof, "Log::Warning(", "LogWarningBefore");
-                    KeepHooks(prof, "Log::WarningOnce(", "LogWarningOnceBefore");
-                    KeepHooks(prof, "Log::Message(", "LogMessageBefore");
                     break;
                 case "R233S1": 
                     KeepHooks(prof, "CurrentEnergyGainRate", "GainPrefix,GainPostfix");
@@ -1008,12 +998,6 @@ namespace RimLean
             else if (id == "G3491") { hs.ConditionTags.Add("TickMemo"); }   // G3491 各目标前缀守卫都是「同 tick 记忆命中」
             else if (id == "N3" && (hs.TargetKey.Contains("FoodUtility::ShouldBeFedBySomeone") || hs.TargetKey.Contains("RestUtility::CanFallAsleep"))) { hs.ConditionTags.Add("InputClosureMemo"); }   // N3 守卫是「输入闭包快照逐项相等」
             else if (id == "G02" && hs.TargetKey.Contains("JobGiver_Work::TryIssueJobPackage")) { hs.ConditionTags.Add("NegativeMemo"); }
-            else if (id == "R07" && hs.TargetKey.Contains("JobGiver_Work::TryIssueJobPackage")) { hs.ConditionTags.Add("WorkHoldWindow"); }
-            else if (id == "R27" && hs.TargetKey.Contains("JobGiver_Work::TryIssueJobPackage")) { hs.ConditionTags.Add("WorkRetryWindow"); }
-            // R07 与 R27 按工作表静态划分域：R07 只认「唯一工作=WorkGiver_CleanFilth」的清扫专责小人，R27 只认其余非紧急工作；
-            // 两者在 ThinkNode_Tagger / ThinkNode_JobGiver 的 IdleBefore 只在各自扫描帧（scan）存在时才会 return false ⇒ 守卫域不相交。
-            else if (id == "R07" && (hs.TargetKey.Contains("ThinkNode_Tagger::TryIssueJobPackage") || hs.TargetKey.Contains("ThinkNode_JobGiver::TryIssueJobPackage"))) { hs.ConditionTags.Add("CleanOnlyDomain"); }
-            else if (id == "R27" && (hs.TargetKey.Contains("ThinkNode_Tagger::TryIssueJobPackage") || hs.TargetKey.Contains("ThinkNode_JobGiver::TryIssueJobPackage"))) { hs.ConditionTags.Add("NonCleanDomain"); }
 
             else if (id == "G2490") { hs.ConditionTags.Add("MarketValue"); hs.ConditionTags.Add("Cleanliness"); }
             else if (id == "G2491") { hs.ConditionTags.Add("Beauty"); hs.ConditionTags.Add("BeautyOutdoors"); }
@@ -1063,6 +1047,99 @@ namespace RimLean
         }
 
         
+        // M6 靶索引化候选生成：返回 others 中与 pending 可能产生非 Coexistable 评估的下标（升序、去重）。
+        // 覆盖 Evaluate 九阶段全部 Upgrade 路径（逐项对照 Evaluate 实现）：
+        //   Stage1 共享归一化靶键（byNormKey 倒排索引，键=Stage1TargetKeys 预计算值）/ TargetMethodId 交集（byMethodId 倒排索引，含 matchedKeys 路径）；
+        //   Stage3 HostFieldsWritten / SelfStatesWritten 交集；
+        //   Stage6 ChangesRngCount x ConsumesRngStream、Stage7 WritesSaveIdentity x UsesObjectIdentityCache 交叉旗标；
+        //   Stage8 InvalidationDeps 按 Id 断裂联动（双向）；
+        //   Stage9 ExternalRedirects 精确键交叉（pending 的 redirect 精确命中 other.TargetKeys，或 other 的 redirect 精确命中 pending.TargetKeys；
+        //         归一化共享键情形已由 Stage1 倒排索引覆盖）与任一侧 ModuleVersionMismatchTargets 非空（该侧与任何对都升级）。
+        // Stage2/4/5 只在 SharedTargets 非空时升级、Stage8 让渡分支与 Stage2 计时分支均以 hasDirectOverlap 为门，皆被 Stage1 倒排索引覆盖。
+        // 等价性：未入选对在 Evaluate 中无任何 Upgrade 路径可达，恒 Coexistable，与原 O(N^2) 全扫逐对结果集一致；入选对由调用方按下标升序逐对 Evaluate，结果串的遇到序不变。
+        public static List<int> CandidateConflictIndices(ModuleSemanticProfile pending, List<ModuleSemanticProfile> others)
+        {
+            var result = new List<int>();
+            if (pending == null || others == null || others.Count == 0) return result;
+            var chosen = new HashSet<int>();
+            // Stage1 倒排索引：归一化靶键 / TargetMethodId -> others 下标
+            var byNormKey = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+            var byMethodId = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+            for (int i = 0; i < others.Count; i++)
+            {
+                ModuleSemanticProfile o = others[i];
+                if (o == null) continue;
+                foreach (string nk in Stage1KeysOf(o)) AddToIndex(byNormKey, nk, i);
+                foreach (string mid in o.TargetMethodIds) AddToIndex(byMethodId, mid, i);
+            }
+            foreach (string nk in Stage1KeysOf(pending))
+            {
+                List<int> hit;
+                if (byNormKey.TryGetValue(nk, out hit))
+                    foreach (int i in hit) if (chosen.Add(i)) result.Add(i);
+            }
+            foreach (string mid in pending.TargetMethodIds)
+            {
+                List<int> hit;
+                if (byMethodId.TryGetValue(mid, out hit))
+                    foreach (int i in hit) if (chosen.Add(i)) result.Add(i);
+            }
+            // 其余维度逐个直扫（标识集小、每调用 O(N)，无全量 Evaluate 成本）
+            bool pendingMismatch = pending.ModuleVersionMismatchTargets.Count > 0;
+            var pendingExactKeys = new HashSet<string>(pending.TargetKeys, StringComparer.Ordinal);
+            for (int i = 0; i < others.Count; i++)
+            {
+                if (chosen.Contains(i)) continue;
+                ModuleSemanticProfile o = others[i];
+                if (o == null) continue;
+                bool cand = false;
+                if (pendingMismatch || o.ModuleVersionMismatchTargets.Count > 0) cand = true; // Stage9 版本不一致（任一侧非空即升级，与配对无关）
+                if (!cand)
+                {
+                    foreach (string hf in pending.HostFieldsWritten) if (o.HostFieldsWritten.Contains(hf)) { cand = true; break; } // Stage3 写集
+                }
+                if (!cand)
+                {
+                    foreach (string sf in pending.SelfStatesWritten) if (o.SelfStatesWritten.Contains(sf)) { cand = true; break; } // Stage3 写集
+                }
+                if (!cand && ((pending.ChangesRngCount && o.ConsumesRngStream) || (o.ChangesRngCount && pending.ConsumesRngStream))) cand = true; // Stage6 RNG
+                if (!cand && ((pending.WritesSaveIdentity && o.UsesObjectIdentityCache) || (o.WritesSaveIdentity && pending.UsesObjectIdentityCache))) cand = true; // Stage7 存档
+                if (!cand)
+                {
+                    bool v;
+                    if (o.Id != null && pending.InvalidationDeps.TryGetValue(o.Id, out v) && !v) cand = true; // Stage8 pending->other 断裂
+                    else if (pending.Id != null && o.InvalidationDeps.TryGetValue(pending.Id, out v) && !v) cand = true; // Stage8 other->pending 断裂
+                }
+                if (!cand)
+                {
+                    foreach (string rk in pending.ExternalRedirects) if (o.TargetKeys.Contains(rk)) { cand = true; break; } // Stage9 pending redirect 精确命中 other 靶
+                }
+                if (!cand)
+                {
+                    foreach (string rk in o.ExternalRedirects) if (pendingExactKeys.Contains(rk)) { cand = true; break; } // Stage9 other redirect 精确命中 pending 靶
+                }
+                if (cand) { chosen.Add(i); result.Add(i); }
+            }
+            result.Sort();
+            return result;
+        }
+
+        private static List<string> Stage1KeysOf(ModuleSemanticProfile p)
+        {
+            if (p.Stage1TargetKeys != null) return p.Stage1TargetKeys;
+            var list = new List<string>(p.TargetKeys.Count);
+            foreach (string tk in p.TargetKeys) list.Add(NormalizeKeyString(tk));
+            return list;
+        }
+
+        private static void AddToIndex(Dictionary<string, List<int>> index, string key, int i)
+        {
+            if (key == null) return;
+            List<int> hits;
+            if (!index.TryGetValue(key, out hits)) { hits = new List<int>(); index[key] = hits; }
+            hits.Add(i);
+        }
+
         public static ConflictEvaluation Evaluate(ModuleSemanticProfile a, ModuleSemanticProfile b,
             Func<string, string, string, bool> legacyExempt)
         {

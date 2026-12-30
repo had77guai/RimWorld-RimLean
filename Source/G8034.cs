@@ -107,7 +107,7 @@ namespace RimLean
 
         private static long skips, misses, faults, evictions, ctgHits;
         // ★ RimLean 特敏探针：Slot=manifest行号(859)，四槽打点见 IhdPrefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 858;
+        private const int Slot = 856;
 
         // 帧级值键：帧号 + center(x,z) + candidate(x,z) + radius(float 位模式)。全值类型，按值相等。
         private struct FrameKey : IEquatable<FrameKey>
@@ -204,6 +204,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             __result = false;
             try
             {
@@ -233,8 +234,9 @@ namespace RimLean
         // 参数注入契约订正：旧签名带 Exception __exception（Harmony 只在 finalizer 注入该参数、
         // postfix 不支持 ⇒ Patch 期报错）；postfix 本就只在原方法正常返回时执行，该判空是死代码，
         // 移除后行为逐字不变。旧：...bool __result, Exception __exception / 新：...bool __result。
-        private static void IhdPostfix(object __instance, IntVec3 __0, float __1, bool __result)
+        private static void IhdPostfix(object __instance, IntVec3 __0, float __1, bool __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (State == null || !State.Active || State.Blocked) return;

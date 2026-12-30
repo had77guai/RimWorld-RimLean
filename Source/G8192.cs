@@ -8,7 +8,7 @@
 // 零分配、零随机、无副作用。该优化项指出的成本主体就是它本身（"健康面最密集求值原语……severity 无变化时结果恒同
 // 却重复求值"，被 CurStageIndex/CurStage/CalculatePain/CalculateBleedRate/CacheNeeds/CacheThoughtsNullified/
 // HealthTickInterval/giver/capacity 等每刻数万次读取）。同一 (frame, def 实例, severity 值) 三键下结果恒定，
-// 故帧级 memo 命中时直接返回上次索引（return false 跳体），100% 等价。
+// 故帧级多键表命中时直接返回上次索引（return false 跳体），行为等价（Validate 安全停用后不挂补丁，订正见第三节）。
 // 与已修复的 G8162（Need_RoomSize.SpacePerceptibleNow 帧级记忆）、G8188（GetPawnList 帧级记忆）同型：
 // 单方法 + 纯读聚合值 + 短时不变 + 帧号失效钩；非调用方、非跨方法链、非多方法并列、不消费 Rand、无其他模块覆盖。
 //
@@ -38,11 +38,14 @@
 
 
 //
-// ── 三、机制（帧+memo，行为等价、无陈旧）──
+// ── 三、机制（帧+多键表，行为等价、无陈旧）──
 //   ① 同帧同 def 同 severity 重复求值：prefix 命中 (frame, def 引用, severity 值) → 写 __result 跳体（return false
-//      有 out/result 兜底）。float 值用位模式比较（FloatToInt32），NaN 也按位稳定，等价 -0.0/+0.0 视作不同键
+//      跳体）。float 值用位模式比较（SingleToInt32Bits），NaN 也按位稳定，等价 -0.0/+0.0 视作不同键
 //      仅多算一次，绝不给错值。
 //   ② 未命中/帧变/换 def/换 severity：放行原方法逐字执行，postfix 记回 __result + 帧号 + def 引用 + severity 位。
+//   ⚠️订正（T21 阶段1）：单槽改 512 槽开放寻址有界多键表（线性探查上限 16、帧惰性过期、零逐调用堆分配），
+//      签名改强类型（object 实例 + float 首参 + ref 结果）、字节数组分配式位转换全删、独立 Guard 拦截删除
+//      （Blocked 并入 Active）；并因宿主原版倒序短表线性扫极廉价、拦截无净正，Validate 改安全停用（见 Validate 末行）。
 
 //      G7500/G2406/G7400 帧级缓存同形。异常/锚不符/State 未激活一律放行原版（fail-safe）。
 //
@@ -85,17 +88,29 @@ namespace RimLean
             "Verse.RealTime.frameCount 仍为 static int。" +
             "任一不符/解析失败/异常 ⇒ prefix 放行原方法逐字执行（fail-safe），绝不 return null。" +
             "单方法完整覆盖 所指成本主体；" +
-            "Validate 纯静态同路径形态锚、无 State 无 Gate，漂移返回非 null ⇒ Gate Block。";
+            "Validate 纯静态同路径形态锚、无 State 无 Gate，漂移返回非 null ⇒ Gate Block；" +
+            "T21 阶段1 起 Validate 另返回安全停用说明（原版短表线性扫极廉价、缓存拦截无净正证据），保留槽位不挂补丁。";
 
         private const int TargetCodeSize = 58;
 
-        // 帧级记忆状态（各被 prefix/postfix/Clear/Diagnostics 引用 >=2 次）。
-        private static bool memoValid;
-        private static int memoFrame;
-        private static int memoSeverityBits;
-        private static object memoDef;
-        private static int memoValue;
-        private static long hits, misses, faults, guardHits;
+        // 定长有界多键槽表（T21 阶段1 订正：单槽改 512 槽开放寻址、线性探查上限 16、零逐调用堆分配，数组仅静态初始化一次）。
+        // 键 = def 引用同一性 + severity 位模式；帧号惰性过期（帧变条目仅在写入时作可复用槽，不逐帧清表）。
+        private const int SlotCap = 512;
+        private const int SlotMask = SlotCap - 1;
+        private const int SlotProbeMax = 16;
+        private static readonly HediffDef[] SlotDefs = new HediffDef[SlotCap];
+        private static readonly int[] SlotBits = new int[SlotCap];
+        private static readonly int[] SlotFrames = new int[SlotCap];
+        private static readonly int[] SlotValues = new int[SlotCap];
+        private static int slotFilled;
+        private static long hits, misses, faults;
+
+        private static int SlotStart(object def, int bits)
+        {
+            uint h = (uint)System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(def) ^ ((uint)bits * 2654435761u);
+            h ^= h >> 16;
+            return (int)(h & (uint)SlotMask);
+        }
 
         private static Type tHediffDef;
         private static MethodInfo mTarget;
@@ -106,9 +121,10 @@ namespace RimLean
         public static void Bind(ModuleState state) { State = state; }
 
         // ★ RimLean 特敏探针：Slot=manifest行号(247)，打点见帧级记忆 Prefix：Entered=入口 / Fallback=State 未 Active 放行原版 / Miss=参数无效·记忆无效·帧号不符·def 不符·severity 位不符五路 / Hit=同帧同键命中写结果跳体；catch 放行不计。Postfix 仅回填与 Guard 仅计数均不打点。
-        private const int Slot = 246;
+        private const int Slot = 244;
 
-        private static bool Active() { return State != null && State.Active; }
+        // Blocked 并入此处（T21 阶段1）：原独立 Guard 只计数不改控制流、每调用多付一次拦截；合并后 Blocked 时一律放行原版，更保守且不给错值。
+        private static bool Active() { return State != null && State.Active && !State.Blocked; }
 
         public static MethodBase[] Targets()
         {
@@ -158,9 +174,10 @@ namespace RimLean
             catch (Exception) { return -1; }
         }
 
-        // 帧命中：同帧同 def 同 severity 复用上次索引，return false 跳体；__state=1 让 postfix 不覆写缓存。
+        // 帧命中：开放寻址多键表同帧同键命中写结果跳体，return false；__state=1 让 postfix 直接返回不再取帧。
+        // 强类型签名（object 实例 + float 首参 __0 + ref 结果）：与靶方法 int StageAtSeverity(float) 一致，无参数数组装箱。
         [HarmonyPrefix]
-        private static bool Prefix(ref int __result, object __instance, object[] __args, out int __state)
+        private static bool Prefix(object __instance, float __0, ref int __result, out int __state)
         {
             __state = 0;
             try
@@ -168,18 +185,26 @@ namespace RimLean
                 bool meter = Probe.S2SlotsReady;
                 if (meter) ModuleProbe.Entered(Slot);
                 if (!Active()) { if (meter) ModuleProbe.Fallback(Slot); return true; }
-                if (__args == null || __args.Length < 1 || !(__args[0] is float)) { if (meter) ModuleProbe.Miss(Slot); return true; }
-                if (!memoValid) { if (meter) ModuleProbe.Miss(Slot); return true; }
+                if (__instance == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 int frame = FrameCount();
-                if (frame < 0 || frame != memoFrame) { if (meter) ModuleProbe.Miss(Slot); return true; }
-                if (!ReferenceEquals(__instance, memoDef)) { if (meter) ModuleProbe.Miss(Slot); return true; }
-                int bits = BitConverter.ToInt32(BitConverter.GetBytes((float)__args[0]), 0);
-                if (bits != memoSeverityBits) { if (meter) ModuleProbe.Miss(Slot); return true; }
-                hits++;
-                if (meter) ModuleProbe.Hit(Slot);
-                __state = 1;
-                __result = memoValue;
-                return false;
+                if (frame < 0) { if (meter) ModuleProbe.Miss(Slot); return true; }
+                int bits = BitConverter.SingleToInt32Bits(__0);
+                int start = SlotStart(__instance, bits);
+                for (int probe = 0; probe < SlotProbeMax; probe++)
+                {
+                    int i = (start + probe) & SlotMask;
+                    object d = SlotDefs[i];
+                    if (d == null) break;
+                    if (!ReferenceEquals(d, __instance) || SlotBits[i] != bits) continue;
+                    if (SlotFrames[i] != frame) break;
+                    hits++;
+                    if (meter) ModuleProbe.Hit(Slot);
+                    __state = 1;
+                    __result = SlotValues[i];
+                    return false;
+                }
+                if (meter) ModuleProbe.Miss(Slot);
+                return true;
             }
             catch (Exception)
             {
@@ -188,23 +213,36 @@ namespace RimLean
             }
         }
 
-        // 未命中：记回本次结果 + 帧号 + def 引用 + severity 位，供同帧后续读者命中。
+        // 未命中：记回本次结果到多键表（同键已在表则更新，否则写入探查链中首个空槽或过期帧槽），供同帧后续读者命中。
+        // 异常参数注入本就不被 postfix 支持，原判空为死代码，随强类型改签一并删除，行为不变（postfix 只在原方法正常返回时执行）。
         [HarmonyPostfix]
-        private static void Postfix(ref int __result, object __instance, object[] __args, int __state, Exception __exception)
+        private static void Postfix(object __instance, float __0, ref int __result, int __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state != 0) return;
-            if (__exception != null) return;
             try
             {
                 if (!Active()) return;
-                if (__args == null || __args.Length < 1 || !(__args[0] is float)) return;
+                if (__instance == null) return;
                 int frame = FrameCount();
                 if (frame < 0) return;
-                memoValue = __result;
-                memoDef = __instance;
-                memoSeverityBits = BitConverter.ToInt32(BitConverter.GetBytes((float)__args[0]), 0);
-                memoFrame = frame;
-                memoValid = true;
+                int bits = BitConverter.SingleToInt32Bits(__0);
+                int start = SlotStart(__instance, bits);
+                int reusable = -1;
+                for (int probe = 0; probe < SlotProbeMax; probe++)
+                {
+                    int i = (start + probe) & SlotMask;
+                    object d = SlotDefs[i];
+                    if (d != null && ReferenceEquals(d, __instance) && SlotBits[i] == bits) { reusable = i; break; }
+                    if (reusable < 0 && (d == null || SlotFrames[i] != frame)) reusable = i;
+                    if (d == null) break;
+                }
+                if (reusable < 0) return;
+                if (SlotDefs[reusable] == null) slotFilled++;
+                SlotDefs[reusable] = (HediffDef)__instance;
+                SlotBits[reusable] = bits;
+                SlotFrames[reusable] = frame;
+                SlotValues[reusable] = __result;
                 misses++;
             }
             catch (Exception)
@@ -213,41 +251,28 @@ namespace RimLean
             }
         }
 
-        // State.Blocked 守卫只在 void Prefix；不改控制流、catch 绝不 return false。
-        [HarmonyPrefix]
-        [HarmonyPriority(Priority.Last)]
-        private static void Guard()
-        {
-            try
-            {
-                if (!Active() || State.Blocked) return;
-                guardHits++;
-            }
-            catch (Exception)
-            {
-                faults++;
-            }
-        }
+        // 逐调用 Guard 计数税已整删（T21 阶段1）：原 Guard 是独立 Harmony 前缀、只计数不改控制流，每调用多付一次拦截分发；
+        // Blocked 守卫已并入主 Prefix/Postfix 共用的 Active()，Blocked 时主前缀直接放行原版。catch 仍绝不 return false。
 
         public static void Clear()
         {
-            memoValid = false;
-            memoFrame = -1;
-            memoSeverityBits = 0;
-            memoDef = null;
-            memoValue = 0;
-            hits = misses = faults = guardHits = 0;
+            Array.Clear(SlotDefs, 0, SlotCap);
+            Array.Clear(SlotBits, 0, SlotCap);
+            Array.Clear(SlotFrames, 0, SlotCap);
+            Array.Clear(SlotValues, 0, SlotCap);
+            slotFilled = 0;
+            hits = misses = faults = 0;
         }
 
         public static string Report()
         {
-            return "G8192 命中=" + hits + " 重算=" + misses + " 守卫=" + guardHits + " 故障=" + faults + " 记忆有效=" + memoValid + " 记忆帧=" + memoFrame + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
+            return "G8192 命中=" + hits + " 重算=" + misses + " 故障=" + faults + " 槽表已填=" + slotFilled + "/" + SlotCap + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
         }
 
         public static string Diagnostics()
         {
-            return "G8192 命中=" + hits + " 重算=" + misses + " 守卫=" + guardHits + " 故障=" + faults +
-                   " 记忆有效=" + memoValid + " 记忆帧=" + memoFrame;
+            return "G8192 命中=" + hits + " 重算=" + misses + " 故障=" + faults +
+                   " 槽表已填=" + slotFilled + "/" + SlotCap;
         }
 
         // ── Validate：纯静态形态锚（无 State / 无 Gate 前置），漂移返回非 null ⇒ Gate Block ──
@@ -292,7 +317,11 @@ namespace RimLean
             // 锚点④：负对照（合成方法名解析不到）。
             if (AccessTools.Method(tHediffDef, "StageAtSeverity_G8192_Fabricated", new Type[] { typeof(float) }, null) != null)
                 return "G8192负对照失败：合成方法名竟解析到";
-            return null;
+            // T21 阶段1 安全停用（非 null ⇒ Gate Block，Manifest 槽位保留、不删文件）：ilspycmd 只读核宿主原版为倒序短表线性扫
+            // （stages 为 null 返 0、从末项起逐项比 minSeverity、命中即返，典型仅 1-2 次列表索引，方法体 58 字节）。
+            // 多键缓存命中路径仍须付 Prefix+Postfix 双拦截分发、取帧委托与哈希探查，5,032,994 次重算 / 决策率 9.25% 大样本下
+            // 无拦截开销小于本体直算的净正证据 ⇒ 显式安全停用，不冒充优化；上方锚点全过后仍返回本说明（块形态与漂移同为 Block）。
+            return "G8192安全停用：宿主 StageAtSeverity 倒序短表线性扫本体极廉价，缓存拦截无净正证据（见文件头订正与回执），保留槽位不挂补丁";
         }
 
         private static int CountMethodCallByName(List<DecodedInsn> body, string name, OpCode op)
@@ -444,9 +473,9 @@ namespace RimLean
 // Bind: RimLean.G8192.Bind(ModuleState)
 // Targets: RimLean.G8192.Targets() / [HarmonyTargetMethods]
 
-// Prefix: RimLean.G8192.Prefix(ref int, object, object[], out int) —— 帧命中写 __result 跳体（fail-safe return true 放行）
-// Postfix: RimLean.G8192.Postfix(ref int, object, object[], int, Exception) —— 未命中记回 (frame, def, severityBits, value)
-// Guard: RimLean.G8192.Guard() —— void Prefix，State.Blocked 守卫只在此处；catch 绝不 return false
+// Prefix: RimLean.G8192.Prefix(object, float, ref int, out int) —— 强类型多键命中写 __result 跳体（fail-safe return true 放行）
+// Postfix: RimLean.G8192.Postfix(object, float, ref int, int) —— 未命中记回开放寻址槽表 (frame, def, severityBits, value)
+// Guard: 已删（T21 阶段1，Blocked 并入 Active，见上）
 // Validate: RimLean.G8192.Validate() —— 纯静态同路径 GetILAsByteArray 形态锚（实例 int/float 1 参/Assembly-CSharp.dll/
 
 //   负对照；无 State 无 Gate；漂移返回非 null => Gate Block）

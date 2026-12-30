@@ -50,7 +50,7 @@ namespace RimLean
     public static class G9318
     {
         public static ModuleState State;
-        private const int Slot = 684;
+        private const int Slot = 682;
 
         public const string ContractId =
             "G9318.VC-W4-SHADER_METADATA_REGEX_PARSING.parsefloat-span.v1";
@@ -92,6 +92,7 @@ namespace RimLean
         private static long hits;
         private static long passthru;
         private static long guardedFallbacks;
+        private static long validateNegCtlExceptions; // Validate 预期负对照专用计数：与 Probe 运行期异常槽彻底隔离
 
         private static void Resolve()
         {
@@ -294,7 +295,7 @@ namespace RimLean
                 return "G9318 自校准失败：\"1,000\" 未按 AllowThousands 解析";
             bool exponentThrows = false;
             try { ParseFast("1e3"); }
-            catch (Exception e) { Probe.ReportException(Slot, "G9318", e); exponentThrows = true; }
+            catch (Exception) { validateNegCtlExceptions++; exponentThrows = true; } // ★预期负对照（"1e3" 必抛 FormatException）：只记本模块计数，绝不写 Probe 运行期异常槽，否则主行异常计数恒为 1
             if (!exponentThrows)
                 return "G9318 自校准失败：当前版本 style 不含 AllowExponent，\"1e3\" 必须解析失败";
             return null;
@@ -302,7 +303,7 @@ namespace RimLean
 
         public static string Report()
         {
-            return "G9318 命中=" + hits + "｜放行=" + passthru + "｜故障回落=" + guardedFallbacks;
+            return "G9318 命中=" + hits + "｜放行=" + passthru + "｜故障回落=" + guardedFallbacks + "｜负对照异常=" + validateNegCtlExceptions;
         }
     }
 }

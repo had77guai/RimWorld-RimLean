@@ -75,7 +75,7 @@ namespace RimLean
         private static long guardedFallbacks;
         private static long passthru;
         // 性能探针：Slot=879（对应模块清单行号），打点见 Prefix。
-        private const int Slot = 879;
+        private const int Slot = 877;
 
         private static void Resolve()
         {

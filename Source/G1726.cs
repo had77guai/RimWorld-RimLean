@@ -161,7 +161,7 @@ namespace RimLean
 
         private static long reuse, fallbacks, blocked, invalidations;
         // ★ RimLean 探针：Slot=manifest 行号(213)；打点见 Refill（Entered=入口 / Fallback=门控未通过 / Hit=生效 / Miss=未生效；异常 catch 不计）。
-        private const int Slot = 212;
+        private const int Slot = 210;
 
         public static void Bind(ModuleState state) { State = state; }
 

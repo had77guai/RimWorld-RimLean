@@ -19,7 +19,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 模块探针：Slot=721，四槽打点见 GetCachedString（transpiler 改写调用的运行时助手）（受 Probe.S2SlotsReady 门控）。
-        private const int Slot = 721;
+        private const int Slot = 719;
         public const string ContractId = "G9273.StageC.AutoUseTranslateCache.v1";
         public const string ContractDescription =
             "靶 RimWorld.Command_SetNeuralSuperchargerAutoUse::.ctor(CompNeuralSupercharger)@0x06006362：Transpiler 将方法内 6 处 ldstr(已知 key)+call Translator.Translate(string)+call TaggedString.op_Implicit(TaggedString) 改为 ldstr+call GetCachedString(string)，栈效果不变（净产出 1 个 string 写入 defaultLabel/defaultDesc），消除每次构造的 6 次 Translate 查表与 6 次隐式转换分配；缓存仅存已知 6 key 的 string 结果，按 LanguageDatabase.activeLanguage 引用身份+Prefs.DevMode 失效整表重建。\n" +

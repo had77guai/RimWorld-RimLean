@@ -98,7 +98,7 @@ namespace RimLean
     public static class G9116
     {
         public static ModuleState State;
-        private const int Slot = 873;
+        private const int Slot = 871;
         // ★ RimLean 探针：Slot=manifest 行号 874（Entered 入口 / guard 不成立记 Fallback / Hit 生效 / Miss 未生效，catch 不计）。
 
         public const string ContractId = "G9116.WorldMainPass.RecordDepthLoadBarrier.array-reuse.v1";

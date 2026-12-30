@@ -75,7 +75,7 @@ namespace RimLean
     public static class G9165
     {
         public static ModuleState State;
-        private const int Slot = 742;
+        private const int Slot = 740;
 
         public const string ContractId = "G9165.ITab_ContentsOutfitStand.list-contained-apparel.v1";
 

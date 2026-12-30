@@ -91,7 +91,7 @@ namespace RimLean
     public static class G2236
     {
         public static ModuleState State;
-        private const int Slot = 260;
+        private const int Slot = 258;
         public const string ContractId = "G2236.D4.2.topterrainat-single-read.v1";
 
         public const string ContractDescription =

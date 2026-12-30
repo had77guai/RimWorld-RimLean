@@ -16,7 +16,7 @@ namespace RimLean
     public static class G142
     {
         public static ModuleState State;
-        private const int Slot = 78;
+        private const int Slot = 76;
         public const string ContractId = "G142.D2.6.meleethreat-lineofsight-memo.v1";
         public const string ContractDescription =
             "本模块消除的这部分成本：meleeThreat 存续期间对每个近战受威胁 pawn " +
@@ -140,6 +140,7 @@ namespace RimLean
         [HarmonyPriority(Priority.First)]
         private static bool Prefix(Pawn_MindState __instance, ref bool __result)
         {
+            if (State == null || !State.Active) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             pendingValid = false;
@@ -179,8 +180,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn_MindState __instance, bool __result)
+        private static void Postfix(Pawn_MindState __instance, bool __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) { pendingValid = false; pendingThreat = null; return; }
             Pawn t = pendingThreat;
             bool ok = pendingValid && t != null;
             pendingValid = false;

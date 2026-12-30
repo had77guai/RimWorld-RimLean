@@ -70,7 +70,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(408)，四槽打点见 Prefix_RecalculateEverHadGas（Probe.S2SlotsReady 门控）。
-        private const int Slot = 407;
+        private const int Slot = 405;
         public const string ContractId = "G7002.D1.5.00027.gasgrid-anygas-o1-counter.v1";
 
         public const string ContractDescription =
@@ -115,6 +115,10 @@ namespace RimLean
         private static MethodInfo mRecalculate, mSetDirectU32, mSetDirectBytes, mClearCellUnsafe, mDebugClearAll, mExposeData,
             mNotifyThingSpawned;
         private static FieldInfo fGasDensity, fAnyGasEverAdded, fMap;
+        // TB-136：强类型字段委托（FieldRefAccess），热路径直读直写，消除逐写反射往返。
+        private static AccessTools.FieldRef<GasGrid, uint[]> dGasDensity;
+        private static AccessTools.FieldRef<GasGrid, bool> wAnyGasEverAdded;
+        private static AccessTools.FieldRef<GasGrid, Map> dMapRef;
         private static int resolved;
         private static string resolveDiagnostic = "";
         private static long writeEvents, recomputes, fallbacks, faults, doubtEvents;
@@ -124,7 +128,10 @@ namespace RimLean
             public int NonZeroCount;
             public uint[] ArrayRef;
             public bool Doubt;
-            public readonly List<uint> PendingOld = new List<uint>();
+            // TB-136：单值槽替代 List 往返。叶写无重入时栈深恒为 1；深度大于 1（重入或槽滞留）转疑态放行原体，见 PushPendingOld。
+            public uint PendingOldValue;
+            public bool PendingOldValid;
+            public int PendingOldDepth;
             public readonly List<KeyValuePair<int, uint>> PendingCells = new List<KeyValuePair<int, uint>>();
         }
 
@@ -186,6 +193,15 @@ namespace RimLean
                     resolveDiagnostic = "anyGasEverAdded 字段类型异常：" + fAnyGasEverAdded.FieldType.ToString();
                     resolved = 2; return false;
                 }
+                // TB-136：三字段强类型委托一次构造；任一为空即 Block（不装），不留反射慢路径回退。
+                dGasDensity = AccessTools.FieldRefAccess<GasGrid, uint[]>(fGasDensity);
+                wAnyGasEverAdded = AccessTools.FieldRefAccess<GasGrid, bool>(fAnyGasEverAdded);
+                dMapRef = AccessTools.FieldRefAccess<GasGrid, Map>(fMap);
+                if (dGasDensity == null || wAnyGasEverAdded == null || dMapRef == null)
+                {
+                    resolveDiagnostic = "FieldRefAccess 强类型委托构造失败（gasDensity/anyGasEverAdded/map）";
+                    resolved = 2; return false;
+                }
                 resolved = 1; return true;
             }
             catch (AmbiguousMatchException ame)
@@ -202,8 +218,9 @@ namespace RimLean
 
         private static uint[] GasDensityOf(GasGrid g)
         {
-            if (g == null || fGasDensity == null) return null;
-            return fGasDensity.GetValue(g) as uint[];
+            // TB-136：直读委托；委托未构造（未过 Validate）时回 null，调用方一律转疑态放行原体。
+            if (g == null || dGasDensity == null) return null;
+            return dGasDensity(g);
         }
 
         // ── 计数器维护 ──
@@ -214,7 +231,25 @@ namespace RimLean
             st.NonZeroCount = n;
             st.ArrayRef = arr;
             st.Doubt = false;
+            // TB-136：全量重算即同步点，单值槽滞留（异常路径未弹）一并清零防深度锁死；Pop 已先取走本值时深度已归零无影响。
+            st.PendingOldDepth = 0;
+            st.PendingOldValid = false;
             recomputes++;
+        }
+
+        // TB-136 单值槽入槽：深度 1 时落标量；深度大于 1 视为重入或槽滞留，标量无法表达后进先出，立即转疑态（放行原体），深度仍计数以平衡弹出。
+        private static void PushPendingOld(GasState st, uint oldValue)
+        {
+            st.PendingOldDepth++;
+            if (st.PendingOldDepth == 1)
+            {
+                st.PendingOldValue = oldValue;
+                st.PendingOldValid = true;
+            }
+            else
+            {
+                st.Doubt = true; doubtEvents++;
+            }
         }
 
         private static void PushOld(GasGrid g, int index)
@@ -229,9 +264,9 @@ namespace RimLean
                 if (!ReferenceEquals(arr, st.ArrayRef)) Recompute(st, arr);
                 if (index < 0 || index >= arr.Length)
                 {
-                    st.Doubt = true; doubtEvents++; st.PendingOld.Add(0u); return;
+                    st.Doubt = true; doubtEvents++; PushPendingOld(st, 0u); return;
                 }
-                st.PendingOld.Add(arr[index]);
+                PushPendingOld(st, arr[index]);
                 writeEvents++;
             }
             catch (Exception e)
@@ -248,16 +283,19 @@ namespace RimLean
             {
                 GasState st = StateOf(g);
                 if (st == null) return;
-                uint old = 0u;
-                if (st.PendingOld.Count > 0)
+                if (st.PendingOldDepth <= 0 || !st.PendingOldValid)
                 {
-                    old = st.PendingOld[st.PendingOld.Count - 1];
-                    st.PendingOld.RemoveAt(st.PendingOld.Count - 1);
-                }
-                else
-                {
+                    // 槽空：与原 List 空栈同路，前缀入槽未成功即转疑态放行。
                     st.Doubt = true; doubtEvents++; return;
                 }
+                st.PendingOldDepth--;
+                if (st.PendingOldDepth > 0)
+                {
+                    // 嵌套弹出：内层入槽已转疑态，本次不应用增量，仅平衡深度（计数不可信由疑态放行原体兜住）。
+                    return;
+                }
+                uint old = st.PendingOldValue;
+                st.PendingOldValid = false;
                 uint[] arr = GasDensityOf(g);
                 if (arr == null) { st.Doubt = true; doubtEvents++; return; }
                 if (!ReferenceEquals(arr, st.ArrayRef)) Recompute(st, arr);
@@ -291,7 +329,7 @@ namespace RimLean
                 uint[] arr = GasDensityOf(__instance);
                 if (arr == null) { st.Doubt = true; doubtEvents++; fallbacks++; if (meter) ModuleProbe.Miss(Slot); return true; }
                 if (!ReferenceEquals(arr, st.ArrayRef)) Recompute(st, arr);
-                fAnyGasEverAdded.SetValue(__instance, st.NonZeroCount > 0);
+                wAnyGasEverAdded(__instance) = st.NonZeroCount > 0; // TB-136：ref 写回字段，语义同 SetValue
                 if (meter) ModuleProbe.Hit(Slot);
                 return false;   // 跳过 O(N) 全图扫描
             }
@@ -307,6 +345,7 @@ namespace RimLean
         [HarmonyPatch(typeof(GasGrid), "SetDirect", new Type[] { typeof(int), typeof(uint) })]
         private static void Prefix_SetDirectU32(GasGrid __instance, int index)
         {
+            if (!Gate.CanUse(State)) return;
             PushOld(__instance, index);
         }
 
@@ -316,6 +355,7 @@ namespace RimLean
         [HarmonyFinalizer]
         private static Exception Finalizer_SetDirectU32(GasGrid __instance, int index, Exception __exception)
         {
+            if (!Gate.CanUse(State)) return __exception;
             PopAndApply(__instance, index);
             return __exception;
         }
@@ -324,6 +364,7 @@ namespace RimLean
         [HarmonyPatch(typeof(GasGrid), "SetDirect", new Type[] { typeof(int), typeof(byte), typeof(byte), typeof(byte), typeof(byte) })]
         private static void Prefix_SetDirectBytes(GasGrid __instance, int index)
         {
+            if (!Gate.CanUse(State)) return;
             PushOld(__instance, index);
         }
 
@@ -331,6 +372,7 @@ namespace RimLean
         [HarmonyFinalizer]
         private static Exception Finalizer_SetDirectBytes(GasGrid __instance, int index, Exception __exception)
         {
+            if (!Gate.CanUse(State)) return __exception;
             PopAndApply(__instance, index);
             return __exception;
         }
@@ -339,6 +381,7 @@ namespace RimLean
         [HarmonyPatch(typeof(GasGrid), "ClearCellUnsafe", new Type[] { typeof(IntVec3) })]
         private static void Prefix_ClearCellUnsafe(GasGrid __instance, IntVec3 cell)
         {
+            if (!Gate.CanUse(State)) return;
             PushOld(__instance, IndexOf(__instance, cell));
         }
 
@@ -346,6 +389,7 @@ namespace RimLean
         [HarmonyFinalizer]
         private static Exception Finalizer_ClearCellUnsafe(GasGrid __instance, IntVec3 cell, Exception __exception)
         {
+            if (!Gate.CanUse(State)) return __exception;
             PopAndApply(__instance, IndexOf(__instance, cell));
             return __exception;
         }
@@ -395,7 +439,7 @@ namespace RimLean
                 if (arr == null) { st.Doubt = true; doubtEvents++; return; }
                 if (!ReferenceEquals(arr, st.ArrayRef)) Recompute(st, arr);
                 st.PendingCells.Clear();
-                Map map = fMap == null ? null : fMap.GetValue(__instance) as Map;
+                Map map = dMapRef == null ? null : dMapRef(__instance); // TB-136：直读委托
                 if (map == null) { st.Doubt = true; doubtEvents++; return; }
                 if (!thing.Spawned) return;
                 ThingDef def = thing.def;
@@ -471,7 +515,7 @@ namespace RimLean
 
         private static int IndexOf(GasGrid g, IntVec3 cell)
         {
-            Map map = fMap == null ? null : fMap.GetValue(g) as Map;
+            Map map = (g == null || dMapRef == null) ? null : dMapRef(g); // TB-136：直读委托
             if (map == null) return -1;
             return CellIndicesUtility.CellToIndex(cell, map.Size.x);
         }
@@ -485,6 +529,8 @@ namespace RimLean
             if (tg.Length != 7)
                 return "G7002 anchor fail: Targets()=" + tg.Length + "，要求7（RecalculateEverHadGas / SetDirect×2 / ClearCellUnsafe / Debug_ClearAll / ExposeData / Notify_ThingSpawned）";
             if (!EnsureResolved()) return "G7002 anchor fail: " + resolveDiagnostic + "，Block.";
+            if (dGasDensity == null || wAnyGasEverAdded == null || dMapRef == null)
+                return "G7002 anchor fail: FieldRefAccess 强类型委托未构造（TB-136），Block.";
 
             if (S062IlScan.CodeSize(mRecalculate) != CsRecalculate)
                 return "G7002 anchor fail: RecalculateEverHadGas codeSize=" + S062IlScan.CodeSize(mRecalculate) + "，要求" + CsRecalculate + "，Block.";

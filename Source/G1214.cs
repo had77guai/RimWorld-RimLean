@@ -110,7 +110,7 @@ namespace RimLean
         private static long calls, hits, misses, faults;
 
         // ★ RimLean 运行期探针：Slot=manifest 行号(161)，四个计数槽的打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 160;
+        private const int Slot = 158;
 
         public static void Bind(ModuleState state) { State = state; }
 

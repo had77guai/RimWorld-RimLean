@@ -148,7 +148,7 @@ namespace RimLean
         private static readonly Dictionary<RegionGrid, List<Region>> Cache = new Dictionary<RegionGrid, List<Region>>();
         private static int cacheTick = int.MinValue;
         // ★ RimLean 特敏探针：Slot=manifest行号(406)，四槽真实分支见各补丁方法。
-        private const int Slot = 405;
+        private const int Slot = 403;
         private static long calls, hits, misses, faults, invalidations, rebuilds, warnings;
 
         public static void Bind(ModuleState state) { State = state; }

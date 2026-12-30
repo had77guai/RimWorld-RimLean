@@ -61,7 +61,7 @@ namespace RimLean
     public static class G9162
     {
         public static ModuleState State;
-        private const int Slot = 669;
+        private const int Slot = 667;
         public const string ContractId = "G9162.BookUIUtility.DrawDangersCache.v1";
         public const string ContractDescription =
             "承载  ExactKey Assembly-CSharp::RimWorld.BookUIUtility::DrawDangers(UnityEngine.Rect,ref float,Verse.Book)@0x0600D27F；" +

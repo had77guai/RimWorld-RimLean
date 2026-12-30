@@ -126,7 +126,7 @@ namespace RimLean
         private static MethodInfo initMethod;
 
         private static long calls, skipped, passed, faults;
-        private const int Slot = 152;
+        private const int Slot = 150;
 
         public static void Bind(ModuleState state) { State = state; }
 

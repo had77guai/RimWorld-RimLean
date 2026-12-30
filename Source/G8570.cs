@@ -78,7 +78,7 @@ namespace RimLean
     public static class G8570
     {
         public static ModuleState State;
-        private const int Slot = 569;
+        private const int Slot = 567;
         public const string ContractId = "G8570.D5.7.corpse-rotdrawmode-memo.v1";
 
         // 安全阀：仅当当前宿主 sha16=11d7c9faf52be229 实测形态逐字成立时启用——
@@ -229,8 +229,9 @@ namespace RimLean
 
         // 未命中记回原版算好的 mode + 当前 comp.RotProgress。命中跳过时 __state=1，不重复写。
         [HarmonyPostfix]
-        private static void Postfix(ref RotDrawMode __result, Corpse __instance, int __state)
+        private static void Postfix(ref RotDrawMode __result, Corpse __instance, int __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (!gateOpen || __state == 1 || __instance == null) return;

@@ -90,7 +90,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号。
-        private const int Slot = 184;
+        private const int Slot = 182;
         public const string ContractId = "G1531.D11.3.worldpawns-deadpool-sentinel-scan-onchange.v1";
 
         public const string ContractDescription =

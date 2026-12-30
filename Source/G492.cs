@@ -166,7 +166,7 @@ namespace RimLean
             new System.Text.RegularExpressions.Regex(CamelPattern);
 
         private static int hCamel, hValid, hCaps, hTitle, hOverlap, faults;
-        private const int Slot = 113;
+        private const int Slot = 111;
 
         public static void Bind(ModuleState state) { State = state; }
 

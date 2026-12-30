@@ -151,7 +151,7 @@ namespace RimLean
 
         private static long calls, skipped, ranFull, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号（82）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 81;
+        private const int Slot = 79;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -70,7 +70,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号（737）；打点见本模块的补丁与替代方法（Entered=入口 / Fallback=guard 放行原版 / Hit=生效 / Miss=尝试未命中；异常路径不计）。
-        private const int Slot = 736;
+        private const int Slot = 734;
 
         public const string ContractId = "G9147.Dialog_ChooseThingsForNewColony.do-row-label.v1";
 

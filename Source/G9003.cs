@@ -89,7 +89,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=清单行号（862）；打点见本模块补丁决策方法（Entered=守卫前入口 / Fallback=守卫放行原版 / Hit=生效 / Miss=尝试未生效；异常 catch 路径不计）。
-        private const int Slot = 861;
+        private const int Slot = 859;
 
         public const string ContractId = "G9003.ImGuiTextMeshProBackend.Bake.ping-pong-spare.v1";
         public const string ContractDescription =

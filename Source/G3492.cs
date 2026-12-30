@@ -44,7 +44,8 @@ namespace RimLean
     
     //
     // ── 本模块的做法：同 tick 记忆（窗口 = 当前游戏 tick）──
-    //   记忆键 = (记忆主体 = 小人, 格子 x, 格子 y)；记忆窗口 = 当前 tick，tick 一变整表清空。
+    //   记忆键 = (小人, 格子 x, 格子 z, TraverseParms 全关键字段)；记忆窗口 = 当前 tick，tick 一变整表清空。
+    //   （P1-3：原键用 c.y——y 是高度轴（地下层级）非平面坐标，异 z 格子会被错并为同一键；已改 c.x/c.z 并纳入 TraverseParms 全字段。）
     //   同一 tick 内同一小人在同一格子的第二次及以后的判定直接写回结果、跳过区域图遍历。
     //
     //   审查记录原话「同一思考链路不同子树可各查一次，JobGiver_ExitMap 一次布尔表达式最多触发 3 次」
@@ -102,15 +103,40 @@ namespace RimLean
         private const int CanReachMapEdgeCodeSize = 279, CanReachMapEdgeInsns = 109;
         private const string SyntheticMember = "CanReachMapEdge_G3492_SYNTHETIC_zzz";
 
+        // ★ P1-3：记忆键由 (pawn, c.x, c.y) 改为 (pawn, c.x, c.z) + TraverseParms 全关键字段。
+        //   宿主 IntVec3 三轴：x/z 为水平面坐标（East=(1,0,0)、North=(0,0,1)、LengthHorizontal 只用 x/z），
+        //   y 为高度（地下层级），用 c.y 作格子键会把不同 z 的格子错并为同一键 ⇒ 误命中。
+        //   TraverseParms 字段清单（ilspycmd 实读宿主 1.7 Assembly-CSharp.dll）：pawn(=Scope)、mode、maxDanger、
+        //   canBashDoors、canBashFences、alwaysUseAvoidGrid、fenceBlocked、avoidPersistentDanger、
+        //   avoidDarknessDanger、avoidFog、targetBuildable（CellRect）。宿主 == 运算符只覆盖其中前 8 项，
+        //   本键取全集（含宿主 == 未含的 avoidDarknessDanger/avoidFog/targetBuildable）从严，绝不放宽误命中。
         private struct Key
         {
             public object Scope;
-            public int X, Y;
+            public int X, Z;
+            public int Mode;
+            public int MaxDanger;
+            public int Flags; // canBashDoors|canBashFences<<1|alwaysUseAvoidGrid<<2|fenceBlocked<<3|avoidPersistentDanger<<4|avoidDarknessDanger<<5|avoidFog<<6
+            public CellRect Rect;
             public override int GetHashCode()
             {
                 int h = Scope == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Scope);
-                return h * 31 ^ (X * 7) ^ (Y * 13);
+                h = h * 31 ^ (X * 7) ^ (Z * 13) ^ (Mode * 17) ^ (MaxDanger * 19) ^ (Flags * 23);
+                return h * 31 ^ Rect.GetHashCode();
             }
+        }
+
+        private static Key MakeKey(IntVec3 c, TraverseParms tp)
+        {
+            int flags = 0;
+            if (tp.canBashDoors) flags |= 1;
+            if (tp.canBashFences) flags |= 1 << 1;
+            if (tp.alwaysUseAvoidGrid) flags |= 1 << 2;
+            if (tp.fenceBlocked) flags |= 1 << 3;
+            if (tp.avoidPersistentDanger) flags |= 1 << 4;
+            if (tp.avoidDarknessDanger) flags |= 1 << 5;
+            if (tp.avoidFog) flags |= 1 << 6;
+            return new Key { Scope = tp.pawn, X = c.x, Z = c.z, Mode = (int)tp.mode, MaxDanger = (int)tp.maxDanger, Flags = flags, Rect = tp.targetBuildable };
         }
 
         private sealed class KeyEq : IEqualityComparer<Key>
@@ -118,7 +144,7 @@ namespace RimLean
             public static readonly KeyEq Instance = new KeyEq();
             public bool Equals(Key a, Key b)
             {
-                return ReferenceEquals(a.Scope, b.Scope) && a.X == b.X && a.Y == b.Y;
+                return ReferenceEquals(a.Scope, b.Scope) && a.X == b.X && a.Z == b.Z && a.Mode == b.Mode && a.MaxDanger == b.MaxDanger && a.Flags == b.Flags && a.Rect.Equals(b.Rect);
             }
             public int GetHashCode(Key k) { return k.GetHashCode(); }
         }
@@ -159,7 +185,7 @@ namespace RimLean
         }
 
         // ★ ModuleProbe 槽位：Slot=manifest 行号(360)，打点见 Prefix（CanReachMapEdge 同 tick 记忆前缀）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 359;
+        private const int Slot = 357;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -176,23 +202,23 @@ namespace RimLean
             catch (Exception e) { Probe.ReportException(Slot, "G3492", e); return int.MinValue; }
         }
 
-        private static bool TryGet(object scope, int x, int y, out bool v)
+        private static bool TryGet(IntVec3 c, TraverseParms tp, out bool v)
         {
             v = false;
-            if (scope == null) return false;
+            if (tp.pawn == null) return false;
             int t = CurrentTick();
             if (t == int.MinValue) return false;
             if (t != lastTick) { Table.Clear(); lastTick = t; }
-            return Table.TryGetValue(new Key { Scope = scope, X = x, Y = y }, out v);
+            return Table.TryGetValue(MakeKey(c, tp), out v);
         }
 
-        private static void Put(object scope, int x, int y, bool v)
+        private static void Put(IntVec3 c, TraverseParms tp, bool v)
         {
-            if (scope == null) return;
+            if (tp.pawn == null) return;
             int t = CurrentTick();
             if (t == int.MinValue) return;
             if (t != lastTick) { Table.Clear(); lastTick = t; }
-            Table[new Key { Scope = scope, X = x, Y = y }] = v;
+            Table[MakeKey(c, tp)] = v;
         }
 
         // 命中 = 写 __result + return false；守卫/未命中/异常 = return true（原样放行）。
@@ -207,9 +233,8 @@ namespace RimLean
             try
             {
                 if (traverseParms.pawn == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
-                Pawn p = traverseParms.pawn;
                 bool v;
-                if (!TryGet(p, c.x, c.y, out v)) { misses++; if (meter) ModuleProbe.Miss(Slot); return true; }
+                if (!TryGet(c, traverseParms, out v)) { misses++; if (meter) ModuleProbe.Miss(Slot); return true; }
                 __result = v;
                 hits++; if (meter) ModuleProbe.Hit(Slot); 
                 return false;   // 命中记忆：写 __result 后跳过原体（区域图广搜不再发生）
@@ -230,7 +255,7 @@ namespace RimLean
             try
             {
                 if (traverseParms.pawn == null) return;
-                Put(traverseParms.pawn, c.x, c.y, __result);
+                Put(c, traverseParms, __result);
             }
             catch (Exception e) { faults++; Gate.Block(State, "G3492.边缘可达记账/" + Gate.Desc(e)); }
         }

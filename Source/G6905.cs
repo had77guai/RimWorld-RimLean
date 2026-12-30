@@ -232,7 +232,7 @@ namespace RimLean
 
         private static long calls, suppressions, passes, faults;
         // ★ 诊断槽位：Slot=378（manifest 行号），实际分支打点在 GatedPrefix 记录。
-        private const int Slot = 378;
+        private const int Slot = 376;
 
         private static float ReadSeverity(Hediff h)
         {

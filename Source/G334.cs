@@ -191,7 +191,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号（93）；决策方法入口打点（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch不计Fallback）。
-        private const int Slot = 92;
+        private const int Slot = 90;
 
         // ── Targets ────────────────────────────────────────────────────────────
         public static MethodBase[] Targets()
@@ -264,10 +264,9 @@ namespace RimLean
             }
         }
 
-        private static void PostfixMemo(Pawn pawn, Map map, IntVec3 target, PathEndMode __result, int __state)
+        private static void PostfixMemo(Pawn pawn, Map map, IntVec3 target, PathEndMode __result, int __state, bool __runOriginal)
         {
-            if (__state == StateHit) return;
-            if (State == null || !State.Active || !Gate.CanUse(State)) return;
+            if (!__runOriginal || __state == StateHit || State == null || !State.Active || !Gate.CanUse(State)) return;
             try
             {
                 Scope sc = S;

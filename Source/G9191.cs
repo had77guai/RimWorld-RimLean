@@ -43,7 +43,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(757)，四槽打点见FastLookup（Transpiler 注入的运行时被调体，无 Fallback 分支）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 756;
+        private const int Slot = 754;
 
         public const string ContractId = "G9191.VC-RH-XML_DESERIALIZE_ASSET_LOAD.def-from-node-memo.v1";
 

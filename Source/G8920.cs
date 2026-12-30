@@ -29,7 +29,7 @@ namespace RimLean
         private static ConstructorInfo stringReaderCtor;
         private static long rewrites, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(501)，打点于OpenMappedUtf8 helper 真实分支。
-        private const int Slot = 500;
+        private const int Slot = 498;
 
         public static void Bind(ModuleState state) { State = state; }
         public static void Clear() { rewrites = 0; faults = 0; }

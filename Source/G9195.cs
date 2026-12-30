@@ -56,7 +56,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(599)，四槽打点见Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 598;
+        private const int Slot = 596;
 
         public const string ContractId = "G9195.VC-W13R-MAP_GEN_RECT_CLUSTER_LINQ.maxby-single-pass.v1";
 

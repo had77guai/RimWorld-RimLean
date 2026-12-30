@@ -64,7 +64,7 @@ namespace RimLean
     public static class G2210
     {
         public static ModuleState State;
-        private const int Slot = 258;
+        private const int Slot = 256;
         public const string ContractId = "G2210.D9.5.getwallattachedto-framecache.v1";
 
         public const string ContractDescription =
@@ -239,8 +239,9 @@ namespace RimLean
         // ── 后缀：只把原体算出的值（含 null）写进缓存；不写 __result、不碰宿主状态 ──
         [HarmonyPostfix]
         [HarmonyPriority(Priority.Last)]
-        private static void Postfix(IntVec3 pos, Rot4 rot, Map map, ref Thing __result)
+        private static void Postfix(IntVec3 pos, Rot4 rot, Map map, ref Thing __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (!pendingStore) return;          // 命中跳体的调用：原体没跑，别覆盖

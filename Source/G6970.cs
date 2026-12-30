@@ -154,7 +154,7 @@ claim the issue fixed. ";
         private static int resolved; // 0=untried 1=ok 2=failed
         private static long calls, hits, builds, faults;
         // Probe slot 397: sampled in Prefix (gated by Probe.S2SlotsReady).
-        private const int Slot = 396;
+        private const int Slot = 394;
 
         public static void Bind(ModuleState state) { State = state; }
 

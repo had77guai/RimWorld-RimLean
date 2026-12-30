@@ -126,7 +126,7 @@ namespace RimLean
             + "否则恢复 IL.Copy 备份整段放行；记忆 helper 异常重试仍失败时原样上抛最初异常，绝不返回 0 伪造结果。";
         private static int nApplied, nSkipped, nFaults;
 
-        private const int Slot = 431;
+        private const int Slot = 429;
         public static void Bind(ModuleState s) { State = s; }
 
         public static MethodBase[] Targets()

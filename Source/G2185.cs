@@ -66,7 +66,7 @@ namespace RimLean
     public static class G2185
     {
         public static ModuleState State;
-        private const int Slot = 254;
+        private const int Slot = 252;
         public const string ContractId = "G2185.D4.5.shouldbehaulable-def-first.v1";
 
         public const string ContractDescription =

@@ -170,7 +170,7 @@ namespace RimLean
         private static long calls, hits, misses, faults;
 
         // ★ 探针：Slot=157，四槽打点见 PrefixCore（与缓存分槽 SlotPlain/SlotHighVis 无关；Probe.S2SlotsReady 门控）。
-        private const int Slot = 157;
+        private const int Slot = 155;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -399,23 +399,23 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(object __instance, ref Material __result)
+        private static void Postfix(object __instance, ref Material __result, bool __runOriginal)
         {
-            PostfixCore(__instance, __result, SlotPlain);
+            PostfixCore(__instance, __result, SlotPlain, __runOriginal);
         }
 
-        private static void PostfixHighVis(object __instance, ref Material __result)
+        private static void PostfixHighVis(object __instance, ref Material __result, bool __runOriginal)
         {
-            PostfixCore(__instance, __result, SlotHighVis);
+            PostfixCore(__instance, __result, SlotHighVis, __runOriginal);
         }
 
-        private static void PostfixCore(object __instance, Material __result, int slot)
+        private static void PostfixCore(object __instance, Material __result, int slot, bool __runOriginal)
         {
             try
             {
                 // 并发安全：与 PrefixCore 一致先过 Gate 门（非主线程/已停用时不触共享表），
                 // 回填读写与 PrefixCore 共用同一把 CacheGate 锁。门外返回仅少回填一次，下次未命中照常放行原版。
-                if (!Gate.CanUse(State)) return;
+                if (!__runOriginal || !Gate.CanUse(State)) return;
                 if (__instance == null || __result == null) return;
                 lock (CacheGate)
                 {

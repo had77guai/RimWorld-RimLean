@@ -68,10 +68,22 @@ namespace RimLean
         //   S2SlotsReady 门：自检未过 ⇒ 计量轴整体静默停摆，回调行为与此前逐字一致。
         private const int Slot = 20;
 
+        // 玩家可见文案走 Keyed 翻译；语言未激活（如启动早期 Validate）时回退中文默认串（不抛）。
+        private static string Ui(string key, string zhFallback)
+        {
+            try { string s = key.Translate(); return string.IsNullOrEmpty(s) || string.Equals(s, key, StringComparison.Ordinal) ? zhFallback : s; }
+            catch { return zhFallback; }
+        }
+
+        private static string UiF(string key, string zhFallbackFormat, params object[] args)
+        {
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, Ui(key, zhFallbackFormat), args);
+        }
+
         public static string Validate()
         {
-            if (Gate.ContractPolicyVersion < 2) return "N13要求G0合同政策v2";
-            if (Gate.HostGeneration != HostGen.V17) return "N13游戏二进制版本未认证";
+            if (Gate.ContractPolicyVersion < 2) return Ui("RimLean.UI.N13.ValidatePolicy", "N13要求G0合同政策v2");
+            if (Gate.HostGeneration != HostGen.V17) return Ui("RimLean.UI.N13.ValidateHost", "N13游戏二进制版本未认证");
             // 设计约定：环境状态不是故障。
             // 「参数关掉了 GPU」是要告知玩家的事实，不是本模块自身失效，故一律不 Block。
             // 只有结构性失败（合同政策版本 / 游戏二进制哈希）才返回非 null。
@@ -88,18 +100,12 @@ namespace RimLean
 
         public static string Report()
         {
-            return "N13 帧=" + frames + "｜检测=" + detections + "｜发信=" + letters + "｜延迟发信=" + deferred + "｜故障=" + faults + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
+            return UiF("RimLean.UI.N13.Report", "N13 帧={0}｜检测={1}｜发信={2}｜延迟发信={3}｜故障={4}｜槽[进入={5} 命中={6} 未命中={7} 回退={8}]", frames, detections, letters, deferred, faults, ModuleProbe.EnteredCount(Slot), ModuleProbe.HitCount(Slot), ModuleProbe.MissCount(Slot), ModuleProbe.FallbackCount(Slot));
         }
 
         public static string Diagnostics()
         {
-            return "N13 裁决=" + verdict + "｜官方ComputeShadersSupported=" + computeSupported +
-                "｜硬件支持=" + hardwareSupports + "｜显存=" + vramMb + "MB｜厂商ID=" + vendorId +
-                "｜集显判定=" + integrated + "｜带参数=" + hasDisableArg +
-                "｜算式一致=" + (!mismatch) + "｜可恢复浪费=" + recoverable +
-                "｜已告知=" + notified + "｜持久化失败=" + persistFailed + "｜待发信=" + letterPending +
-                "｜帧=" + frames + "｜检测=" + detections + "｜发信=" + letters +
-                "｜延迟发信=" + deferred + "｜故障=" + faults + "｜挂载补丁=0";
+            return UiF("RimLean.UI.N13.Diagnostics", "N13 裁决={0}｜官方ComputeShadersSupported={1}｜硬件支持={2}｜显存={3}MB｜厂商ID={4}｜集显判定={5}｜带参数={6}｜算式一致={7}｜可恢复浪费={8}｜已告知={9}｜持久化失败={10}｜待发信={11}｜帧={12}｜检测={13}｜发信={14}｜延迟发信={15}｜故障={16}｜挂载补丁=0", verdict, computeSupported, hardwareSupports, vramMb, vendorId, integrated, hasDisableArg, !mismatch, recoverable, notified, persistFailed, letterPending, frames, detections, letters, deferred, faults);
         }
 
         // 供设置页 / 探针读取。
@@ -153,7 +159,7 @@ namespace RimLean
             {
                 faultLog += "读数/";
                 RecordFault("N13.官方读数", e);
-                verdict = "检测失败：" + Gate.Desc(e);
+                verdict = UiF("RimLean.UI.N13.VerdictDetectFailed", "检测失败：{0}", Gate.Desc(e));
                 mismatch = true;
                 // 设计约定：读不到读数不是本模块的设计缺陷，不 Block，静默退出。
                 return;
@@ -167,7 +173,7 @@ namespace RimLean
             {
                 faultLog += "命令行或集显判定/";
                 RecordFault("N13.命令行扫描", e);
-                verdict = "检测失败：" + Gate.Desc(e);
+                verdict = UiF("RimLean.UI.N13.VerdictDetectFailed", "检测失败：{0}", Gate.Desc(e));
                 mismatch = true;
                 return;
             }
@@ -180,12 +186,12 @@ namespace RimLean
         {
             if (computeSupported)
             {
-                verdict = "GPU纹理流水线已启用，本模块无事可做";
+                verdict = Ui("RimLean.UI.N13.VerdictEnabled", "GPU纹理流水线已启用，本模块无事可做");
                 return;
             }
             if (mismatch)
             {
-                verdict = "归因不明：复刻算式与官方读数对不上";
+                verdict = Ui("RimLean.UI.N13.VerdictMismatch", "归因不明：复刻算式与官方读数对不上");
                 return;
             }
             if (hasDisableArg)
@@ -193,14 +199,13 @@ namespace RimLean
                 if (hardwareSupports && vramMb > VramThresholdMb && !integrated)
                 {
                     recoverable = true;
-                    verdict = "可恢复的浪费：硬件达标但被启动参数关掉";
+                    verdict = Ui("RimLean.UI.N13.VerdictRecoverable", "可恢复的浪费：硬件达标但被启动参数关掉");
                     return;
                 }
-                verdict = "参数关掉且硬件未达官方门槛，去掉参数也不会恢复";
+                verdict = Ui("RimLean.UI.N13.VerdictParamNoHardware", "参数关掉且硬件未达官方门槛，去掉参数也不会恢复");
                 return;
             }
-            verdict = "硬件未达官方门槛（支持=" + hardwareSupports + " 显存=" + vramMb +
-                "MB 集显=" + integrated + "），不是参数问题";
+            verdict = UiF("RimLean.UI.N13.VerdictHardwareBelow", "硬件未达官方门槛（支持={0} 显存={1}MB 集显={2}），不是参数问题", hardwareSupports, vramMb, integrated);
         }
 
         // 与官方写法同语义：命令行参数序列里存在该串（序号比较、区分大小写）。
@@ -237,7 +242,7 @@ namespace RimLean
             letterPending = false;
             notified = true;
             letters++;
-            try { Find.LetterStack.ReceiveLetter(LetterTitle, LetterBody(), LetterDefOf.NeutralEvent); }
+            try { Find.LetterStack.ReceiveLetter(Ui("RimLean.UI.N13.LetterTitle", LetterTitle), LetterBody(), LetterDefOf.NeutralEvent); }
             catch (Exception e)
             {
                 letters--;
@@ -299,22 +304,7 @@ namespace RimLean
             // 本模块无从验证「玩家一定能删掉它」，更不该把一条未验证的处方当结论发给玩家。
             // 改法：只报**本模块确实测到的事实**（进程命令行里存在该串 + 四项读数），
             // 把「能不能去掉、怎么去掉」明确交回玩家判断，并给出自查命令而不是指定操作路径。
-            return "这台机器的显卡在硬件层面支持 GPU 纹理流水线，但本次启动的游戏进程读数为：\n" +
-                "  官方读数 Verse.UnityData.ComputeShadersSupported = " + computeSupported + "\n" +
-                "  SystemInfo.supportsComputeShaders            = " + hardwareSupports + "\n" +
-                "  显卡=" + deviceName + "｜显存=" + vramMb + "MB｜厂商ID=" + vendorId + "｜集显判定=" + integrated + "\n" +
-                "  本进程命令行中存在 -disable-compute-shaders = " + hasDisableArg + "\n\n" +
-                "官方判据为四项同时成立：硬件支持、显存大于 5000MB、非集显、命令行未指定该参数。" +
-                "本机前三项均满足，第四项为 " + hasDisableArg + "，因此官方读数落在 False，" +
-                "纹理烘焙走的是「从渲染目标回读纹理」这条 CPU 分支。\n\n" +
-                "【本模块不告诉你该怎么改】该参数由启动器拼装命令行时带入，" +
-                "它能不能被移除、移除的入口在哪，取决于你的启动方式与游戏版本，本模块没有验证过，也无权断言。\n" +
-                "若你想自己确认，可在 RimWorld 根目录查启动脚本（Steam 快捷方式属性里的「目标」一栏、\n" +
-                "以及游戏根目录下的 version.dll / winmm.dll 等 shim），或对比加与不加该参数时的启动日志。\n\n" +
-                "【收益的计量范围，如实说明】本次官方日志中 8 次「GPU Readback from RenderTexture to Texture2D」" +
-                "合计 770.929 毫秒 —— 这是**这一条分支自身**的耗时，不是总加载时间。" +
-                "参数若被移除后总加载时间减少多少，端到端未实测，本模块不承诺任何提速数字，" +
-                "也不代劳修改任何启动配置。改与不改由您决定；不改则游戏保持原样，本模块此后不再提醒。";
+            return UiF("RimLean.UI.N13.LetterBody", "这台机器的显卡在硬件层面支持 GPU 纹理流水线，但本次启动的游戏进程读数为：\n  官方读数 Verse.UnityData.ComputeShadersSupported = {0}\n  SystemInfo.supportsComputeShaders            = {1}\n  显卡={2}｜显存={3}MB｜厂商ID={4}｜集显判定={5}\n  本进程命令行中存在 -disable-compute-shaders = {6}\n\n官方判据为四项同时成立：硬件支持、显存大于 5000MB、非集显、命令行未指定该参数。本机前三项均满足，第四项为 {6}，因此官方读数落在 False，纹理烘焙走的是「从渲染目标回读纹理」这条 CPU 分支。\n\n【本模块不告诉你该怎么改】该参数由启动器拼装命令行时带入，它能不能被移除、移除的入口在哪，取决于你的启动方式与游戏版本，本模块没有验证过，也无权断言。\n若你想自己确认，可在 RimWorld 根目录查启动脚本（Steam 快捷方式属性里的「目标」一栏、以及游戏根目录下的 version.dll / winmm.dll 等 shim），或对比加与不加该参数时的启动日志。\n\n【收益的计量范围，如实说明】本次官方日志中 8 次「GPU Readback from RenderTexture to Texture2D」合计 770.929 毫秒 —— 这是这一条分支自身的耗时，不是总加载时间。参数若被移除后总加载时间减少多少，端到端未实测，本模块不承诺任何提速数字，也不代劳修改任何启动配置。改与不改由您决定；不改则游戏保持原样，本模块此后不再提醒。", computeSupported, hardwareSupports, deviceName, vramMb, vendorId, integrated, hasDisableArg);
         }
     }
 }

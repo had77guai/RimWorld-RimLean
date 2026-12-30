@@ -111,7 +111,7 @@ namespace RimLean
     public static class G2211
     {
         public static ModuleState State;
-        private const int Slot = 259;
+        private const int Slot = 257;
         public const string ContractId = "G2211.D4.1.vacuum-drawer-lazy-alloc.v1";
 
         /// 0 = 完全关闭本模块（宿主可改的安全阀）。任何非 0 值都启用。

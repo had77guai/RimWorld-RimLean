@@ -13,7 +13,7 @@ namespace RimLean
     public static class G9902
     {
         public static ModuleState State;
-        private const int Slot = 521;
+        private const int Slot = 519;
         public const string ContractId = "G9902.D13.5.formatter-memo.v1";
         public const string ContractDescription =
             "消除目标成本:5个静态格式化工具每帧重复数值转换+翻译查找+串接无缓存。\n" +

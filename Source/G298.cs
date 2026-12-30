@@ -153,7 +153,7 @@ namespace RimLean
             new ConditionalWeakTable<List<Region>, Mirror>();
 
         // ★ RimLean 特敏探针：Slot=manifest行号（89）；打点见RegionSetContains（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 88;
+        private const int Slot = 86;
         private static long calls, lookups, hits, rebuilds, fallbacks, faults;
 
         public static void Bind(ModuleState state) { State = state; }

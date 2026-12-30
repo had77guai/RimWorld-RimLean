@@ -104,7 +104,7 @@ namespace RimLean
 
         private static long applied, skipped, hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号（295）；打点在本模块补丁决策方法自身内（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 294;
+        private const int Slot = 292;
 
         // ── 内容键记忆（键 = 该函数的唯一输入 panels.Count）──
         private static bool memoValid;

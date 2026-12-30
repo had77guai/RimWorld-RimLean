@@ -614,7 +614,7 @@ namespace RimLean
         // 计量轴：Slot = manifest 行号 52（编译期常量，不触达 ModuleProbe 静态构造）；
         //   行号漂移由 ModuleProbe.SelfCheck 在加载期指名报错。S2SlotsReady 门未过时不计入计量。
         
-        private const int Slot = 51;
+        private const int Slot = 49;
         public static void Install(Harmony harmony)
         {
             MethodInfo guard = typeof(R31).GetMethod("RandGuard", BindingFlags.NonPublic | BindingFlags.Static);
@@ -636,6 +636,7 @@ namespace RimLean
             //   ⇒ Fallback 槽在此处结构性恒 0，这是正确读数。
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            if (State != null && !State.Active) return true; // T24 软旁路：旁路期放行原体（worker 线程禁 CanUse 主线程门）
             if (W1.InWorker)
             {
                 if (meter) ModuleProbe.Hit(Slot);

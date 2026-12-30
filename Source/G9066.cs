@@ -19,7 +19,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（702）；打点=本类型自身方法内 Entered/Fallback/Hit/Miss（带 S2SlotsReady 门；catch 异常路不计）。
-        private const int Slot = 701;
+        private const int Slot = 699;
         public const string ContractId = "G9066.PawnInspectString.BuilderReuse.v1";
         public const string ContractDescription =
             "改什么：选中单位时，检视面板每帧都要把单位的整段说明文字从头拼一遍，每次都新建一个字符串缓冲、从空开始反复扩容。\n" +

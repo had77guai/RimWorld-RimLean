@@ -20,7 +20,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 模块探针：Slot 为 manifest 行号(774)，四个计数槽的埋点见 Prefix（由 Probe.S2SlotsReady 门控）。
-        private const int Slot = 773;
+        private const int Slot = 771;
         public const string ContractId = "G9267.comp-studiable-inspect-string.v1";
         public const string ContractDescription =
             "" +
@@ -244,10 +244,10 @@ if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); ret
             }
         }
 
-        private static void Postfix(Thing thing, string __result, Fingerprint __state)
+        private static void Postfix(Thing thing, string __result, Fingerprint __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state == null || thing == null) return;
-            if (State == null || !State.Active) return;
             try
             {
                 lock (CacheLock)

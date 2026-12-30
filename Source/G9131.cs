@@ -58,7 +58,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（554）；打点见 Prefix（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效跳原体 / Miss=尝试未生效走原版；异常catch路径不计）。
-        private const int Slot = 553;
+        private const int Slot = 551;
 
         public const string ContractId = "G9131.QuestGen.RelayStabilizersAlertLabel.v1";
 
@@ -244,10 +244,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(QuestPart_RelayStabilizersRemainingAlert __instance, ref string __result, bool __state)
+        private static void Postfix(QuestPart_RelayStabilizersRemainingAlert __instance, ref string __result, bool __state, bool __runOriginal)
         {
-            if (__state) return; // 命中路径：一个字都不写
-            if (State == null || !State.Active) return;
+            if (!__runOriginal || __state || State == null || !State.Active) return; // 命中或原体未跑：一个字都不写
             try
             {
                 if (cache == null || __instance == null || __result == null) return;

@@ -57,7 +57,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（704）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 703;
+        private const int Slot = 701;
         public const string ContractId = "G9111.SceneGrabTargets.attach-to-point-texture-cache.v1";
         public const string ContractDescription =
             "承载 SceneGrabTargets::AttachToPoint(SceneGrabPoint,RenderTexture)@0x06000EB4（静态方法 / codeSize=52 / 16 条指令）。\n"

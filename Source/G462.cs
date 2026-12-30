@@ -131,7 +131,7 @@ namespace RimLean
             "已退役，不生效。开启也不会生效，本模块不提供优化。当前版本中原先的分组建表形态已不存在，上游已有等价的手写扫描，本模块不再改写处理。";
 
         private static int rewritten, skipped, faults, standdowns;
-        private const int Slot = 104;
+        private const int Slot = 102;
 
         public static void Bind(ModuleState state) { State = state; }
 

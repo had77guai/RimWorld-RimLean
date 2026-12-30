@@ -23,6 +23,12 @@
 //   运行期任何守卫失败/异常 ⇒ prefix return true 放行原实现（fail-safe，宁可多查一次镜头绝不给错值）。
 //   catch 分支绝不 return false。跨帧绝不缓存：帧号变即重算。
 //   同帧内镜头移动/切图的窄窗口有一帧滞后（与 G7500/G2406/G2381/G2394 帧级缓存同形）。
+// ★ T21 安全停用（任务选项二，实测后定）：宿主原体 GetCameraUpdateRate 仅数条字段读 + InViewOf 调用 + 算术
+//   （codeSize=57、零分配、无循环无字典），现单槽实测为 21,222,841 次重算 / 0.010% 命中——
+//   同帧同物重复调用近乎为零，任何定长多键查表 + 回填的成本不低于原版直算，拦截净负。
+//   故 Validate() 在锚点全过后明确返回停用说明：安全停用、模块不装、Prefix/Postfix 不挂、热路径零开销，
+//   不硬造多键缓存冒充优化。模块本体、Probe 槽位埋点（Slot=638）与 Report/Diagnostics 完整保留，
+//   待宿主原体变贵或同帧重复形态变化后据埋点重设计再启用；Manifest 槽位不变。
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -51,7 +57,7 @@ namespace RimLean
         private static Thing memoThing;
         private static long hits, misses, faults;
         // ★ RimLean 探针：Slot=manifest行号(641)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 640;
+        private const int Slot = 638;
 
         private static Type gtType;
         private static Type thingType;
@@ -89,9 +95,11 @@ namespace RimLean
             catch (Exception) { mTarget = null; }
         }
 
+        // ★ T21：帧号改直读 Verse.RealTime.frameCount（同仓 G2381/G2329 既有直读写法，零反射零装箱；
+        //   该字段是 UnityEngine.Time.frameCount 的逐帧镜像，同帧同值）。fFrameCount 仅供 Validate 冷路径锚点校验，热路径不再用。
         private static int FrameCount()
         {
-            try { return fFrameCount != null ? (int)fFrameCount.GetValue(null) : -1; }
+            try { return RealTime.frameCount; }
             catch (Exception) { return -1; }
         }
 
@@ -170,7 +178,10 @@ namespace RimLean
             catch (Exception e) { return "G7601锚点②失败：读方法体异常 " + e.GetType().Name; }
             if (AccessTools.Method(gtType, "GetCameraUpdateRate_NonexistentXYZ", Type.EmptyTypes, null) != null)
                 return "G7601锚点③失败：负对照解析到了";
-            return null;
+            // ★ T21 安全停用（非锚点失败）：原体极廉价且实测命中率 0.010%，拦截净负，明确停用不装（见文件头停用说明）。
+            return "G7601安全停用：宿主 GetCameraUpdateRate 原体极廉价（仅数条字段读+InViewOf+算术、零分配，codeSize=57），" +
+                   "实测 21,222,841 次重算/0.010% 命中，同帧同物重复近乎为零，帧级/多键缓存的拦截+查表+回填成本不低于直算、拦截净负；" +
+                   "保留模块与 Slot=638 埋点待原体变贵后重设计（T21 阶段1 选项二），Manifest 槽位不变";
         }
 
         public static string Report()

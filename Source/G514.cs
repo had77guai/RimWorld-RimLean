@@ -105,7 +105,7 @@ namespace RimLean
             "  6. 任何异常 ⇒ faults++ + Gate.Block 并**原样放行**（transpiler 抛异常时 Harmony 放弃该方法改写）。";
 
         // ★ RimLean 特敏探针：Slot=manifest行号(119)，打点见 GuardedReplace（Probe.S2SlotsReady 门控）。
-        private const int Slot = 118;
+        private const int Slot = 116;
         private static int hits, faults, skipped;
         private static int replaced, passthru, skippedRuns;
 

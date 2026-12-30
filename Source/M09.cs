@@ -30,9 +30,9 @@ namespace RimLean
     {
         public static ModuleState State;
         public static void Bind(ModuleState s) { State = s; }
-        private const int Slot = 56;
+        private const int Slot = 54;
         public const string ContractId = "M09.set-parameter.v1";
-        public const string ContractDescription = "改什么：音频参数写入目标 Verse.Sound.SoundInfo::SetParameter(string,float) 原版每次调用都对参数字典执行一次 set_Item 写回；本模块加前缀，在参数字典已存在、key 已在字典中、且新值与已存值按 float.Equals 相等时直接跳过原版（对 Dictionary<string,float> 这是纯无写操作），其余一切情况一律交回原版执行。\n好处：对「值没有变化的重复写参」省掉一次字典写入调用；需要改值的正常写参路径（拖拽等主路径）不触发本优化、行为不变。无实测收益数字。\n代价：未命中的调用多一次字典 TryGetValue 查找与相等比较；float.Equals 把 +0.0 与 -0.0 视为相等，二者互写会被跳过；key 不在字典中或字典尚未惰性建出时走原版，无优化也无额外风险；跳过写入的前提（同 key 同值写回纯无写）只对 Dictionary<string,float> 这一具体类型成立。\n安全网：Validate 要求合同政策版本不低于 2 且宿主代际为 HostGen.V17，并执行 Prepare：按名取参数字典字段失败时按类型兜底，且断言 SoundInfo 上 Dictionary<string,float> 字段恰好 1 个、取到的字段就在该唯一候选内，不符即报错不挂载（fail-closed）；前缀先查 Gate.CanUse（已激活、主线程、未停机），模块停用或非主线程、字段未就绪、参数个数不足、key 为 null、值为 NaN、当前值为 NaN、字典不存在、key 不存在或新旧值不等任一成立，一律返回 true 交回原版，绝不拦截正常写参。";
+        public const string ContractDescription = "改什么：音频参数写入目标 Verse.Sound.SoundInfo::SetParameter(string,float) 原版每次调用都对参数字典执行一次 set_Item 写回；本模块加前缀，在参数字典已存在、key 已在字典中、且新值与已存值按 32 位原始位模式 (BitConverter.SingleToInt32Bits) 相等时直接跳过原版（对 Dictionary<string,float> 这是纯无写操作），其余一切情况一律交回原版执行。\n好处：对「值没有变化的重复写参」省掉一次字典写入调用；需要改值的正常写参路径（拖拽等主路径）不触发本优化、行为不变。无实测收益数字。\n代价：未命中的调用多一次字典 TryGetValue 查找与相等比较；按原始位模式比较，+0.0 与 -0.0 位模式不同，二者互写不跳过、交回原版；key 不在字典中或字典尚未惰性建出时走原版，无优化也无额外风险；跳过写入的前提（同 key 同值写回纯无写）只对 Dictionary<string,float> 这一具体类型成立。\n安全网：Validate 要求合同政策版本不低于 2 且宿主代际为 HostGen.V17，并执行 Prepare：按名取参数字典字段失败时按类型兜底，且断言 SoundInfo 上 Dictionary<string,float> 字段恰好 1 个、取到的字段就在该唯一候选内，不符即报错不挂载（fail-closed）；前缀先查 Gate.CanUse（已激活、主线程、未停机），模块停用或非主线程、字段未就绪、参数个数不足、key 为 null、值为 NaN、当前值为 NaN、字典不存在、key 不存在或新旧值不等任一成立，一律返回 true 交回原版，绝不拦截正常写参。";
 
         private static bool ready;
         private static string prepareError = "";
@@ -182,7 +182,7 @@ namespace RimLean
             if (!dict.TryGetValue(key, out cur)) { if (meter) ModuleProbe.Miss(Slot); return true; }  // key 不在 ⇒ 交回原版（这才是分配/插入路径）
             // NaN != NaN，"逐位相等"会失效 ⇒ NaN 一律交回原版
             if (float.IsNaN(cur) || float.IsNaN(value)) { if (meter) ModuleProbe.Miss(Slot); return true; }
-            if (!cur.Equals(value)) { if (meter) ModuleProbe.Miss(Slot); return true; }               // 值不同 ⇒ 走原版（拖拽主路径，不动它）
+            if (BitConverter.SingleToInt32Bits(cur) != BitConverter.SingleToInt32Bits(value)) { if (meter) ModuleProbe.Miss(Slot); return true; }   // 严格位等价：位模式不同（含 +0f/-0f）⇒ 走原版，不跳过（拖拽主路径，不动它）
             Skipped++;
             if (meter) ModuleProbe.Hit(Slot);                                         // 可证明的纯无写 ⇒ 跳过
             return false;

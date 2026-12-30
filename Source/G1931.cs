@@ -171,7 +171,7 @@ namespace RimLean
 
         private static long rewrites, passthru, faults, skippedCells;
         // ★ RimLean 特敏探针：Slot=manifest行号(231)，四槽真实分支见 PrefixDoCellSteadyEffects（Transpiler 段为安装期计数）。
-        private const int Slot = 230;
+        private const int Slot = 228;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -459,12 +459,12 @@ namespace RimLean
                 
                 //     [count]
                 
-                //     call get_OdysseyActive    → [count, count, odyssey]
+                //     call get_OdysseyActive    → [count, odyssey]
                 
-                //     ceq                      → [count, count, !odyssey]
+                //     ceq（与 ldc.i4.0 比）        → [count, !odyssey]
                 
-                //     sub                      → [count, count, odyssey]
-                //     mul                      → [count, count*odyssey]
+                //     xor（与 ldc.i4.1 异或）       → [count, gate]，gate=odyssey?1:0（旧 sub 得 -gate，已订正）
+                //     mul                      → [count*gate]，随后原 stloc.0 存入 loc.0（无多余 Pop/Dup）
                 
                 
                 //
@@ -472,14 +472,12 @@ namespace RimLean
                 
                 CodeInstruction[] seq = new CodeInstruction[]
                 {
-                    new CodeInstruction(OpCodes.Dup),
                     new CodeInstruction(OpCodes.Call, getOdysseyActive),
                     new CodeInstruction(OpCodes.Ldc_I4_0),
                     new CodeInstruction(OpCodes.Ceq),
                     new CodeInstruction(OpCodes.Ldc_I4_1),
-                    new CodeInstruction(OpCodes.Sub),
+                    new CodeInstruction(OpCodes.Xor),
                     new CodeInstruction(OpCodes.Mul),
-                    new CodeInstruction(OpCodes.Pop),
                 };
                 for (int k = 0; k < seq.Length; k++) body.Insert(insertAt + k, seq[k]);
                 rewrites++;

@@ -34,7 +34,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 模块探针：Slot=774，四槽打点见 Prefix（受 Probe.S2SlotsReady 门控）。
-        private const int Slot = 774;
+        private const int Slot = 772;
         public const string ContractId = "G9272.Ability.TooltipMemo.v1";
         public const string ContractDescription =
             "承载 ExactKey Assembly-CSharp::RimWorld.Ability::get_Tooltip: 以 ConditionalWeakTable<Ability, CachedState> 按实例缓存已构建终串, 版本戳=(def/pawn 引用, level, cooldownPerCharge, description, label, def.cachedTooltip 与 cachedTooltipPawn, charges, maxCharges, def.comps 与 EffectComps 元素引用及各自 ExtraTooltipPart 结果, activeLanguage, Prefs.DevMode, CurrentCulture), 任一变化回落原生; level>0 的 psycast 非法后缀分支输入未枚举一律 bail 原生; string 不可变、调用方为瞬时 UI 读取、不入 ExposeData; 任意异常回落原生执行。";
@@ -203,10 +203,10 @@ namespace RimLean
             if (mPost == null || mPost.ReturnType != typeof(void))
                 return "G9272 Postfix 方法签名异常";
             ParameterInfo[] postParams = mPost.GetParameters();
-            if (postParams.Length != 3
+            if (postParams.Length != 4
                 || postParams[0].ParameterType != typeof(Ability) || postParams[0].Name != "__instance"
                 || postParams[1].ParameterType != typeof(string) || postParams[1].Name != "__result"
-                || postParams[2].ParameterType != typeof(object) || postParams[2].Name != "__state")
+                || postParams[2].ParameterType != typeof(object) || postParams[2].Name != "__state" || postParams[3].ParameterType != typeof(bool) || postParams[3].Name != "__runOriginal")
                 return "G9272 Postfix 参数绑定异常";
 
             if (!CheckIlAnchors())
@@ -435,8 +435,9 @@ if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); ret
             }
         }
 
-        private static void Postfix(Ability __instance, string __result, object __state)
+        private static void Postfix(Ability __instance, string __result, object __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state == null || __result == null || __instance == null) return;
             try
             {

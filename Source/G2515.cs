@@ -193,7 +193,7 @@ namespace RimLean
         private static long hits, misses, faults, rebuilds, degraded, replacements, bypassed;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（314）；打点见 Transpiler 运行时替身 MirrorContains/MirrorAdd/MirrorRemove 与 MirrorOf 的 guard 行（Entered=替身入口 / Fallback=guard假 / Hit=镜像路径生效 / Miss=镜像不可用退回原版语义；MirrorOf异常catch返回null路径不重复计）。
-        private const int Slot = 313;
+        private const int Slot = 311;
 
         // ── 反射解析结果 ──
         private static Type tLister;

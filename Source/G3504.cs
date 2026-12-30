@@ -171,7 +171,7 @@ namespace RimLean
         private static long calls, hits, misses, faults, reentrant;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(364)，打点见 SortByMemo（Transpiler 注入的运行时替身方法，真实每调用点）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 363;
+        private const int Slot = 361;
 
         public static void Bind(ModuleState state) { State = state; }
 

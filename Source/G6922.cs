@@ -203,9 +203,9 @@ namespace RimLean
         private static Comparison<Sustainer> origCmp;
 
         
-        private static long transpileCalls, transpileHits, sortCalls, keyBuilds, spawnSkips, faults;
+        private static long transpileCalls, transpileHits, sortCalls, keyBuilds, spawnSkips, faults, prefixCalls;
         // ★ RimLean 探针：Slot=380（manifest 行号），真实分支打点见 Prefix。
-        private const int Slot = 380;
+        private const int Slot = 378;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -294,6 +294,7 @@ namespace RimLean
         [HarmonyPrefix]
         private static bool Prefix(SustainerManager __instance)
         {
+            prefixCalls++;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             if (State == null) { if (meter) ModuleProbe.Fallback(Slot); return true; }
@@ -442,19 +443,19 @@ namespace RimLean
         public static void Clear()
         {
             lock (KeyLock) { keyFrame = int.MinValue; keyCount = 0; cachedCmp = null; origCmp = null; }
-            transpileCalls = transpileHits = sortCalls = keyBuilds = spawnSkips = faults = 0;
+            transpileCalls = transpileHits = sortCalls = keyBuilds = spawnSkips = faults = prefixCalls = 0;
         }
 
         public static string Diagnostics()
         {
             return "G6922 frame-sort-key-cache+spawn-time-skip: transpile=" + transpileCalls +
-                   ", hit=" + transpileHits + ", Sort=" + sortCalls + ", keyBuild=" + keyBuilds +
+                   ", prefixCall=" + prefixCalls + ", hit=" + transpileHits + ", Sort=" + sortCalls + ", keyBuild=" + keyBuilds +
                    ", spawnSkip=" + spawnSkips + ", faults=" + faults;
         }
 
         public static string Report()
         {
-            return "G6922 转译进入=" + transpileCalls + "｜转译命中=" + transpileHits + "｜Sort进入=" + sortCalls + "｜键构建=" + keyBuilds + "｜生成跳过=" + spawnSkips + "｜故障=" + faults + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
+            return "G6922 转译进入=" + transpileCalls + "｜转译命中=" + transpileHits + "｜Sort进入=" + sortCalls + "｜键构建=" + keyBuilds + "｜生成跳过=" + spawnSkips + "｜Prefix总调用=" + prefixCalls + "｜故障=" + faults + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
         }
     }
 }

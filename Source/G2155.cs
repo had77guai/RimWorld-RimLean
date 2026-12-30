@@ -268,7 +268,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(249)，打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。嵌套记忆struct已改名MemoSlot避与const Slot撞名（私有机械改名，逻辑未动）。
-        private const int Slot = 248;
+        private const int Slot = 246;
 
         public static void Clear()
         {

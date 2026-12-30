@@ -34,7 +34,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（597）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 596;
+        private const int Slot = 594;
         public const string ContractId = "G9189.VC-RH-WORLD_PLANET_GEN_TRAVERSAL.location-generator-ctor-presize.v1";
         public const string ContractDescription =
             "承载  ExactKey：世界组件 WorldComponent_LocationGenerator 构造期把 GeneratedLocationDef 按 LayerDefs 分组进静态字典。\n"

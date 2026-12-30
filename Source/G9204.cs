@@ -77,7 +77,7 @@ namespace RimLean
         private static Dictionary<string, Entry> cache;
         private static long hits, misses, fallbacks, bypasses, clears;
         // ★ 性能探针：Slot=模块清单行号(792)，四态计数（进入/命中/未命中/回落）见 CachedCalcSize/CachedCalcHeight 两个转译替换方法。
-        private const int Slot = 791;
+        private const int Slot = 789;
         private static OpCode[] oneByteOps, twoByteOps;
 
         public static void Bind(ModuleState s) { State = s; }

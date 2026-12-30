@@ -261,7 +261,7 @@ namespace RimLean
 
         private static long hits, skips, faults;
         // ★ 探针：Slot=清单行号(232)，进入/命中/未命中/回退四个计数点见 Prefix。
-        private const int Slot = 231;
+        private const int Slot = 229;
 
         public static void Bind(ModuleState state) { State = state; }
 

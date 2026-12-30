@@ -38,7 +38,7 @@ namespace RimLean
     public static class G9326
     {
         public static ModuleState State;
-        private const int Slot = 686;
+        private const int Slot = 684;
 
         public const string ContractId = "G9326.Waylith.shader-metadata-try-get-varying-shape.v1";
 

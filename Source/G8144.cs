@@ -100,7 +100,7 @@ namespace RimLean
         public static void Bind(ModuleState state) { State = state; }
 
         // ★ RimLean 性能探针：Slot=清单行号(243)，记录点见 IsVacuumMap（由 Transpiler 织入的自身调用门方法）：Entered=入口 / Fallback=Enabled=0 或 self 为空时放行原四连 / Miss=map/biome/inVacuum 读不到或真空图照跑原四连 / Hit=确认非真空图、skipped++ 后跳过扫描；异常走 faults 不计入槽。Guard 记录不设点。
-        private const int Slot = 242;
+        private const int Slot = 240;
 
         private static void Resolve()
         {

@@ -44,7 +44,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(409)，打点见 EvalIndex（RegenerateMesh 装入的包装委托体；EvalIndex 内无 Gate 守卫 ⇒ Fallback 不适用；Probe.S2SlotsReady 门控）。
-        private const int Slot = 408;
+        private const int Slot = 406;
 
         public const string ContractId = "G7003.D1.5.00037.cellbooldrawer-percell-invalidate.v1";
 

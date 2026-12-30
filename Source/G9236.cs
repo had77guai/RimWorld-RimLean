@@ -95,7 +95,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 探针槽位：Slot=717（manifest 行号），仅在 Prefix 打点（Postfix 仅存档/影子比对不打点）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 717;
+        private const int Slot = 715;
         public const string ContractId = "G9236.Alert_DangerousActivity.explanation-memo.v1";
         public const string ContractDescription =
             "承载 RimWorld.Alert_DangerousActivity::GetExplanation@0x0600B5CC（codeSize=192 / 58 条指令 / 实例方法 / 0 形参 / 返回 Verse.TaggedString（尾部经 op_Implicit 由 string 转入））。\n"
@@ -273,9 +273,9 @@ namespace RimLean
             MethodInfo post = typeof(G9236).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
             if (post == null || post.ReturnType != typeof(void)) return "G9236 Postfix 方法签名异常";
             ParameterInfo[] qq = post.GetParameters();
-            if (qq.Length != 3 || qq[0].ParameterType != typeof(Alert_DangerousActivity) || qq[1].ParameterType != typeof(TaggedString).MakeByRefType()
-                || qq[2].ParameterType != typeof(PendingState))
-                return "G9236 Postfix 形参形态异常（要求 Alert_DangerousActivity __instance, ref TaggedString __result, PendingState __state）";
+            if (qq.Length != 4 || qq[0].ParameterType != typeof(Alert_DangerousActivity) || qq[1].ParameterType != typeof(TaggedString).MakeByRefType()
+                || qq[2].ParameterType != typeof(PendingState) || qq[3].ParameterType != typeof(bool) || qq[3].Name != "__runOriginal")
+                return "G9236 Postfix 形参形态异常（要求 Alert_DangerousActivity __instance, ref TaggedString __result, PendingState __state, bool __runOriginal）";
             return null;
         }
 
@@ -396,8 +396,9 @@ namespace RimLean
         }
 
         // 只读记账：不写 __result、不写宿主状态。
-        private static void Postfix(Alert_DangerousActivity __instance, ref TaggedString __result, PendingState __state)
+        private static void Postfix(Alert_DangerousActivity __instance, ref TaggedString __result, PendingState __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state == null) return;
             try
             {

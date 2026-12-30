@@ -106,7 +106,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号。
-        private const int Slot = 183;
+        private const int Slot = 181;
         public const string ContractId = "G1508.D11.3.defpreventingmothball-dead-getsituation.v1";
 
         public const string ContractDescription =

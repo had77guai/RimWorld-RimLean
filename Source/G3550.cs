@@ -132,7 +132,7 @@ namespace RimLean
         private static int served, hits, misses, faults, blockedPath;
 
         // ★ 探针槽位：Slot=模块清单行号(367)，在 Prefix（FindClosestComponent 同 tick 记忆前缀）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 366;
+        private const int Slot = 364;
 
         public static void Bind(ModuleState state) { State = state; }
 

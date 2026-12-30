@@ -56,7 +56,7 @@ Im ausgeschalteten Zustand gibt es pro Frame nur einen statischen booleschen Zwe
   <RimLean.UI.Action.AllOff.Label>Alle Module ausschalten</RimLean.UI.Action.AllOff.Label>
   <RimLean.UI.Action.AllOff.Tip>Leert die Aktivierungstabellen aller Module (das Not-Aus-Bit bleibt unberührt); alle Module werden sofort entladen und die Originalberechnung wiederhergestellt.</RimLean.UI.Action.AllOff.Tip>
   <RimLean.UI.Action.ReleaseKill.Label>Not-Aus aufheben</RimLean.UI.Action.ReleaseKill.Label>
-  <RimLean.UI.Action.ReleaseKill.Tip>Löscht das Not-Aus-Bit und die Wächterdatei, damit die Module wieder gemäß der ursprünglichen Aktivierungstabelle geladen werden. Nur anklickbar, solange das Not-Aus aktiv ist.</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.Action.ReleaseKill.Tip>Löscht das Kill-Switch-Bit und speichert die Einstellungen (nur wenn keine Sentinel-Datei vorhanden ist); ist eine Sentinel-Datei vorhanden, löschen Sie sie manuell. Wirksam nach einem Neustart des Spiels; bereits geladene Module werden zur Laufzeit nicht heiß entladen. Nur anklickbar, wenn der Kill-Switch aktiv ist.</RimLean.UI.Action.ReleaseKill.Tip>
   <RimLean.UI.DebugForce.Exit.Label>Entwickler-Zwangsmodus beenden</RimLean.UI.DebugForce.Exit.Label>
   <RimLean.UI.DebugForce.Enter.Label>Entwickler-Zwangsmodus aktivieren (ohne Schutz)</RimLean.UI.DebugForce.Enter.Label>
   <RimLean.UI.DebugForce.Exit.Tip>Beendet sofort den Entwickler-Zwangsmodus und stellt Herabstufungen und Entladen gemäß den ursprünglichen Konflikt-/Ankerregeln wieder her.</RimLean.UI.DebugForce.Exit.Tip>
@@ -85,7 +85,6 @@ Im ausgeschalteten Zustand gibt es pro Frame nur einen statischen booleschen Zwe
   <RimLean.UI.Tip.R06>A0 standardmäßig aus: ursprüngliches synchrones vollständiges Ressourcen-Ledger mit ursprünglichem 204-Tick-Scan; bei Struktur-/Änderungen des öffentlichen Wörterbuchs ursprünglicher Scan; vor dem Ausschalten abgleichen. 8 Karten, je Karte 256 Gruppen / 32768 Speicherzellen / 65536 Objektvorkommen / 4096 Defs.</RimLean.UI.Tip.R06>
   <RimLean.UI.Tip.R22>A0 standardmäßig aus: ursprünglicher Typ-Positionsindex der Pflanzen-Koroutine; Reihenfolge/Rückrufe/Zufall bleiben erhalten; 8 Listen pro Typ, maximal 65536 Einträge pro Liste; beim Ausschalten wird die Positionstabelle geleert.</RimLean.UI.Tip.R22>
   <RimLean.UI.Tip.R12>A0 standardmäßig aus: Nur vollständige RuntimeType-Paare für die ursprüngliche Komponentenabfrage; 8192 Paare plus ein letzter Slot; Def-/Komponentenfelder und Schleifen werden live gelesen; unbekannte Typen nehmen den ursprünglichen Weg.</RimLean.UI.Tip.R12>
-  <RimLean.UI.Tip.R07>A2 standardmäßig aus: Das Aufräumen übernimmt nur das Warten auf kurzfristige gewöhnliche Fehler, höchstens 29 Spiel-Ticks; es können weniger Müßiggang-Jobs entstehen, normale Auswahl und zufällige Bahnen können sich ändern; ursprüngliche harte Ereignisse laufen weiter, Ausschalten stellt den ursprünglichen Scan wieder her.</RimLean.UI.Tip.R07>
   <RimLean.UI.Tip.R15>A0 standardmäßig aus: Bereinigt nur dieselbe Speichercharge, deren Stabilität durch die ursprüngliche GC-Benachrichtigung gemeldet wurde, ohne die Retentionsmenge zu ändern; privater Puffer von 64 bis 65536 Einträgen, standardmäßig sequenzielles Backend; beim Ausschalten werden abgeleitete Referenzen freigegeben.</RimLean.UI.Tip.R15>
   <RimLean.UI.Tip.R09>A0 standardmäßig aus: Der Schreibpunkt wird auf einen einzigen zentralen Aufruf im Skill-Tracker verschoben, nur diese eine Stelle wird geändert; Traits, Mitternacht und Upgrade-Downgrades laufen weiterhin über das Original. Gen-Kompatibilitätsgate: Wird ein externes Patch erkannt, das den Skill-Abbau verändert (z. B. wenn ein solches Gen-Mod installiert ist), gibt dieses Modul den gesamten Pfad an die Originalkette zurück.</RimLean.UI.Tip.R09>
   <RimLean.UI.Tip.R03>A0 standardmäßig aus: Wird im Einstiegspunkt der Hauptschleife der Pfadsuche geändert, um das Engine-Frame-Authoritative-Dirty-Set direkt zu lesen (8 Nur-Lese-Prefixe, Dirty-Set kommt nur vom Direktlesen, Benachrichtigungspunkte werden auf Messung und Strukturänderungserkennung heruntergestuft), nur gesammelt, keine inkrementellen Daten veröffentlicht, Originalversion läuft vollständig weiter; 8 Karten, wenn Dirty-Set über 4096 oder über ein Achtel der gesamten Karte, wird die gesamte Tabelle ungültig, kein vollständiger Tabellen-Snapshot.</RimLean.UI.Tip.R03>
@@ -125,13 +124,8 @@ Im ausgeschalteten Zustand gibt es pro Frame nur einen statischen booleschen Zwe
   <RimLean.UI.Letter.ReadyTitle>RimLean ist bereit</RimLean.UI.Letter.ReadyTitle>
   <RimLean.UI.Letter.ReadyBody>Standardmäßig wird die ausgewogene Voreinstellung verwendet. Bei Eingabe oder Ausführung eines ungültigen Vertrags wird die ursprüngliche Berechnung wiederhergestellt; der Grund kann in den Mod-Einstellungen eingesehen werden. HUD und feinkörnige Messung sind standardmäßig deaktiviert.</RimLean.UI.Letter.ReadyBody>
   <RimLean.UI.Notice.GuidedWriteFailed>Fehler beim Schreiben des Onboarding-Zustands: {0}</RimLean.UI.Notice.GuidedWriteFailed>
-  <RimLean.UI.Dialog.PresetWarnAll>Hinweis: Sie haben „Alle aktivieren (mit Leitplanken)“ gewählt. Neben den Standardoptionen werden auch experimentelle Funktionen und ressourcenintensive Module aktiviert. Konfliktbehandlung, IL-Überprüfung und automatischer Rollback-Schutz bleiben vollständig wirksam.</RimLean.UI.Dialog.PresetWarnAll>
-  <RimLean.UI.Dialog.PresetConfirmHead>Das Preset „{0}“ fordert {1} Module an (voraussichtlich aktiv: {2}).
-Davon sind {3} Laufzeitverträge für Module mit äquivalentem oder sicherem Fallback-Verhalten noch nicht autorisiert.</RimLean.UI.Dialog.PresetConfirmHead>
-  <RimLean.UI.Dialog.PresetConfirmAsk>Sollen diese Verträge auf einmal autorisiert und diese Voreinstellung sofort angewendet werden?</RimLean.UI.Dialog.PresetConfirmAsk>
   <RimLean.UI.Notice.PresetAppliedWithConsent>{0}: autorisiert und angefordert {1}, voraussichtlich aktiv {2} (nach Anwendung in diesem Frame wird der tatsächliche Status zurückgelesen).</RimLean.UI.Notice.PresetAppliedWithConsent>
   <RimLean.UI.Notice.PresetCancelled>Die Voreinstellung „{0}“ wurde abgebrochen; die aktuelle Konfiguration bleibt unverändert.</RimLean.UI.Notice.PresetCancelled>
-  <RimLean.UI.Dialog.PresetConfirmTitle>RimLean: Originalreihenfolge – Bestätigung der Voreinstellung</RimLean.UI.Dialog.PresetConfirmTitle>
   <RimLean.UI.Notice.PresetApplied>{0}: {1} wurde angefordert, voraussichtlich wirksam ab {2} (nach Anwendung in diesem Frame wird der tatsächliche Zustand zurückgelesen).</RimLean.UI.Notice.PresetApplied>
   <RimLean.UI.Dialog.DebugForceConfirm>Warnung: Soll der „Entwickler-Zwangsmodus“ nur für diesen Spielprozess aktiviert werden?
 
@@ -143,19 +137,18 @@ Davon sind {3} Laufzeitverträge für Module mit äquivalentem oder sicherem Fal
   <RimLean.UI.Dialog.DebugForceConfirmTitle>RimLean: Originalreihenfolge – Bestätigung des Entwickler-Zwangsmodus</RimLean.UI.Dialog.DebugForceConfirmTitle>
   <RimLean.UI.Notice.DebugForceExited>Entwickler-Zwangsmodus beendet; Module mit weichen Konflikten/Anker werden in diesem Frame erneut herabgestuft und entladen.</RimLean.UI.Notice.DebugForceExited>
   <RimLean.UI.Notice.SettingsSaved>Einstellungen gespeichert; der Modulstatus wird im aktuellen Frame-Update aktualisiert.</RimLean.UI.Notice.SettingsSaved>
-  <RimLean.UI.Notice.SettingsSaveFailed>Speichern der Einstellungen fehlgeschlagen; ursprünglicher Wert wiederhergestellt: {0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.SettingsSaveFailed>Einstellungen konnten nicht gespeichert werden; der Datenträgerstand wurde möglicherweise nicht aktualisiert (Speicherwerte wiederhergestellt): {0}</RimLean.UI.Notice.SettingsSaveFailed>
   <RimLean.UI.Notice.ProbeBlockedByKill>Während das Not-Aus aktiv ist, kann die hochsensitive Sonde nicht eingeschaltet werden: Bitte zuerst das Not-Aus aufheben.</RimLean.UI.Notice.ProbeBlockedByKill>
   <RimLean.UI.Notice.ProbeOn>Erfassung ein: Die globalen Pflichtmesspunkte werden ab jetzt als JSONL geschrieben; den Pfad siehe jsonl= in der Diagnoseausgabe.</RimLean.UI.Notice.ProbeOn>
   <RimLean.UI.Notice.ProbeOff>Erfassung aus: Pro Frame bleibt nur ein statischer boolescher Zweig, keine Dateischreibungen.</RimLean.UI.Notice.ProbeOff>
-  <RimLean.UI.Notice.ProbeSaveFailed>Speichern des Erfassungsschalters fehlgeschlagen; ursprünglicher Wert wiederhergestellt: {0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.ProbeSaveFailed>Speichern des Probe-Schalters fehlgeschlagen; der Datenträgerstand wurde möglicherweise nicht aktualisiert (Speicherwert wiederhergestellt): {0}</RimLean.UI.Notice.ProbeSaveFailed>
   <RimLean.UI.Notice.AllOffDone>Aktivierungstabellen aller Module geleert: alle Module entladen und auf Originalberechnung zurückgesetzt (das Not-Aus-Bit wurde nicht verändert und kann bei Bedarf wieder aufgehoben werden).</RimLean.UI.Notice.AllOffDone>
   <RimLean.UI.Kill.NotTriggered>Not-Aus: Nicht ausgelöst</RimLean.UI.Kill.NotTriggered>
-  <RimLean.UI.Kill.Active>Not-Aus: Aktiviert (alle Module wurden entladen)</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.Active>Kill-Switch: aktiv (wird erst nach einem Neustart aufgehoben; keine Hot-Entladung zur Laufzeit)</RimLean.UI.Kill.Active>
   <RimLean.UI.Kill.IncludesBit>· Bit gesetzt</RimLean.UI.Kill.IncludesBit>
   <RimLean.UI.Kill.IncludesSentinel>· Wächterdatei vorhanden</RimLean.UI.Kill.IncludesSentinel>
   <RimLean.UI.Notice.KillNotActive>Not-Aus ist nicht ausgelöst; nichts aufzuheben.</RimLean.UI.Notice.KillNotActive>
-  <RimLean.UI.Notice.KillReleased>Not-Aus wurde aufgehoben (Bit gelöscht {0}); das Modul wird in diesem Zyklus gemäß der ursprünglichen Aktivierungstabelle wieder geladen.</RimLean.UI.Notice.KillReleased>
-  <RimLean.UI.Notice.KillReleasedSentinelRemoved>, die Wächterdatei wurde gelöscht</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleased>Kill-Switch-Bit gelöscht und gespeichert; starten Sie das Spiel neu, damit es wirksam wird (bereits geladene Module werden zur Laufzeit nicht heiß entladen).</RimLean.UI.Notice.KillReleased>
   <RimLean.UI.Notice.KillReleaseFailed>Not-Aus-Aufhebung fehlgeschlagen: {0}</RimLean.UI.Notice.KillReleaseFailed>
   <RimLean.UI.Notice.KillReleaseFailedSentinel>(Wenn die Wächterdatei noch vorhanden ist, bitte {0} manuell löschen)</RimLean.UI.Notice.KillReleaseFailedSentinel>
   <RimLean.UI.Notice.ConfigExported>Konfiguration exportiert: {0}</RimLean.UI.Notice.ConfigExported>
@@ -178,4 +171,83 @@ Davon sind {3} Laufzeitverträge für Module mit äquivalentem oder sicherem Fal
   <RimLean.UI.Notice.LogsCleared>{0} Protokolldateien dieses Mods gelöscht (fehlgeschlagen: {1}); andere Dateien im Verzeichnis wurden nicht berührt.</RimLean.UI.Notice.LogsCleared>
   <RimLean.UI.Notice.LogsOpenFailed>Protokollverzeichnis konnte nicht geöffnet werden: {0}</RimLean.UI.Notice.LogsOpenFailed>
   <RimLean.UI.Notice.LogsOpened>Protokollverzeichnis geöffnet: {0}</RimLean.UI.Notice.LogsOpened>
+  <RimLean.UI.Dialog.BatchConsentTitle>Bestätigung für neue Module ({0} ausstehend)</RimLean.UI.Dialog.BatchConsentTitle>
+  <RimLean.UI.Dialog.BatchConsentAlreadyApproved>{0} angeforderte Module sind bereits freigegeben und werden ohne erneute Bestätigung aktiviert.</RimLean.UI.Dialog.BatchConsentAlreadyApproved>
+  <RimLean.UI.Dialog.BatchConsentExplain>Rot markierte Module verhalten sich nach der Aktivierung anders als im Original, einschließlich möglicher Verzögerungen (z. B. R01, G2184) und Fehlerkorrekturen des Originals (VBF01, VBF02). Prüfen Sie jedes Detail vor der Entscheidung. Module mit schwacher Äquivalenz stehen in einer eigenen Gruppe und gehören nicht zur roten Gruppe. Jedes Modul kann jederzeit in den Einstellungen deaktiviert werden; die Originalberechnung wird sofort wiederhergestellt. Der Import einer Konfiguration umgeht diese Bestätigung nicht.</RimLean.UI.Dialog.BatchConsentExplain>
+  <RimLean.UI.Dialog.BatchConsentGroupStrict>Streng äquivalente Optimierungen</RimLean.UI.Dialog.BatchConsentGroupStrict>
+  <RimLean.UI.Dialog.BatchConsentGroupWeak>Schwache Äquivalenz – bitte Details lesen</RimLean.UI.Dialog.BatchConsentGroupWeak>
+  <RimLean.UI.Dialog.BatchConsentGroupVisible>Verhalten wird vom Original abweichen</RimLean.UI.Dialog.BatchConsentGroupVisible>
+  <RimLean.UI.Dialog.BatchConsentRowDifferent>Weicht vom Original ab</RimLean.UI.Dialog.BatchConsentRowDifferent>
+  <RimLean.UI.Button.BatchApproveAll>Alle freigeben und aktivieren</RimLean.UI.Button.BatchApproveAll>
+  <RimLean.UI.Button.BatchStrictOnly>Nur streng äquivalente Elemente aktivieren</RimLean.UI.Button.BatchStrictOnly>
+  <RimLean.UI.Button.BatchCancel>Abbrechen</RimLean.UI.Button.BatchCancel>
+  <RimLean.UI.Notice.BatchKillBlocked>Notschalter ist aktiv; keine Aktivierungsanfrage wurde bearbeitet.</RimLean.UI.Notice.BatchKillBlocked>
+  <RimLean.UI.Dialog.BatchDetailTitle>Moduldetails</RimLean.UI.Dialog.BatchDetailTitle>
+  <RimLean.UI.Dialog.BatchNoCatalog>Kein Katalogeintrag für dieses Modul.</RimLean.UI.Dialog.BatchNoCatalog>
+  <RimLean.UI.Button.ReauditButton>Jetzt erneut prüfen</RimLean.UI.Button.ReauditButton>
+  <RimLean.UI.Dialog.ReauditDone>Erneute Prüfung abgeschlossen. Blockierte Module: {0} -&gt; {1}.</RimLean.UI.Dialog.ReauditDone>
+  <RimLean.UI.Notice.BatchImportCancelled>Import abgebrochen; die aktuelle Konfiguration bleibt unverändert.</RimLean.UI.Notice.BatchImportCancelled>
+  <RimLean.UI.Coexist.ToggleLabel>Intelligente Koexistenzprüfung (standardmäßig an)</RimLean.UI.Coexist.ToggleLabel>
+  <RimLean.UI.Coexist.ToggleTooltip>Wenn aktiviert, wird die Kompatibilität zwischen Drittanbieter-Patches und den Optimierungsmodulen dieser Mod automatisch geprüft und nach Bedarf erlauben, blockieren oder nachgeben; wenn deaktiviert, wird das frühere Verhalten verwendet.</RimLean.UI.Coexist.ToggleTooltip>
+  <RimLean.UI.Detail.CodeLabel>Kategorie: {0}</RimLean.UI.Detail.CodeLabel>
+  <RimLean.UI.Detail.CoexistBlock>Koexistenz-Blockierung</RimLean.UI.Detail.CoexistBlock>
+  <RimLean.UI.Detail.CoexistYield>Koexistenz-Nachgabe</RimLean.UI.Detail.CoexistYield>
+  <RimLean.UI.Detail.WaitingConsent>Wartet auf Aktivierungsbestätigung</RimLean.UI.Detail.WaitingConsent>
+  <RimLean.UI.ManualCleanup.Present>Eine manuelle Bereinigungs-Mod ({0}) wurde erkannt: Ihre Bereinigung wird nicht automatisch mit dieser Mod gestapelt; führen Sie die Bereinigung bei Bedarf manuell aus und starten Sie neu.</RimLean.UI.ManualCleanup.Present>
+  <RimLean.UI.Notice.CoexistOff>Intelligente Koexistenzprüfung ist aus: Koexistenzentscheidungen fallen auf das frühere Verhalten zurück.</RimLean.UI.Notice.CoexistOff>
+  <RimLean.UI.Notice.CoexistOn>Intelligente Koexistenzprüfung ist an.</RimLean.UI.Notice.CoexistOn>
+  <RimLean.UI.Notice.CoexistSaveFailed>Speichern des Koexistenz-Schalters fehlgeschlagen; der Datenträgerstand wurde möglicherweise nicht aktualisiert (Speicherwert wiederhergestellt): {0}</RimLean.UI.Notice.CoexistSaveFailed>
+  <RimLean.UI.Status.CoexistBlock>[Koexistenz-Blockierung]</RimLean.UI.Status.CoexistBlock>
+  <RimLean.UI.Status.CoexistYield>[Koexistenz-Nachgabe]</RimLean.UI.Status.CoexistYield>
+  <RimLean.UI.Preset.SummaryLine>{0}: angefordert {1}｜tatsächlich aktiv {2}｜blockiert {3}{4}</RimLean.UI.Preset.SummaryLine>
+  <RimLean.UI.Preset.ReasonYieldTarget>Zielgleich an {0} abgegeben ({1})</RimLean.UI.Preset.ReasonYieldTarget>
+  <RimLean.UI.Preset.ReasonClosureUnconverged>Abhängigkeits-/Konflikt-Abschluss ist innerhalb des Iterationslimits nicht konvergiert</RimLean.UI.Preset.ReasonClosureUnconverged>
+  <RimLean.UI.Preset.ReasonDepBlocked>Eine Abhängigkeit wurde von einem harten Gate entfernt</RimLean.UI.Preset.ReasonDepBlocked>
+  <RimLean.UI.Preset.ReasonYield>Zielgleiche Abgabe</RimLean.UI.Preset.ReasonYield>
+  <RimLean.UI.Preset.ReasonNotSelected>Nicht ausgewählt</RimLean.UI.Preset.ReasonNotSelected>
+  <RimLean.UI.Preset.ReasonWaitingConsent>Wartet auf Aktivierungsbestätigung (Vertrag {0})</RimLean.UI.Preset.ReasonWaitingConsent>
+  <RimLean.UI.Preset.MismatchCounts>T0 erwartet={0} T1 tatsächlich={1}</RimLean.UI.Preset.MismatchCounts>
+  <RimLean.UI.Preset.ExportFailed>Export der Ergebnisdatei fehlgeschlagen: {0}</RimLean.UI.Preset.ExportFailed>
+  <RimLean.UI.N13.LetterTitle>RimLean: GPU-Rechenleistung wird nicht genutzt</RimLean.UI.N13.LetterTitle>
+  <RimLean.UI.N13.LetterBody>Die Grafikkarte dieses Rechners unterstützt die Textur-Pipeline hardwaretechnisch, aber die Auslesungen des Spieleprozesses bei diesem Start waren:
+  Offizielle Auslesung Verse.UnityData.ComputeShadersSupported = {0}
+  SystemInfo.supportsComputeShaders            = {1}
+  GPU={2}｜VRAM={3}MB｜Hersteller-ID={4}｜integriert={5}
+  Die Befehlszeile dieses Prozesses enthält -disable-compute-shaders = {6}
+
+Die offizielle Regel verlangt alle vier Bedingungen: Hardwareunterstützung, mehr als 5000MB VRAM, keine integrierte GPU und kein solcher Befehlszeilenparameter. Die ersten drei sind auf diesem Rechner erfüllt; die vierte lautet {6}, daher lautet die offizielle Auslesung False und das Textur-Baking nutzt den CPU-Zweig, der Texturen aus Render-Targets zurückliest.
+
+[Dieses Modul sagt Ihnen nicht, wie Sie das ändern] Der Parameter wird von Ihrem Launcher beim Zusammenstellen der Befehlszeile hinzugefügt. Ob er entfernt werden kann und wo, hängt von Ihrer Startart und Ihrer Spielversion ab; dieses Modul hat das nicht verifiziert und behauptet es nicht.
+Wenn Sie es selbst prüfen möchten, sehen Sie sich die Startskripte im RimWorld-Stammverzeichnis an (Feld Ziel Ihrer Steam-Verknüpfung sowie Shims wie version.dll / winmm.dll im Spielverzeichnis) oder vergleichen Sie Startprotokolle mit und ohne den Parameter.
+
+[Umfang des angegebenen Nutzens, ehrlich dargestellt] Im offiziellen Protokoll dieses Starts kosteten 8 Einträge GPU Readback from RenderTexture to Texture2D zusammen 770.929 ms - das sind die Kosten dieses einen Zweigs, nicht die gesamte Ladezeit. Wie stark sich die Gesamtladezeit durch Entfernen des Parameters verringerte, wurde end-to-end nicht gemessen; dieses Modul verspricht keine Beschleunigung und ändert keine Startkonfiguration für Sie. Die Entscheidung liegt bei Ihnen; wenn Sie nichts ändern, bleibt das Spiel exakt wie es ist und dieses Modul erinnert Sie nicht erneut.</RimLean.UI.N13.LetterBody>
+  <RimLean.UI.N13.VerdictEnabled>GPU-Textur-Pipeline ist aktiviert; dieses Modul hat nichts zu tun</RimLean.UI.N13.VerdictEnabled>
+  <RimLean.UI.N13.VerdictMismatch>Ursache unklar: Die nachgebaute Formel stimmt nicht mit der offiziellen Auslesung überein</RimLean.UI.N13.VerdictMismatch>
+  <RimLean.UI.N13.VerdictRecoverable>Wiederherstellbare Verschwendung: Hardware erfüllt die Anforderungen, wurde aber durch einen Startparameter deaktiviert</RimLean.UI.N13.VerdictRecoverable>
+  <RimLean.UI.N13.VerdictParamNoHardware>Parameter deaktiviert und Hardware unter der offiziellen Schwelle; Entfernen des Parameters würde nichts wiederherstellen</RimLean.UI.N13.VerdictParamNoHardware>
+  <RimLean.UI.N13.VerdictHardwareBelow>Hardware unter der offiziellen Schwelle (unterstützt={0} VRAM={1}MB integriert={2}); kein Parameterproblem</RimLean.UI.N13.VerdictHardwareBelow>
+  <RimLean.UI.N13.VerdictDetectFailed>Erkennung fehlgeschlagen: {0}</RimLean.UI.N13.VerdictDetectFailed>
+  <RimLean.UI.N13.ValidatePolicy>N13 erfordert Vertragsrichtlinie G0 v2</RimLean.UI.N13.ValidatePolicy>
+  <RimLean.UI.N13.ValidateHost>Spiel-Binärversion für N13 nicht zertifiziert</RimLean.UI.N13.ValidateHost>
+  <RimLean.UI.N13.Report>N13 Frames={0}｜Prüfungen={1}｜Briefe={2}｜verzögerte Briefe={3}｜Fehler={4}｜Slots[Eingänge={5} Treffer={6} Fehlschläge={7} Rückfälle={8}]</RimLean.UI.N13.Report>
+  <RimLean.UI.N13.Diagnostics>N13 Ergebnis={0}｜offizielles ComputeShadersSupported={1}｜Hardware unterstützt={2}｜VRAM={3}MB｜Hersteller-ID={4}｜integriert={5}｜Parameter vorhanden={6}｜Formel konsistent={7}｜wiederherstellbare Verschwendung={8}｜benachrichtigt={9}｜Persistenz fehlgeschlagen={10}｜Brief ausstehend={11}｜Frames={12}｜Prüfungen={13}｜Briefe={14}｜verzögert={15}｜Fehler={16}｜montierte Patches=0</RimLean.UI.N13.Diagnostics>
+  <RimLean.UI.Notice.ConsentWriteBackoff>Die letzte Speicherung ist fehlgeschlagen; das Bestätigungsfenster öffnet sich während der Wartezeit nicht erneut. Bitte später erneut versuchen.</RimLean.UI.Notice.ConsentWriteBackoff>
+  <RimLean.UI.Notice.ConsentWriteError>Zustimmungsschreibung nicht wiederhergestellt: Der Datenträgerstand wurde möglicherweise nicht aktualisiert ({0}). Bestätigen Sie nicht wiederholt; versuchen Sie es später erneut oder starten Sie das Spiel neu.</RimLean.UI.Notice.ConsentWriteError>
+  <RimLean.UI.Notice.ConsentLastRemoved>Die letzte Stapelbestätigung hat tatsächlich {0} Element(e) entfernt.</RimLean.UI.Notice.ConsentLastRemoved>
+  <RimLean.UI.Notice.ConsentOpenFailed>Bestätigungsfenster konnte nicht geöffnet werden: {0}</RimLean.UI.Notice.ConsentOpenFailed>
+  <RimLean.UI.Notice.KillSentinelManualRemove>Die Kill-Switch-Sentinel-Datei ist noch vorhanden: Löschen Sie {0} manuell und starten Sie dann das Spiel neu. Diese Seite löscht die Datei nicht automatisch für Sie, und bereits geladene Module werden zur Laufzeit nicht heiß entladen.</RimLean.UI.Notice.KillSentinelManualRemove>
+  <RimLean.UI.Dialog.ReauditIncomplete>Erneute Prüfung nicht vollständig abgeschlossen: {0}</RimLean.UI.Dialog.ReauditIncomplete>
+  <RimLean.UI.Notice.BootFailed>Startinitialisierung fehlgeschlagen: Einige Module wurden nicht geladen. Prüfen Sie die RimLean-Fehler im Protokoll, beheben Sie die Ursache und starten Sie das Spiel neu.</RimLean.UI.Notice.BootFailed>
+  <RimLean.UI.Notice.PresetAppliedStrictRemoved>{0}: gespeichert; tatsächlich {1} Element(e) entfernt, {2} Element(e) aktiviert.</RimLean.UI.Notice.PresetAppliedStrictRemoved>
+  <RimLean.UI.Notice.ImportAppliedStrictRemoved>Import gespeichert; tatsächlich {0} Element(e) entfernt, {1} Element(e) aktiviert.</RimLean.UI.Notice.ImportAppliedStrictRemoved>
+  <RimLean.UI.Risk.Low>Niedrig</RimLean.UI.Risk.Low>
+  <RimLean.UI.Risk.Mid>Mittel</RimLean.UI.Risk.Mid>
+  <RimLean.UI.Risk.Caution>Vorsicht</RimLean.UI.Risk.Caution>
+  <RimLean.UI.Risk.Experiment>Experimentell</RimLean.UI.Risk.Experiment>
+  <RimLean.UI.BenchmarkAB>A/B-Benchmark (~85 s)</RimLean.UI.BenchmarkAB>
+  <RimLean.UI.BenchmarkCategories>Kategorien-Benchmark (~115 s)</RimLean.UI.BenchmarkCategories>
+  <RimLean.UI.BenchmarkStop>Benchmark stoppen</RimLean.UI.BenchmarkStop>
+  <RimLean.UI.BenchmarkRunning>Benchmark läuft: {0}</RimLean.UI.BenchmarkRunning>
+  <RimLean.UI.BenchmarkUnavailable>Benchmark nicht verfügbar: Das Spiel läuft nicht.</RimLean.UI.BenchmarkUnavailable>
+  <RimLean.UI.PureReset>Reiner Reset (streng äquivalente Empfehlung, Probe aus)</RimLean.UI.PureReset>
 </LanguageData>

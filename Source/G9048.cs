@@ -64,7 +64,7 @@ namespace RimLean
     public static class G9048
     {
         public static ModuleState State;
-        private const int Slot = 821;
+        private const int Slot = 819;
 
         public const string ContractId = "G9048.VC-RH-HISTOGRAM_FRAME_PAINT.invariant-hoist.v1";
 

@@ -67,7 +67,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 672;
+        private const int Slot = 670;
 
         public const string ContractId = "G9171.VC-RH-ITAB_MAINTAB_ONGUI_LAYOUT_LINQ.studynotes-memo.v1";
 

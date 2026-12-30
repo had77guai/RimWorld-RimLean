@@ -83,7 +83,7 @@ namespace RimLean
         private static Dictionary<CacheKey, MemoSlot> memo;
         private static long hits, misses, faults, evictions;
         // ★ RimLean 特敏探针：Slot=manifest行号(520)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 519;
+        private const int Slot = 517;
         private const int TargetCodeSize = 114;
         private const int WindowTicks = 6;
         private const int MaxKeys = 256;
@@ -145,6 +145,7 @@ namespace RimLean
             __state = 0;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             try
             {
                 if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; }
@@ -172,8 +173,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn bully, List<Pawn> outCandidates, bool allowPrisoners, Exception __exception, int __state)
+        private static void Postfix(Pawn bully, List<Pawn> outCandidates, bool allowPrisoners, Exception __exception, int __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__state != 0) return; // Prefix命中跳过原体后Harmony仍调Postfix, 回填会刷新Tick把6tick绝对窗变滑动窗

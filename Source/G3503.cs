@@ -166,7 +166,7 @@ namespace RimLean
         private static long calls, hits, misses, faults, rebuilds, invalidations;
 
         // ★ 模块探针：Slot=清单行号(363)，打点见 Prefix（get_ActiveCells 物化缓存前缀，Probe.S2SlotsReady 门控）。
-        private const int Slot = 362;
+        private const int Slot = 360;
 
         public static void Bind(ModuleState state) { State = state; }
 

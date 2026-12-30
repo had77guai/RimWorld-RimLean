@@ -123,7 +123,7 @@ namespace RimLean
         private const string Vowels = "aeiouy";     
 
         private static int hitsShorten, hitsNews, hitsVowels, faults;
-        private const int Slot = 107;
+        private const int Slot = 105;
         private static bool diffDone;
 
         public static void Bind(ModuleState state) { State = state; }

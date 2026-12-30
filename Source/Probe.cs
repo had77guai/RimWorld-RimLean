@@ -83,7 +83,7 @@ namespace RimLean
         }
         public static string Report()
         {
-            return "P10 session=" + (sessionId ?? "未开启") + "｜字节=" + fileBytes + "｜S2帧=" + S2Frames + "｜写入行=" + S2WrittenLines + "｜丢行=" + S2DroppedLines;
+            return "P10 session=" + (sessionId ?? "未开启") + "｜字节=" + fileBytes + "｜S2帧=" + S2Frames + "｜写入行=" + S2WrittenLines + "｜丢行=" + S2DroppedLines + "｜长帧丢弃帧=" + S2DroppedLongFrames + "｜长帧丢弃us=" + (long)(S2DroppedLongSec * 1000000.0);
         }
 
         public static string Diagnostics()
@@ -95,6 +95,7 @@ namespace RimLean
                     + " | S2 collect=" + Collect + " frames=" + S2Frames
                     + " tick(排定/实完)=" + S2TicksScheduled + "/" + S2TicksCompleted
                     + " 欠帧=" + S2UnderrunFrames + " 末帧ms=" + S2LastFrameMs.ToString("0.###", CultureInfo.InvariantCulture)
+                    + " 长帧丢弃=" + S2DroppedLongFrames + "/" + (long)(S2DroppedLongSec * 1000000.0) + "us"
                     + " 元探针=" + MetaNanosPerFrame.ToString("0.##", CultureInfo.InvariantCulture) + "ns/帧"
                     + " 写入(文件操作/写/flush)=" + S2FileOps + "/" + S2Writes + "/" + S2Flushes
                     + " 行=" + S2WrittenLines + " 丢行=" + S2DroppedLines + "(丢批=" + S2DroppedBatches + ") 轮换=" + S2Rotations
@@ -113,18 +114,22 @@ namespace RimLean
             }
         }
 
-        /// <summary>计量轴（ModuleProbe）段。正常路径下本方法返回的串与修前的内联表达式
+        /// <summary>计量轴（ModuleProbe）段。正常路径下本方法返回的串主体与修前的内联表达式（T21 2B 尾部追加常显段，既有字段序不动）
         /// <b>逐字一致</b>（同一串操作数、同一顺序），只是搬进了方法体 ⇒ 正常宿主上
         /// <c>Diagnostics()</c> 的输出不因加了保护而改变（负控制判据）。</summary>
         private static string MeterAxisTail()
         {
+            // T21 2B：尾部追加常显段（S2SlotsReady/Active/豁免命中/未知钩子/29根因短签），既有字段序逐字不动。
             // ⚠ 这段 hex 只代表 6 个掩码字里的**第 0 个**（bit 0..63）；第 1-5 字在
             //   ModuleProbe.ProbeAbMaskHi / ProbeAbMask2..5。位计数请看括号里的 MaskBits()。
             return " | AB mask=0x" + Hex16(ModuleProbe.ProbeAbMask) + "(" + ModuleProbe.MaskBits() + "/" + ModuleProbe.Manifest.Length + ")"
                     + " 锚点自检=" + (ModuleProbe.AnchorChecked ? ModuleProbe.AnchorRows + "行" : "未过")
                     + " sidefx(P/I/U)=" + ModuleProbe.CountSideFx(ProbeSideFx.PURE) + "/" + ModuleProbe.CountSideFx(ProbeSideFx.IMPURE) + "/" + ModuleProbe.CountSideFx(ProbeSideFx.UNKNOWN)
                     + " 未登记命中=" + ModuleProbe.SideFxMismatchHits + " 越界槽=" + ModuleProbe.SlotOutOfRange
-                    + " 事件(行/去重命中/建键/表满/截断)=" + ModuleProbe.EvRows + "/" + ModuleProbe.EvDedupHits + "/" + ModuleProbe.EvDedupMisses + "/" + ModuleProbe.EvTableFull + "/" + ModuleProbe.EvTruncated;
+                    + " 事件(行/去重命中/建键/表满/截断)=" + ModuleProbe.EvRows + "/" + ModuleProbe.EvDedupHits + "/" + ModuleProbe.EvDedupMisses + "/" + ModuleProbe.EvTableFull + "/" + ModuleProbe.EvTruncated
+                    + " S2SlotsReady=" + (S2SlotsReady ? "true" : "false") + " Active=" + ActiveCount()
+                    + " 豁免命中=" + Gate.CoexistExemptHits + " 未知钩子=" + Gate.UnknownHookCountTotal
+                    + " 主行>0=State写点∩Active(29精确待部署产物对齐);";
         }
 
         /// <summary>降级段：自检真炸时返回可读文本而不是让整个「导出诊断」失败。
@@ -148,11 +153,18 @@ namespace RimLean
                     + " 闩S2SlotsReady=" + (S2SlotsReady ? "true" : "false")
                     + " 自检失败原因=" + MeterAxisCause(e)
                     + " || 计量轴读数不可得：AB mask / 掩码位数 / manifest行数 / 锚点自检 / sidefx(P·I·U) / 未登记命中 / 越界槽 / 事件(行·去重命中·建键·表满·截断)"
-                    + "（以上为降级说明，不是读数；正常宿主不会走到本分支）";
+                    + "（以上为降级说明，不是读数；正常宿主不会走到本分支）"
+                    + GateSummarySafe(); // T21 2B：降级段自身不抛（Gate 读数经安全助手）
         }
 
         /// <summary>剥到根因异常再报，避免只看到 TypeInitializationException 那层壳。
         /// 自身不抛：连「读取原因」这一步都要兜底，否则诊断面自己会先断。</summary>
+        // T21 2B：降级段专用 Gate 读数（自身不抛；Gate 不可用时回占位短横）
+        private static string GateSummarySafe()
+        {
+            try { return " 豁免命中=" + Gate.CoexistExemptHits + " 未知钩子=" + Gate.UnknownHookCountTotal; }
+            catch { return " 豁免命中=- 未知钩子=-"; }
+        }
         private static string MeterAxisCause(Exception e)
         {
             try
@@ -377,12 +389,26 @@ namespace RimLean
         }
 
         // 周期行＝各模块状态/计数快照；细行＝模块自身 Diagnostics() 文本。两行口径独立，不互为因果。
+        // T21 2B：Active 计数（29/903 第二层分母——周期行只遍历 Active 模块）。
+        private static int ActiveCount()
+        {
+            int n = 0;
+            try { for (int i = 0; i < Gate.Modules.Count; i++) if (Gate.Modules[i].Active) n++; } catch { }
+            return n;
+        }
         private static void EmitPeriodic(int ticks)
         {
-            // 周期行内各计数字段为「本窗口计数」：读数为 0 只表示该窗口无对应事件，不等于模块未运行；
-            // 未运行与否以 StateField（Active/Blocked）为准。
+            // T21 2B 口径订正：周期行 Hits/Misses 为【会话累计】（换 Game / Release 经 Gate.ResetCounters
+            // 与私有 Clear() 同点清零），不是窗口差分——旧注释「本窗口计数」与实读背离，已订正。
+            // 读数为 0 只表示本会话该通道无事件，不等于模块未运行；未运行与否以 StateField 为准。
+            // 29/903 书面根因（第一层双通道+第二层 Active 分母，精确 29 待部署产物对齐，不得当定案超界）：
+            // 主行只读 State.Hits/Misses（仅有 State 写点的模块才非零），细行/槽读模块私有计数器与
+            // ModuleProbe 槽数组，两通道写点/门控各异（S2SlotsReady 只门控槽通道）；周期行又只遍历
+            // Active 模块——29≈State写点∩Active∩被调集。S2SlotsReady/Active 已在速率行与常显段导出。
             Emit("速率｜" + sessionId + "｜" + ticks.ToString(CultureInfo.InvariantCulture)
-                + "｜事件类型=速率样本｜" + RateField());
+                + "｜事件类型=速率样本｜" + RateField()
+                + "｜S2SlotsReady=" + (S2SlotsReady ? "true" : "false") + "｜Active=" + ActiveCount()
+                + "｜豁免命中=" + Gate.CoexistExemptHits + "｜未知钩子=" + Gate.UnknownHookCountTotal);
             for (int i = 0; i < Gate.Modules.Count; i++)
             {
                 ModuleState m = Gate.Modules[i];
@@ -499,6 +525,12 @@ namespace RimLean
         public static bool S2SlotsReady;
         public static long S2Frames, S2TicksScheduled, S2TicksCompleted, S2UnderrunFrames;
         public static float S2LastFrameMs, S2FrameMsSum;
+        /// <summary>T21 2B 长帧记账：dt>=10s 被 <10s 样本口径丢弃的帧数（进程累计，HarnessReset 才清零；生产不复位）。</summary>
+        public static long S2DroppedLongFrames;
+        /// <summary>T21 2B 长帧记账：上行累计秒数（double 秒累加 dt；jsonl 汇总行换算微秒整数）。</summary>
+        public static double S2DroppedLongSec;
+        private static long s2sumBaseFrames; // T21 2B：jsonl 分片基线（EnsureOpen 打开时快照汇总行写本分片增量）
+        private static double s2sumBaseSec;
         public static long MetaCalls, MetaTicks;
         /// <summary>文件通道是否已自我熔断（fail-closed 后不再尝试开文件）。</summary>
         public static bool S2Dead { get { return s2dead; } }
@@ -640,6 +672,7 @@ namespace RimLean
                 schedPrev = s2lastScheduled;
                 float dt = rt - s2lastRealtime;
                 if (dt >= 0f && dt < 10f) { S2LastFrameMs = dt * 1000f; S2FrameMsSum += S2LastFrameMs; }
+                else if (dt >= 10f) { S2DroppedLongFrames++; S2DroppedLongSec += dt; } // T21 2B 唯一记账点（首帧/换档帧不走此支，dt<0 不计）
                 S2TicksScheduled += schedPrev;
                 S2TicksCompleted += completed;
                 if (schedPrev > 0 && completed < schedPrev) S2UnderrunFrames++;   // 逐帧判别式，非窗均值
@@ -791,6 +824,7 @@ namespace RimLean
                 S2FileOps++; s2writer = new StreamWriter(S2Path, false, new UTF8Encoding(false));
                 s2writer.NewLine = "\n";
                 s2bytes = 0; s2len = 0; s2nextFlush = s2lastRealtime + 1f;
+                s2sumBaseFrames = S2DroppedLongFrames; s2sumBaseSec = S2DroppedLongSec; // T21 2B：分片基线
                 WriteHeader();
                 TrimOld();
                 return true;
@@ -839,6 +873,26 @@ namespace RimLean
                             // ★ R1：这里丢的是**事件块** s2ring[s2len .. s2len+evn)，帧行本身仍会写出。
                             if (s2bytes + s2len + evn > MaxFileBytes) { S2DroppedBatches++; S2DroppedLines += CountRingLines(s2len, evn); }
                             else s2len += evn;
+                        }
+                        // T21 2B 长帧汇总行：本分片增量（当前值−分片基线），与事件块同一容量判；
+                        // 超限计丢批+丢行。帧行 10 键不变式不动（独立行、独立写入点，共用 CloseCollect 咽喉）。
+                        if (s2ring != null)
+                        {
+                            long dFrames = S2DroppedLongFrames - s2sumBaseFrames;
+                            long dUs = (long)((S2DroppedLongSec - s2sumBaseSec) * 1000000.0);
+                            if (dFrames < 0) dFrames = 0;
+                            if (dUs < 0) dUs = 0;
+                            if (s2len + 128 > RingChars || s2bytes + s2len + 128 > MaxFileBytes) { S2DroppedBatches++; S2DroppedLines++; }
+                            else
+                            {
+                                int sp = s2len;
+                                sp = PutLit(s2ring, sp, "{\"k\":\"sum\",\"dropped_long_frames\":");
+                                sp = PutLong(s2ring, sp, dFrames);
+                                sp = PutLit(s2ring, sp, ",\"dropped_long_sec_us\":");
+                                sp = PutLong(s2ring, sp, dUs);
+                                sp = PutLit(s2ring, sp, "}\n");
+                                s2len = sp;
+                            }
                         }
                         ModuleProbe.ResetEvents();
                         if (s2len > 0) { S2Writes++; s2writer.Write(s2ring, 0, s2len); s2bytes += s2len; s2len = 0; }
@@ -1387,7 +1441,7 @@ namespace RimLean
                 + "dedup_by_key_still_applies_but_same_ModuleState_blocks_only_once\"");
             sb.Append(",\"pend_010\":\"SchemaVersion v2→v3：PEND-010 尚无结论，按默认接受作废；v2 与 v3 不可 join\"");
             sb.Append(",\"coexist_policy_version\":\"").Append(CoexistPolicy.PolicyVersion).Append('"');
-            sb.Append(",\"zero_not_inactive\":\"各计数字段为窗口计数；读数 0 仅表示本窗口无对应事件，不等于模块未运行，未运行与否以 StateField（Active/Blocked）为准\"");
+            sb.Append(",\"zero_not_inactive\":\"各计数字段为会话累计（换Game/Release清零）；读数 0 仅表示本会话该通道无对应事件，不等于模块未运行，未运行与否以 StateField（Active/Blocked）为准\"");
             sb.Append(",\"ab_mask_hex\":\"0x");
             // ⚠ ab_mask_hex 只装 6 个掩码字里的第 0 个（bit 0..63），不是全掩码；
             //   完整位计数见 ab_mask_bits。
@@ -1409,6 +1463,7 @@ namespace RimLean
             ModuleProbe.AppendSlotReadings(sb);
             sb.Append(",\"max_bytes\":").Append(MaxFileBytes.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"max_files\":").Append(MaxRotatedFiles.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"sum_keys\":\"k=sum;dropped_long_frames;dropped_long_sec_us\""); // T21 2B：仅声明键名，不写数值（彼时开局值）
             sb.Append('}');
             S2FileOps++; s2writer.WriteLine(sb.ToString());
             // 原先漏计首行末尾那个换行符（1 B）⇒ 潜伏 off-by-one，容量判定会白送 1 B 额度。
@@ -1440,6 +1495,7 @@ namespace RimLean
             s2len = 0; s2bytes = 0; s2turn = 0; s2dead = false; s2rotatePending = false;
             S2FileOps = 0; S2Writes = 0; S2Flushes = 0; S2WrittenLines = 0; S2DroppedLines = 0; S2DroppedBatches = 0; S2Rotations = 0; S2CloseFailures = 0; S2EvNoteFailed = 0; S2Path = null; S2LastError = "";
             S2Frames = 0; S2TicksScheduled = 0; S2TicksCompleted = 0; S2UnderrunFrames = 0; S2FrameMsSum = 0f; S2LastFrameMs = 0f;
+            S2DroppedLongFrames = 0; S2DroppedLongSec = 0.0; s2sumBaseFrames = 0; s2sumBaseSec = 0.0; // T21 2B 长帧记账复位（夹具用）
             s2tickBaseSet = false; s2lastGameTicks = 0; s2lastScheduled = 0; s2lastRealtime = 0f; s2nextFlush = 0f;
             MetaCalls = 0; MetaTicks = 0; s2lastMetaCalls = 0; s2lastMetaTicks = 0;
             s_errCounts.Clear(); s_errTotal = 0; s_errWritten = 0; s_errSuppressed = 0; s_errOverflow = 0; s_errWriteFail = 0; s_errReentrant = 0;

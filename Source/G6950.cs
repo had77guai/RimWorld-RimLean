@@ -163,7 +163,7 @@ namespace RimLean
 
         private static long calls, hits, misses, rebuilds, faults;
         // 探针槽位：Slot = manifest 行号（393），打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 392;
+        private const int Slot = 390;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -232,8 +232,8 @@ namespace RimLean
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
             if (post == null || post.ReturnType != typeof(void)) return "G6950 anchor fail: Postfix signature.";
             ParameterInfo[] ops = post.GetParameters();
-            if (ops.Length != 3 || ops[0].ParameterType != typeof(Ideo) ||
-                ops[1].ParameterType != typeof(ThoughtDef) || ops[2].ParameterType != typeof(Precept))
+            if (ops.Length != 4 || ops[0].ParameterType != typeof(Ideo) ||
+                ops[1].ParameterType != typeof(ThoughtDef) || ops[2].ParameterType != typeof(Precept) || ops[3].ParameterType != typeof(bool))
                 return "G6950 anchor fail: Postfix not (Ideo, ThoughtDef, Precept)->void.";
 
             if (AccessTools.Method(typeof(Ideo), SyntheticMember,
@@ -248,8 +248,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            if (State == null) { if (meter) ModuleProbe.Fallback(Slot); return true; }
-            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             calls++;
             try
             {
@@ -306,10 +305,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Ideo __instance, ThoughtDef def, Precept __result)
+        private static void Postfix(Ideo __instance, ThoughtDef def, Precept __result, bool __runOriginal)
         {
-            if (State == null) return;
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (!EnsureResolved()) return;

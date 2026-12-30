@@ -232,14 +232,10 @@
   <RimLean.Mod.N5.Desc>本刻没有任何健康状况需要处理时直接跳过逐个检查；实际耗时尚未实测，不承诺帧率变化。</RimLean.Mod.N5.Desc>
   <RimLean.Mod.N6.Title>任务目标预订检查合并重复全表查询</RimLean.Mod.N6.Title>
   <RimLean.Mod.N6.Desc>同一目标是否已被预订在一次检查内只查一次，后续直接复用已有结论。</RimLean.Mod.N6.Desc>
-  <RimLean.Mod.R07.Title>清扫工作找不到活时有界等待后再重试</RimLean.Mod.R07.Title>
-  <RimLean.Mod.R07.Desc>开启后，清扫专责小人找不到清扫活时不再立刻转去闲逛，而是先在原地等15到29刻再找一次，省掉注定落空的闲逛工作。注意，这会改变看得见的行为：小人可能原地多站一会儿，之后的闲逛路线和随机动作与原版不同。只对工作只有清扫、无伤无病等少数情况生效，其余仍走原版。首次启用时需确认同意。</RimLean.Mod.R07.Desc>
   <RimLean.Mod.R09.Title>世界技能衰减在原定时刻纯数值计算（默认关闭）</RimLean.Mod.R09.Title>
   <RimLean.Mod.R09.Desc>默认关闭。世界刻推进技能衰减时，在原定时刻只做纯数值计算并写回经验变化，数值不合规时保持原值不写入，不改变衰减发生时刻与最终经验。若游戏里有其他模组改动衰减幅度，本模块整条让路交还原版，这种情况下等于没有开启。</RimLean.Mod.R09.Desc>
   <RimLean.Mod.R22.Title>种植候选区域按原有顺序建类型索引</RimLean.Mod.R22.Title>
   <RimLean.Mod.R22.Desc>按区域类型快速定位种植与储物候选格，区域越多工作分配越快，且保持原有候选顺序。</RimLean.Mod.R22.Desc>
-  <RimLean.Mod.R27.Title>普通求职找不到工作时有界等待后重试</RimLean.Mod.R27.Title>
-  <RimLean.Mod.R27.Desc>非紧急求职找不到可做工作时先等待至多一小段时间再重试；能省多少取决于等候刻数，尚未实测。</RimLean.Mod.R27.Desc>
   <RimLean.Mod.G04.Title>附近无敌人结论缓存，避免反复区域遍历</RimLean.Mod.G04.Title>
   <RimLean.Mod.G04.Desc>已确认附近无敌人后后续询问直接返回该结论，省下一整轮区域图广度遍历与沿途逐个敌我判定。</RimLean.Mod.G04.Desc>
   <RimLean.Mod.G40.Title>聚会落位直接扫描候选格，不再分配临时对象</RimLean.Mod.G40.Title>

@@ -143,7 +143,7 @@ namespace RimLean
 
         private static long builds, hits, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(374)，打点见 Prefix + GetOrBuild（物化缓存命中/构建）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 374;
+        private const int Slot = 372;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -92,7 +92,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8032.D7.6.genepack-complexity-generation-cache.v1";
-        private const int Slot = 539;
+        private const int Slot = 537;
 
         public const string ContractDescription =
             "安全阀：仅在 1.7 实测形态（MaxComplexity codeSize=94/实例 int/指令首 1C 末 2A/ret×1/call×5/callvirt×3/ldsfld×1/ldfld×1/IL=7E/IL=17/IL=15/IL=28；" +

@@ -91,7 +91,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号(721)，四处计数见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 720;
+        private const int Slot = 718;
         public const string ContractId = "G9264.VC-RH-COMP_ACTIVITY_INSPECT_STRING.refuel-inspect-memo.v1";
         public const string ContractDescription =
             "改什么：可燃料组件的检视串每次调用都在重新查译文、格式化数字并拼接整串。\n"
@@ -534,8 +534,9 @@ if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             }
         }
 
-        private static void Postfix(CompRefuelable __instance, string __result)
+        private static void Postfix(CompRefuelable __instance, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (pendingShadow != null)
             {
                 string expected = pendingShadow;

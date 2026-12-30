@@ -97,7 +97,7 @@ namespace RimLean
     public static class G2251
     {
         public static ModuleState State;
-        private const int Slot = 262;
+        private const int Slot = 260;
         public const string ContractId = "G2251.D4.2.freeze-room-gate.v1";
 
         /// ⚠ 2026-10-18 补记：本方法曾经漏写（设计规格要求的五件套中以下一项

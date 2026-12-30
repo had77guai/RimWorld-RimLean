@@ -23,7 +23,7 @@ namespace RimLean
     public static class G9224
     {
         public static ModuleState State;
-        private const int Slot = 805;
+        private const int Slot = 803;
         public const string ContractId = "G9224.ModContentHolder.ReloadAll.v1";
         public const string ContractDescription = "已退役，不生效。开启也不会生效，本模块不提供优化。原想在音频、纹理和文本内容重载时一次算出路径键、减少逐段拼接，但当前游戏版本中没有找到可安全替换的形态，所以不会改变加载结果。";
 

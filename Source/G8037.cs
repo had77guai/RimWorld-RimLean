@@ -135,7 +135,7 @@ namespace RimLean
         private static bool s_windowActive;
         private static long reads, hits, fallbacks, rewrites, nops, faults;
         // ★ RimLean 探针：Slot=manifest 行号(541)，打点见替换方法 BeginMapRead/CachedMapRead（Probe.S2SlotsReady 门控；无运行时 guard⇒fallback 不适用）。
-        private const int Slot = 540;
+        private const int Slot = 538;
 
         public static void Bind(ModuleState state) { State = state; }
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }

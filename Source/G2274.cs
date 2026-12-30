@@ -91,7 +91,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针四槽:Slot=manifest行269,带门打点见 Prefix。
-        private const int Slot = 268;
+        private const int Slot = 266;
         public const string ContractId = "G2274.D9.4.bestkindlabel-samearg-memo.v1";
 
         /// ⚠ 与全部既有模块同形：ModuleProbe 的 ManifestRow 用 nameof(G2274.Bind) 锚它，缺了整个 dll 编不出来。
@@ -395,8 +395,9 @@ namespace RimLean
         //   而我们把改后的值存进缓存，下一帧就会把别人的加工结果当成原版基线 ⇒ 缓存被污染。
         [HarmonyPostfix]
         [HarmonyPriority(Priority.First)]
-        private static void Postfix(object[] __args, string __result)
+        private static void Postfix(object[] __args, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__args == null || __args.Length != 5) return;

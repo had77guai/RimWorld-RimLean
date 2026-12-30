@@ -154,7 +154,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(235)，打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 234;
+        private const int Slot = 232;
 
         // ── 补丁目标：只挂 WouldBeRestingAt —— RestingNowAt 只是转发，挂了它省不到三角函数 ──
         private static MethodBase Target()
@@ -257,9 +257,9 @@ namespace RimLean
         }
 
         // ── 后缀：原版跑完 ⇒ 写入记忆 ──
-        private static void PostfixMemo(PlanetTile tile, long ticksAbs, bool __result)
+        private static void PostfixMemo(PlanetTile tile, long ticksAbs, bool __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (!tile.Valid) return;

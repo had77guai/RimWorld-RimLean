@@ -120,7 +120,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针槽位：模块清单第 698 行；打点位置见本模块补丁（Entered=入口 / Fallback=放行原版 / Hit=生效 / Miss=未生效；异常路径不计）。
-        private const int Slot = 697;
+        private const int Slot = 695;
 
         public const string ContractId = "G9019.VC-RH-PROFILER_ALLOC_TABLE.WriteFooter.footer-cache.v1";
         public const string ContractDescription =
@@ -240,8 +240,8 @@ namespace RimLean
             MethodInfo post = typeof(G9019).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
             if (post == null) return "G9019 Postfix 方法缺失";
             ParameterInfo[] qp = post.GetParameters();
-            if (qp.Length != 2 || qp[0].Name != "__instance" || qp[1].Name != "__state")
-                return "G9019 Postfix 形参形态异常：应当是 (__instance, __state)";
+            if (qp.Length != 3 || qp[0].Name != "__instance" || qp[1].Name != "__state" || qp[2].Name != "__runOriginal" || qp[2].ParameterType != typeof(bool))
+                return "G9019 Postfix 形参形态异常：应当是 (__instance, __state, __runOriginal)";
 
             return CheckIlShape(mi);
         }
@@ -425,8 +425,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(object __instance, FooterKey __state)
+        private static void Postfix(object __instance, FooterKey __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!__state.Valid || __instance == null) return;
             try
             {

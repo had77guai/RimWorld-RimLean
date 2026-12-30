@@ -75,7 +75,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针：Slot=清单行号(846)；Entered/Miss/Hit/Fallback 四个计数点见 Prefix（由 Probe.S2SlotsReady 门控）。
-        private const int Slot = 845;
+        private const int Slot = 843;
 
         public const string ContractId = "G9090.VC-RH-PROFILER_TYPE_NAME_FORMAT.appendsegments-segment-cache.v1";
 

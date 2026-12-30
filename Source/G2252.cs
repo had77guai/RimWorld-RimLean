@@ -89,7 +89,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针槽：Slot=263，带门打点见 PrefixColumns。
-        private const int Slot = 263;
+        private const int Slot = 261;
         public const string ContractId = "G2252.D9.4.columns-epoch-memo.v1";
 
         /// 运行时降级门入口。缺它 ⇒ ModuleProbe 登记行 nameof(G2252.Bind) 编译不过（CS0117）。

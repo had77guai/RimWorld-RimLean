@@ -149,7 +149,7 @@ namespace RimLean
 
         private static long hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号（297）；打点在本模块补丁决策方法自身内（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 296;
+        private const int Slot = 294;
 
         // ── 帧级 + 选择态记忆 ──
         private static bool memoValid;
@@ -318,8 +318,9 @@ namespace RimLean
         [HarmonyPostfix]
         private static void Postfix(RimWorld.MainTabWindow_Inspect __instance,
                                     ref IEnumerable<InspectTabBase> __result,
-                                    int __state, Exception __exception)
+                                    int __state, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state != 0) return;
             if (__exception != null) return;
             try

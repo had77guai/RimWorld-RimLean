@@ -68,7 +68,7 @@ namespace RimLean
     public static class G2438
     {
         public static ModuleState State;
-        private const int Slot = 339;
+        private const int Slot = 337;
         public const string ContractId = "G2438.D9.5.selector-click-params-static.v1";
 
         public static string ContractDescription =

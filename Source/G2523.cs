@@ -154,7 +154,7 @@ namespace RimLean
         private static bool resolved;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（317）；打点见BucketContains（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 316;
+        private const int Slot = 314;
         private static long calls, hits, misses, faults;
         private static int lastTransHits;
         public static int LastAnchorHits, LastNegAnchorHits;

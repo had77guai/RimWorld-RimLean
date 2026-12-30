@@ -157,7 +157,7 @@ namespace RimLean
 
         private static long calls, hits, misses, skipped, overflows, faults;
         // ★ 探针槽：Slot=manifest 行号(240)，四槽真实分支见 PrefixSpawned/PrefixDespawned 与 ShouldSkipEmptyToil。
-        private const int Slot = 239;
+        private const int Slot = 237;
 
         public static void Bind(ModuleState state) { State = state; }
 

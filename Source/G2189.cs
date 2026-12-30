@@ -115,7 +115,7 @@ namespace RimLean
     public static class G2189
     {
         public static ModuleState State;
-        private const int Slot = 255;
+        private const int Slot = 253;
         public const string ContractId = "G2189.D4.4.free-colonist-count-direct.v1";
         public const string ContractDescription =
             "消除的成本（D4.4-G17-019，评级 Y3/J2/F?/T3）：\n" +

@@ -24,7 +24,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 性能探针：Slot=599（对应模块清单行号），打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 599;
+        private const int Slot = 597;
         public const string ContractId = "G9200.VC-W13R.mod-dds-swap-bgr-to-rgb-wordwise.v1";
 
         public const string ContractDescription =

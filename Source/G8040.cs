@@ -111,7 +111,7 @@ namespace RimLean
 
         private static long skipped, evaluated, faults, nops, rewrites;
         // ★ 高灵敏度探针：Slot=451（模块清单序号），四个打点见替换方法 IsSatisfiedFast（Probe.S2SlotsReady 门控；异常预检查路径不计槽）。
-        private const int Slot = 451;
+        private const int Slot = 449;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -133,7 +133,7 @@ namespace RimLean
         // ★ 计量。Slot = manifest 行号 51（编译期常量，不触达 ModuleProbe 静态构造）；
         //   行号漂移由 ModuleProbe.SelfCheck 在加载期指名报错。S2SlotsReady 门：自检未过 ⇒
         
-        private const int Slot = 50;
+        private const int Slot = 48;
         public static void Install(Harmony harmony)
         {
             harmony.Patch(Targets()[0],

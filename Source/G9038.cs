@@ -71,7 +71,7 @@ namespace RimLean
     public static class G9038
     {
         public static ModuleState State;
-        private const int Slot = 699;
+        private const int Slot = 697;
         public const string ContractId = "G9038.VC-RH-ANIMATION-KEYFRAME-LINEAR-SCAN.keyframes-lower-bound.v1";
         public const string ContractDescription =
             "改什么：动画播放时，每个渲染帧、每个身体部件都要在关键帧表里按当前 tick 找一个关键帧。\n"
@@ -378,8 +378,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(ref Keyframe __result)
+        private static void Postfix(ref Keyframe __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!pendingValid) return;
             pendingValid = false;
             if (fastDisabled) return;

@@ -79,7 +79,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8025.D6.2.recttrigger-percell-guard-cache.v1";
-        private const int Slot = 448;
+        private const int Slot = 446;
 
         
         // 任一锚点漂移、State.Blocked、字段缺失或异常 ⇒ 一律 fail-open 回退原版查表 / Validate 返回非 null 自 Block，绝不 false 跳过、绝不抛。

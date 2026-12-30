@@ -67,7 +67,7 @@ namespace RimLean
     public static class G9260
     {
         public static ModuleState State;
-        private const int Slot = 770;
+        private const int Slot = 768;
         public const string ContractId = "G9260.CompInteractable.InspectStringMemo.v1";
         public const string ContractDescription =
             "承载可互动组件检视串的完整拼接：基类文本、冷却剩余时长、仅冷却未暂停提示、props 检视文本或须由殖民者激活提示、以及未激活时的激活进度或剩余秒数，全部经译文与首字母大写后逐字拼接到一条检视串。本模块以 ConditionalWeakTable 按实例弱引用保存上一次原方法产出的成品串，命中键为指纹快照：props 对象及两个文本字段引用、三个布尔字段、OnCooldown 与冷却时才读取的 CanCooldown 及冷却精确 tick、Active，以及进度分支才取的剩余秒数桶或进度精确值，外加当前语言引用与 DevMode。指纹全等即回填同一不可变字符串实例并跳过原体；任一分量变化即放行原体重算并由后置刷新缓存，后置还会复算指纹，执行期间变化则不写。基类段当前恒为空文本，结构由校验机械断言。安全阀：前后置全程捕获异常并回落原生执行。";

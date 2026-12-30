@@ -85,7 +85,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=411，四槽打点见 AccumulateMeshDirty（Transpiler 替换体，Probe.S2SlotsReady 门控）。
-        private const int Slot = 411;
+        private const int Slot = 409;
         public const string ContractId = "G7006.D1.5.00045.glow-dirtycell-meshdirty-section-batch.v1";
 
         public const string ContractDescription =

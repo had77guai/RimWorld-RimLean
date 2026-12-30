@@ -155,7 +155,7 @@ namespace RimLean
         private static int resolved; // 0=untried 1=ok 2=failed
         private static long faults, guards;
         // Probe slot 639: sampled in the SkipPercent/SkipConcat helpers (gated by Probe.S2SlotsReady; the replacement body has no Gate check, so no fallback count applies).
-        private const int Slot = 638;
+        private const int Slot = 636;
 
         public static void Bind(ModuleState state) { State = state; }
 

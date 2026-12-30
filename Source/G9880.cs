@@ -36,7 +36,7 @@ namespace RimLean
     public static class G9880
     {
         public static ModuleState State;
-        private const int Slot = 517;
+        private const int Slot = 515;
         public const string ContractId = "G9880.D13.6.parameterless-constructor-delegate-cache.v1";
 
         // 合同首句：本模块消除 D13.6 所列工厂链每次创建对象时的 Activator 无参反射构造税。

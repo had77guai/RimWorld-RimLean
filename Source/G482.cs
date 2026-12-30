@@ -119,7 +119,7 @@ namespace RimLean
 
         private static readonly Dictionary<string, Entry> memo = new Dictionary<string, Entry>();
         private static int hits, misses, faults, clears;
-        private const int Slot = 106;
+        private const int Slot = 104;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -127,7 +127,7 @@ namespace RimLean
         // 私有字段（≥2，CS0169 规避；由 Stats/Clear/Transpiler/helper 引用）。
         private static long rewrites, nops, faults, checks;
 
-        private const int Slot = 644;
+        private const int Slot = 642;
 
         public static void Bind(ModuleState state) { State = state; }
 

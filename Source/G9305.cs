@@ -28,7 +28,7 @@ namespace RimLean
     public static class G9305
     {
         public static ModuleState State;
-        private const int Slot = 886;
+        private const int Slot = 884;
 
         public const string ContractId = "G9305.Waylith.material-texture-slot-equals.v1";
 

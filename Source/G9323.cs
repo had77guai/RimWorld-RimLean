@@ -26,7 +26,7 @@ namespace RimLean
     public static class G9323
     {
         public static ModuleState State;
-        private const int Slot = 633;
+        private const int Slot = 631;
 
         public const string ContractId = "G9323.Waylith.shader-layout-location-span-scan.v1";
 

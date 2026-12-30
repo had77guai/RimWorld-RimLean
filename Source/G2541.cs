@@ -251,7 +251,7 @@ namespace RimLean
 
         // 静态字段一律不给初值 ⇒ 不生成 .cctor
         // ★ RimLean 特敏探针：Slot=manifest行号（332）；打点见CollectNaturallyHealable/CollectTendedAndHealing（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 331;
+        private const int Slot = 329;
         private static long rewrites, passthru, faults;
 
         public static void Bind(ModuleState state) { State = state; }

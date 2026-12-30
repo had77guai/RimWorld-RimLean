@@ -87,7 +87,7 @@ namespace RimLean
         [ThreadStatic] private static long curKey;
         [ThreadStatic] private static bool curValid;
 
-        private const int Slot = 694;
+        private const int Slot = 692;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -127,7 +127,7 @@ namespace RimLean
             internal MethodInfo Closed;
         }
 
-        private const int Slot = 535;
+        private const int Slot = 533;
 
         public static void Bind(ModuleState state) { State = state; }
 

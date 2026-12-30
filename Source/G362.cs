@@ -151,7 +151,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ 探针计数槽：Slot=清单行号(95)；计数点见Transpiler运行时替身EvaluateAndStash(写侧记账成功=Hit)/ReuseOrEvaluate(复用命中=Hit,槽位不匹配退回真调=Miss)：Entered=两替身入口；两替身内无Gate守卫(门只在Transpiler安装期判Blocked)⇒fallback不适用；Prefix_ClearMemo为入口清槽簿记不计数，catch不计。
-        private const int Slot = 94;
+        private const int Slot = 92;
 
         // ── Targets ───────────────────────────────────────────────────────────
         public static MethodBase[] Targets()

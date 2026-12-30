@@ -138,7 +138,7 @@ namespace RimLean
         // 私有字段（≥2，CS0169 规避；由 Stats/Prefix/wrap 引用）。
         private static long rewrites, nops, faults, checks;
         // ★ RimLean 特敏探针：Slot=manifest行号(465)，四槽真实分支见 Prefix1/Prefix2/Prefix3。
-        private const int Slot = 464;
+        private const int Slot = 462;
 
         // [ThreadStatic] 栈：每线程独立，零堆分配，承载当次 processor（save/restore 重入安全）。
         [ThreadStatic] private static object[] s_stack;

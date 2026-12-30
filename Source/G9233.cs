@@ -69,7 +69,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号(607)，打点见 MaxCornerByDistanceToEdge/CachedCenterCell（Transpiler 替换体，运行时被调用）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 606;
+        private const int Slot = 604;
 
         public const string ContractId = "G9233.VC-RH-SKETCH_ROOM_LAYOUT_RESOLVE.spacegen-maxcorner-center.v1";
 

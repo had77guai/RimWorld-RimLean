@@ -138,7 +138,7 @@ namespace RimLean
 
         private static long rewrites, nops, faults, guards, checkedCalls, hits;
         // ★ RimLean 探针：Slot=manifest 行号(467)，三个计数分支见 PickRandomColonistBuilding（Transpiler 织入替身）。
-        private const int Slot = 466;
+        private const int Slot = 464;
         private static bool gateOpen = true;
 
         public static void Bind(ModuleState state) { State = state; }

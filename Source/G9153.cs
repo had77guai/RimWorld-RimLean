@@ -29,7 +29,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（741）；打点见本模块补丁决策/替身方法（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 740;
+        private const int Slot = 738;
         public const string ContractId = "G9153.Ability.GizmoExtraLabelMemo.v1";
         public const string ContractDescription =
             "承载 ExactKey Assembly-CSharp::RimWorld.Ability::get_GizmoExtraLabel@0x06007DCB: 以 ConditionalWeakTable<Ability, CachedLabel> 按实例缓存已构建的充能标签串, 命中即返回缓存并跳过原生构建; 版本戳=(charges, maxCharges, 当前 CultureInfo 引用), maxCharges<=0(UsesCharges=false) 时一律回落原生返回 null 且不缓存; string 不可变、唯一调用方为瞬时 UI 读取, 不入 ExposeData; 任意异常回落原生执行。";
@@ -378,8 +378,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(Ability __instance, string __result, long __state)
+        private static void Postfix(Ability __instance, string __result, long __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state == 0L || __result == null || __instance == null) return;
             try
             {

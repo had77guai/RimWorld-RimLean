@@ -90,7 +90,7 @@ namespace RimLean
     public static class G2442
     {
         public static ModuleState State;
-        private const int Slot = 342;
+        private const int Slot = 340;
         public const string ContractId = "G2442.D9.5.dragbox-screenrect-callscope-memo.v1";
 
         public const string ContractDescription =

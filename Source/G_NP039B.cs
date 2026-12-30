@@ -26,7 +26,7 @@ namespace RimLean
     public static class G_NP039B
     {
         public static ModuleState State;
-        private const int Slot = 530;
+        private const int Slot = 528;
         public const string ContractId = "G_NP039B.D8.6.flicker-probe-memo.v1";
         public static string ContractDescription =
             "消除这部分成本：Graphic_Flicker.DrawWorker 每次绘制做 " +

@@ -106,7 +106,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // RimLean 特敏探针：Slot=manifest行号（460），打点在改写织入的助手 AnyBlockedByAdjacency（真实每调用路径）。
-        private const int Slot = 459;
+        private const int Slot = 457;
         public const string ContractId = "G8060.D12.2.cultivatedplants-adjacency-any-structloop.v1";
 
         

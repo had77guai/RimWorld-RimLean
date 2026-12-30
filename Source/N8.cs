@@ -249,6 +249,7 @@ namespace RimLean
         // ==========================================================================
         public static bool UsesOutdoorTemperature(Room __instance, ref bool __result)
         {
+            if (!Gate.CanUse(State)) return true;
             // ★ 探针计量：缓存命中⇒Hit；缓存未命中⇒Miss。
             //   ⚠ 本钩子体内**没有模块级 guard**（模块让路判定在 TryGetFlag 内部），
             
@@ -269,8 +270,9 @@ namespace RimLean
             return true;                           // 未命中：走原版
         }
 
-        public static void UsesOutdoorTemperatureAfter(Room __instance, bool __result)
+        public static void UsesOutdoorTemperatureAfter(Room __instance, bool __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             // ★ 探针计量：独立「每调用点」。本后缀是「原版算完记回缓存」，只有一条出路⇒Hit。
             bool meter = Probe.S2SlotsReady;
             if (meter) { ModuleProbe.Entered(Slot); ModuleProbe.Hit(Slot); }
@@ -283,6 +285,7 @@ namespace RimLean
         // ==========================================================================
         public static bool SnowRate(WeatherManager __instance, ref float __result)
         {
+            if (!Gate.CanUse(State)) return true;
             // ★ 探针计量：同 UsesOutdoorTemperature —— 命中⇒Hit；未命中⇒Miss；本体内无模块级 guard。
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
@@ -301,8 +304,9 @@ namespace RimLean
             return true;
         }
 
-        public static void SnowRateAfter(WeatherManager __instance, float __result)
+        public static void SnowRateAfter(WeatherManager __instance, float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             bool meter = Probe.S2SlotsReady;
             if (meter) { ModuleProbe.Entered(Slot); ModuleProbe.Hit(Slot); }
             SetValue(__instance, SlotSnowRate, __result);
@@ -310,6 +314,7 @@ namespace RimLean
 
         public static bool RainRate(WeatherManager __instance, ref float __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             float cached;
@@ -327,8 +332,9 @@ namespace RimLean
             return true;
         }
 
-        public static void RainRateAfter(WeatherManager __instance, float __result)
+        public static void RainRateAfter(WeatherManager __instance, float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             bool meter = Probe.S2SlotsReady;
             if (meter) { ModuleProbe.Entered(Slot); ModuleProbe.Hit(Slot); }
             SetValue(__instance, SlotRainRate, __result);
@@ -336,6 +342,7 @@ namespace RimLean
 
         public static bool SandRate(WeatherManager __instance, ref float __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             float cached;
@@ -353,8 +360,9 @@ namespace RimLean
             return true;
         }
 
-        public static void SandRateAfter(WeatherManager __instance, float __result)
+        public static void SandRateAfter(WeatherManager __instance, float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             bool meter = Probe.S2SlotsReady;
             if (meter) { ModuleProbe.Entered(Slot); ModuleProbe.Hit(Slot); }
             SetValue(__instance, SlotSandRate, __result);

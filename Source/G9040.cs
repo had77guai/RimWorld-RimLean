@@ -27,7 +27,7 @@ namespace RimLean
     public static class G9040
     {
         public static ModuleState State;
-        private const int Slot = 503;
+        private const int Slot = 501;
         public const string ContractId = "G9040.D13.4.glowpool-glowerindex-sidecar.v1";
         public const string BehaviorRisk = "MEDIUM";
 
@@ -339,9 +339,9 @@ namespace RimLean
             catch (Exception e) { Fail("GetGlowerIndex.Prefix", e); return true; }
         }
 
-        private static void Postfix_GetGlowerIndex(GlowGrid __instance, CompGlower __0, int __result)
+        private static void Postfix_GetGlowerIndex(GlowGrid __instance, CompGlower __0, int __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__instance == null || __0 == null || __0.parent == null || LightsField == null) return;
@@ -552,9 +552,10 @@ namespace RimLean
             }
 
             [HarmonyPostfix]
-            private static void Postfix(GlowGrid __instance, CompGlower __0, int __result)
+            private static void Postfix(GlowGrid __instance, CompGlower __0, int __result, bool __runOriginal)
             {
-                Postfix_GetGlowerIndex(__instance, __0, __result);
+                if (!__runOriginal || !Gate.CanUse(State)) return;
+                Postfix_GetGlowerIndex(__instance, __0, __result, __runOriginal);
             }
         }
 

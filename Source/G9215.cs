@@ -55,7 +55,7 @@ namespace RimLean
         private static long rewrites;
         private static long guardedFallbacks;
         // 探针槽位：Slot=712（manifest 行号），真实分支见转译织入的常驻谓词 CellNotInUsedRects（结构性无 fallback）。
-        private const int Slot = 712;
+        private const int Slot = 710;
 
         private static void Resolve()
         {

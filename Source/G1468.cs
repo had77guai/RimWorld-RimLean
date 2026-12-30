@@ -79,7 +79,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 槽位（Slot）= manifest 行号。
-        private const int Slot = 174;
+        private const int Slot = 172;
         public const string ContractId = "G1468.D8.2.regenerate-visible-skip.v1";
 
         /// <summary>
@@ -347,6 +347,7 @@ namespace RimLean
         [HarmonyPriority(Priority.High)]
         internal static bool Prefix(MapDrawLayer __instance)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try

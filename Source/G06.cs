@@ -130,7 +130,7 @@ namespace RimLean
         private static long calls, skips, passes, clears, faults;
         private static long leaveCalls, leaveSkips;
         // 探针槽位：Slot = 模块清单行号（65）；记录位置见本模块的补丁决策方法（Entered=门控前入口 / Fallback=门控未启用而放行原方法 / Hit=生效 / Miss=尝试未生效；异常路径不计）。
-        private const int Slot = 64;
+        private const int Slot = 62;
 
         private sealed class RefEq : IEqualityComparer<Pawn>
         {
@@ -331,13 +331,13 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn pawn)
+        private static void Postfix(Pawn pawn, bool __runOriginal)
         {
             bool wasSkipped = skippedThisCall;
             skippedThisCall = false;
             if (wasSkipped) { unknownThisCall = false; return; }
             if (unknownThisCall) { unknownThisCall = false; isLeaveCheck = false; return; }
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             bool leave = isLeaveCheck;
             isLeaveCheck = false;
             try

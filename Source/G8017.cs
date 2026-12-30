@@ -77,7 +77,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8017.D7.3.partismissing-generational-memo.v1";
         // ★ RimLean 特敏探针：Slot=manifest行号（446）；打点见 PartIsMissingPrefix（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 445;
+        private const int Slot = 443;
 
         // 安全阀：仅在 1.7 实测形态与全部代际键锚点逐字成立时启用记忆门；任一漂移/Blocked/异常 ⇒ return true 放行原版。
         public static string ContractDescription =
@@ -181,6 +181,7 @@ namespace RimLean
             {
                 bool meter = Probe.S2SlotsReady;
                 if (meter) ModuleProbe.Entered(Slot);
+                if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
                 if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; } // 降级门：一律放行
                 if (__0 == null) { if (meter) ModuleProbe.Miss(Slot); return true; } // 空部件不入键（Dictionary 不接受 null 键），放行原版
                 object list; int count, version;
@@ -202,8 +203,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void PartIsMissingPostfix(object __instance, object __0, bool __result)
+        private static void PartIsMissingPostfix(object __instance, object __0, bool __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (State == null || !State.Active || State.Blocked) return;

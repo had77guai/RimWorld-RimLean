@@ -147,7 +147,7 @@ namespace RimLean
             "  ⇒ 8 条点名路径只作用 4 条 ⇒ 部分覆盖 ⇒ 按 D（行为风险 HIGH）判为不优化。\n" +
             "\n" +
             "── D11.1#00011（点名方法数 = 6）逐条 ──\n" +
-            "  ① Verse.Log::ErrorOnce          ⚠ 本模块**不打它**（已由 G527/R07/R27 处理，⛔ 不在本模块重复处理）；\n" +
+            "  ① Verse.Log::ErrorOnce          ⚠ 本模块**不打它**（已由 G527 处理，⛔ 不在本模块重复处理）；\n" +
             "     且空结果一律不写缓存 ⇒ 100 次松弛失败这条日志仍照原样每次打印，**诊断不被吞掉**\n" +
             "  ② RimWorld.IncidentCycleUtility::GenerateHitList       ✅ 已消除\n" +
             "  ③ RimWorld.IncidentCycleUtility::RelaxToSatisfyMinDiff ✅ 已消除（随体短路，\n" +
@@ -220,7 +220,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(237)，打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 236;
+        private const int Slot = 234;
 
         // ── 私有静态字段解析：解析不到就永远是 null ⇒ 前缀一律 return true（退化成不优化）──
         private static List<int> Hits

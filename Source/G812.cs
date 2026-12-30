@@ -157,7 +157,7 @@ namespace RimLean
         private static long hits, misses, invalidations, overflows, faults, noTick;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(136)，打点见 ElectricityPrefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 136;
+        private const int Slot = 134;
         public static void Bind(ModuleState state) { State = state; }
 
         // ── 节奏常量读取点（唯一来源；取不到就完全不缓存）───────────────────────

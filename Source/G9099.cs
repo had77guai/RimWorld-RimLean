@@ -62,7 +62,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号(804)，进入/命中/未命中/回退四类计数在 Prefix 打点（Probe.S2SlotsReady 门控）。
-        private const int Slot = 803;
+        private const int Slot = 801;
 
         public const string ContractId = "G9099.VC-RH-SOUND_SUSTAINER_OVERHEAD.maintain-single-read.v1";
 

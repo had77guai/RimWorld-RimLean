@@ -19,11 +19,12 @@ namespace RimLean
     //      本模块改成分份数上限 = 条目数 / MinItemsPerBatch，且不超过处理器数。
     //   2) 结果槽：官方用 lock 保护的 HashSet；
     
-    //   3) 失败处置：官方 GenThreading.ParallelForEach 在 worker 里吞掉异常只 Log.Error
-    //      并继续，调用方无从得知有条目没跑完，结果是残缺定义。
-    //      本模块改成统计实际跑完的条目数，跑不满即整批作废，
-    //      并对成功条目逐条做结构校验，任一条不满足就在 Apply 前整批作废，
-    //      用单线程原路重跑一遍。
+    //   3) 失败处置：官方 GenThreading.ParallelForEach 在 worker 里逐项捕获异常、
+    //      Log.Error("Error in ParallelForEach(): " + ex) 后继续跑同批其余项，
+    //      失败项不落地。本模块保持同一日志口径（反射 Invoke 的
+    //      TargetInvocationException 先解包再记，与宿主直调的原异常一致）；
+    //      异常项计为未解析、不串行重跑。仅结构前提不满足（无异常、成功声称
+    //      与字段实况不符）才在 Apply 前整批作废，用单线程原路重跑一遍。
     //
     // 回退登记（目标类型｜方法｜补丁方法短名｜宿主 DLL SHA256）：
     //   Verse.DirectXmlCrossRefLoader｜ResolveAllWantedCrossReferences(FailMode)｜N9.Prefix｜5cf1b5be399d5b1c9c56ca72c9d35b4ecf307feacf5859d04ac5a1aa5926356a
@@ -34,7 +35,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "N9.A1.load-crossref-3phase.v1";
-        public const string ContractDescription = "改什么：游戏读 mod 定义时要把定义里写的名字换成真正的对象。这一步原版已经分给多个工作线程在跑；本模块沿用原版同一套「多线程各自算、收拢结果、主线程落地」的做法，只改三点：待解析条目数低于本机实测的接管线时直接走原版不并行；把并行份数从原版的处理器核数降到实测更优的档，并按条目数摊薄；结果改为按下标写入不再加锁。\n好处：有限。本机静态实测显示，条目数达到 1024 以上时最优并行相对单线程为 1.10 倍，条目数低于 1024 时为净亏损，因此本模块把接管线设在 2048 并放行——这意味着绝大多数中小型 mod 列表下本模块什么也不做。\n代价：默认关闭。第三方 mod 提供的自定义定义若在这一步里做了只能在主线程做的事（取贴图、掷随机数、弹窗），在工作线程上会得到错误结果；本模块只能事后核对，不能事前拦住。遇到字典型待解析项时整批不接管，交回原版处理。接管时会额外占用若干工作线程。\n安全：接管前逐条确认类型全落在已知的两类里，出现不认识的类型就不接管、直接走原版；算完逐条核对结构前提（声称成功的必须真取到了东西、声称成功的列表必须没有剩下未解析项），任一条不满足立即作废并用单线程重跑；整批作废累计三次后，本模块在本次游戏进程内不再尝试接管，之后一律走原版，其中一次成功即把该计数清零；只要走原版以外的路径就一定停在本次调用内部，不会让半解析状态流出这一步。";
+        public const string ContractDescription = "改什么：游戏读 mod 定义时要把定义里写的名字换成真正的对象。这一步原版已经分给多个工作线程在跑；本模块沿用原版同一套「多线程各自算、收拢结果、主线程落地」的做法，只改三点：待解析条目数低于本机实测的接管线时直接走原版不并行；把并行份数从原版的处理器核数降到实测更优的档，并按条目数摊薄；结果改为按下标写入不再加锁。\n好处：有限。本机静态实测显示，条目数达到 1024 以上时最优并行相对单线程为 1.10 倍，条目数低于 1024 时为净亏损，因此本模块把接管线设在 2048 并放行——这意味着绝大多数中小型 mod 列表下本模块什么也不做。\n代价：默认关闭。第三方 mod 提供的自定义定义若在这一步里做了只能在主线程做的事（取贴图、掷随机数、弹窗），在工作线程上会得到错误结果；本模块只能事后核对，不能事前拦住。遇到字典型待解析项时整批不接管，交回原版处理。接管时会额外占用若干工作线程。\n安全：接管前逐条确认类型全落在已知的两类里，出现不认识的类型就不接管、直接走原版；算完逐条核对结构前提（声称成功的必须真取到了东西、声称成功的列表必须没有剩下未解析项），任一条不满足立即作废并用单线程重跑（工作线程抛异常的条目按原版口径逐项记错误日志后视为未解析，不重跑、不落地）；整批作废累计三次后，本模块在本次游戏进程内不再尝试接管，之后一律走原版，其中一次成功即把该计数清零；只要走原版以外的路径就一定停在本次调用内部，不会让半解析状态流出这一步。";
 
         // 接管线取自本机实测：
         
@@ -60,7 +61,7 @@ namespace RimLean
         private static Type objectRefType;
         private static bool nestedResolved;
 
-        private static long attempts, engaged, declined, rollbacks, faults;
+        private static long attempts, engaged, declined, rollbacks, faults, workerFaults;
         private static long lastCount, lastBatches, lastDone;
         
         /// 历史最大条目数：只做观测记录，不改任何阈值、不改行为。
@@ -256,12 +257,21 @@ namespace RimLean
                     {
                         object value = tryResolveMethod.Invoke(items[index], new object[] { failReportMode });
                         outcomes[index] = value is bool && (bool)value;
-                        Interlocked.Increment(ref done);
                     }
-                    catch (Exception)
+                    catch (Exception e)
                     {
-                        // 官方模板也会在这里吞掉异常继续跑；本模块不吞，
-                        // 靠 done 计数跑不满来发现它（见下发的浓度核对）。
+                        // 与宿主 GenThreading.ParallelForEach 同口径：逐项记日志后继续，
+                        // 失败项保持 outcomes=false 不落地；这里不静默吞异常。
+                        // 反射 Invoke 会把原异常包成 TargetInvocationException，先解包
+                        // 使日志内容与宿主直调同一原异常一致。
+                        Interlocked.Increment(ref workerFaults);
+                        Log.Error("Error in ParallelForEach(): " + Unwrap(e));
+                    }
+                    finally
+                    {
+                        // 尝试过的条目计数（与宿主 tasksDone 按批计数同口径），
+                        // 异常项也计入，避免把单项异常误判成整批未跑完。
+                        Interlocked.Increment(ref done);
                     }
                 }, batches);
                 watch.Stop();
@@ -281,13 +291,20 @@ namespace RimLean
             lastParallelMs = watch.Elapsed.TotalMilliseconds;
             lastDone = Interlocked.Read(ref done);
 
-            // 出库浓度核对：跑完数 + 逐条结构前提。任一项不满足 -> 作废并行结果，单线程重跑。
-            bool intact = lastDone == items.Count && Consistent(items, outcomes);
-            if (!intact)
+            // 出库浓度核对：逐条结构前提。任一项不满足 -> 作废并行结果，单线程重跑；
+            // 但若已有工作线程异常（已按宿主口径记日志、失败项按未解析处理），
+            // 不再串行重跑整批——重跑会让同一原异常重复记日志且改变失败项结局，与原版背离。
+            long workerFaultCount = Interlocked.Read(ref workerFaults);
+            bool intact = Consistent(items, outcomes);
+            if (!intact && workerFaultCount == 0)
             {
                 // 作废并重算 outcomes，但暂不落地：若 Guardian 在结算后判出宿主合同已变，
                 // 交由原版重跑更安全（两侧都能得到正确结论，而本侧已有一部分 wanter 被写过）。
                 SerialRerun(items, failReportMode, outcomes);
+            }
+            else if (workerFaultCount > 0)
+            {
+                lastReason = "工作线程异常" + workerFaultCount + "项（已按宿主口径记日志，失败项不落地不重跑）";
             }
             if (!Current(revision))
             {
@@ -320,6 +337,14 @@ namespace RimLean
         // 避免偶发的一次作废（例如瞬时线程池饥饿）把本模块永久钉在让步分支上。
         private static void rollbacksDoneReset()
         { Interlocked.Exchange(ref rollbacks, 0); }
+
+        // 反射 Invoke 抛出的 TargetInvocationException 解包为原异常，
+        // 使日志内容与宿主直调同一路径时记录的原异常一致。
+        private static Exception Unwrap(Exception e)
+        {
+            TargetInvocationException tie = e as TargetInvocationException;
+            return (tie != null && tie.InnerException != null) ? tie.InnerException : e;
+        }
 
         private static List<int> Indices(int count)
         {
@@ -370,7 +395,7 @@ namespace RimLean
         private static void SerialRerun(List<object> items, FailMode failReportMode, bool[] outcomes)
         {
             rollbacks++;
-            lastReason = lastDone == items.Count ? "结构前提不满足" : "并行段有条目未跑完";
+            lastReason = "结构前提不满足";
             Stopwatch watch = new Stopwatch();
             watch.Start();
             for (int i = 0; i < items.Count; i++)
@@ -380,9 +405,12 @@ namespace RimLean
                     object value = tryResolveMethod.Invoke(items[i], new object[] { failReportMode });
                     outcomes[i] = value is bool && (bool)value;
                 }
-                catch (Exception)
+                catch (Exception e)
                 {
+                    // 不静默吞：记日志后按未解析处理（串行重跑是本模块内部恢复路径，
+                    // 日志前缀与宿主并行模板区分，不冒充同一来源）。
                     outcomes[i] = false;
+                    Log.Error("N9 serial rerun failed: " + Unwrap(e));
                 }
             }
             watch.Stop();
@@ -413,6 +441,7 @@ namespace RimLean
             declined = 0;
             rollbacks = 0;
             faults = 0;
+            workerFaults = 0;
             lastCount = 0;
             maxCount = 0;                                        
             lastBatches = 0;

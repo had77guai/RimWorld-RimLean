@@ -69,7 +69,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（658）；打点=本类型自身方法内 Entered/Fallback/Hit/Miss（带 S2SlotsReady 门；catch 异常路不计）。
-        private const int Slot = 657;
+        private const int Slot = 655;
 
         public const string ContractId = "G9065.VC-RH-PAWN_DRAW_WOUND_CACHE.writecache-invariant-hoist.v1";
 

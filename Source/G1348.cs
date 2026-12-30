@@ -97,7 +97,7 @@ namespace RimLean
     public static class G1348
     {
         public static ModuleState State;
-        private const int Slot = 168;
+        private const int Slot = 166;
         public const string ContractId = "G1348.D8.1.color-only-layers-zero-coverage-earlyout.v1";
 
         /// <summary>

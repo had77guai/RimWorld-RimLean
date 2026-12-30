@@ -44,7 +44,7 @@ namespace RimLean
     public static class G9121
     {
         public static ModuleState State;
-        private const int Slot = 583;
+        private const int Slot = 581;
         // ★ 运行读数探针：Slot=manifest 行号 584；读数形态：Entered 入口 / guard 未通过记 Fallback / Hit 生效 / Miss 未生效，异常不计。
         public const string ContractId = "G9121.caravan-food-days-label.v1";
         public const string ContractDescription =

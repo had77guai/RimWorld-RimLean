@@ -44,7 +44,7 @@ namespace RimLean
     public static class G9308
     {
         public static ModuleState State;
-        private const int Slot = 681;
+        private const int Slot = 679;
 
         public const string ContractId = "G9308.Waylith.material-uniform-block-slot-gethashcode.v1";
 

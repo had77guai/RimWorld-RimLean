@@ -190,7 +190,7 @@ namespace RimLean
 
         private static long applied, skipped, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(495)，打点于CountGatedA/B 真实分支。
-        private const int Slot = 494;
+        private const int Slot = 492;
         private static string lastSkip = "";
         private static string anchorReport = "(未扫描)";
         private static string streamMismatch = "";

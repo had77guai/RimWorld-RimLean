@@ -130,7 +130,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 探针打点：Slot=manifest行号(99)；打点见 Prefix(get_NotFound)：Entered=入口 / Fallback=Gate假放行 / Hit=单例交付跳原getter(hits++，含自愈重建后交付)；无非catch未生效分支⇒miss不适用；catch异常放行不计。
-        private const int Slot = 98;
+        private const int Slot = 96;
 
         // ── Targets ───────────────────────────────────────────────────────────
         public static MethodBase[] Targets()

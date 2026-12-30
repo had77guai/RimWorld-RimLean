@@ -60,7 +60,7 @@ namespace RimLean
     public static class G9217
     {
         public static ModuleState State;
-        private const int Slot = 856;
+        private const int Slot = 854;
         public const string ContractId = "G9217.VC-RH-MAPGEN_STEP_CELL_SCAN.road-exit-water-cache.v1";
         public const string ContractDescription =
             "" +

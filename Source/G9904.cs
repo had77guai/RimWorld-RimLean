@@ -18,7 +18,7 @@ namespace RimLean
     public static class G9904
     {
         public static ModuleState State;
-        private const int Slot = 894;
+        private const int Slot = 892;
         public const string ContractId = "G9904.D13.3.marketvalue-calculable-recipe-lookup.v1";
         public const string ContractDescription =
             "改什么：StatWorker_MarketValue.CalculableRecipe(BuildableDef) 在 CostList 为空且 CostStuffCount<=0 时，原版每次线性扫描 DefDatabase<RecipeDef>.AllDefsListForReading，按首命中顺序检查 products.Count==1 且 thingDef==def，并要求首命中配方的全部 ingredients 为固定原料。\n" +

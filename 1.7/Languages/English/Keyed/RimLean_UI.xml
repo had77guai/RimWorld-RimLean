@@ -56,7 +56,7 @@ When off, each frame costs only one static bool branch, with no file writes or s
   <RimLean.UI.Action.AllOff.Label>Disable all</RimLean.UI.Action.AllOff.Label>
   <RimLean.UI.Action.AllOff.Tip>Clears the enable list of every module (leaves the kill-switch bit untouched); all modules unload immediately and vanilla calculations resume.</RimLean.UI.Action.AllOff.Tip>
   <RimLean.UI.Action.ReleaseKill.Label>Release kill switch</RimLean.UI.Action.ReleaseKill.Label>
-  <RimLean.UI.Action.ReleaseKill.Tip>Clears the kill-switch bit and deletes the sentinel file so modules mount again per the original enabled list. Only clickable while the kill switch is active.</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.Action.ReleaseKill.Tip>Clears the kill-switch bit and writes settings (only when no sentinel file exists); if a sentinel file is present, delete it manually. Takes effect after restarting the game; already-mounted modules are not hot-unloaded at runtime. Only clickable while the kill switch is active.</RimLean.UI.Action.ReleaseKill.Tip>
   <RimLean.UI.DebugForce.Exit.Label>Exit Developer Force</RimLean.UI.DebugForce.Exit.Label>
   <RimLean.UI.DebugForce.Enter.Label>Developer Force Mode (unprotected)</RimLean.UI.DebugForce.Enter.Label>
   <RimLean.UI.DebugForce.Exit.Tip>Immediately exit Developer Force Mode and restore downgrades and unloads per the original conflict/anchor rules.</RimLean.UI.DebugForce.Exit.Tip>
@@ -86,7 +86,6 @@ When collapsed, only the health summary is shown.</RimLean.UI.Hud.ExpandButton.T
   <RimLean.UI.Tip.R06>A0, off by default: original synchronous full resource ledger with the original 204-tick scan; original scan on structure/public dictionary changes; reconcile before turning off. 8 maps, 256 groups / 32768 storage cells / 65536 item appearances / 4096 Defs per map.</RimLean.UI.Tip.R06>
   <RimLean.UI.Tip.R22>A0, off by default: original order, callbacks, and randomness preserved for the vanilla planting coroutine type-position index; 8 Lists per type, max 65536 entries per List; position table cleared on disable.</RimLean.UI.Tip.R22>
   <RimLean.UI.Tip.R12>A0, off by default: full RuntimeType binary pairs only for the original component query; 8192 pairs plus a recent slot; Def/component fields and loops are read live, unknown Types take the original path.</RimLean.UI.Tip.R12>
-  <RimLean.UI.Tip.R07>A2, off by default: short-term ordinary-failure waiting is handled by a dedicated cleanup sweep, at most 29 game ticks; may create fewer idle-wander Jobs, and ordinary choices/random trajectories may change; original hard events continue, and disabling restores the original scan.</RimLean.UI.Tip.R07>
   <RimLean.UI.Tip.R15>A0, off by default: cleans up only the same batch of memory whose stability is signalled by the original GC notification, without changing the retained set; private buffer from 64 to 65536 entries, default-order backend; derived references are released on disable.</RimLean.UI.Tip.R15>
   <RimLean.UI.Tip.R09>A0, off by default: redirects the write point to one central call in the skill tracker, changing only that single site; traits/midnight/level-up downgrades still use vanilla. Gene compatibility gate: if an external patch is detected modifying skill decay (e.g. such a gene mod is installed), the whole module yields to the original chain.</RimLean.UI.Tip.R09>
   <RimLean.UI.Tip.R03>A0, off by default: reads the engine's authoritative dirty-cell set for the frame directly at the pathfinding main-loop entry (8 read-only prefixes; dirty cells come only from direct reads, notification points are reduced to metering and structure-change probes); collects only and publishes no delta, the vanilla full pass still runs; 8 maps; if dirty cells exceed 4096 or one-eighth of the map, the whole table is invalidated; no whole-table snapshot.</RimLean.UI.Tip.R03>
@@ -126,13 +125,8 @@ When collapsed, only the health summary is shown.</RimLean.UI.Hud.ExpandButton.T
   <RimLean.UI.Letter.ReadyTitle>RimLean: Exact Order Runtime is ready</RimLean.UI.Letter.ReadyTitle>
   <RimLean.UI.Letter.ReadyBody>The Balanced preset is used by default. When input or execution contracts fail, original calculations are restored; see Mod settings for the reason. The HUD and fine-grained instrumentation are off by default.</RimLean.UI.Letter.ReadyBody>
   <RimLean.UI.Notice.GuidedWriteFailed>Failed to write onboarding state: {0}</RimLean.UI.Notice.GuidedWriteFailed>
-  <RimLean.UI.Dialog.PresetWarnAll>Note: you chose "Enable All (with guardrails)", so experimental and high-overhead modules are attempted in addition to the default tier; conflict arbitration, IL validation, and automatic fallback on exceptions remain fully in effect.</RimLean.UI.Dialog.PresetWarnAll>
-  <RimLean.UI.Dialog.PresetConfirmHead>Preset "{0}" requests {1} modules ({2} expected active).
-Of these, {3} behavior-equivalent / safety-fallback optimization modules do not yet have runtime contracts authorized.</RimLean.UI.Dialog.PresetConfirmHead>
-  <RimLean.UI.Dialog.PresetConfirmAsk>Authorize these contracts all at once and apply this preset now?</RimLean.UI.Dialog.PresetConfirmAsk>
   <RimLean.UI.Notice.PresetAppliedWithConsent>{0}: authorized and requested {1}, expected active {2} (actual state is read back after applying this frame).</RimLean.UI.Notice.PresetAppliedWithConsent>
   <RimLean.UI.Notice.PresetCancelled>Preset "{0}" cancelled; the current configuration stays unchanged.</RimLean.UI.Notice.PresetCancelled>
-  <RimLean.UI.Dialog.PresetConfirmTitle>RimLean: Exact Order — Preset Enable Confirmation</RimLean.UI.Dialog.PresetConfirmTitle>
   <RimLean.UI.Notice.PresetApplied>{0}: requested {1}, expected active {2} (actual state is read back after applying this frame).</RimLean.UI.Notice.PresetApplied>
   <RimLean.UI.Dialog.DebugForceConfirm>Warning: enable "Developer Force Mode" for this game process only?
 
@@ -144,19 +138,18 @@ Of these, {3} behavior-equivalent / safety-fallback optimization modules do not 
   <RimLean.UI.Dialog.DebugForceConfirmTitle>RimLean: Exact Order — Developer Force Mode Confirmation</RimLean.UI.Dialog.DebugForceConfirmTitle>
   <RimLean.UI.Notice.DebugForceExited>Exited Developer Force Mode; soft-conflict/anchor modules will be downgraded and unloaded again this frame.</RimLean.UI.Notice.DebugForceExited>
   <RimLean.UI.Notice.SettingsSaved>Settings saved; module states update in this frame's Update.</RimLean.UI.Notice.SettingsSaved>
-  <RimLean.UI.Notice.SettingsSaveFailed>Failed to save settings; original values restored: {0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.SettingsSaveFailed>Failed to save settings; on-disk state may be unchanged (in-memory values restored): {0}</RimLean.UI.Notice.SettingsSaveFailed>
   <RimLean.UI.Notice.ProbeBlockedByKill>The high-sensitivity probe cannot be enabled while the kill switch is active: release the kill switch first.</RimLean.UI.Notice.ProbeBlockedByKill>
   <RimLean.UI.Notice.ProbeOn>Capture on: global mandatory samples are now written as JSONL; see jsonl= in the diagnostics export for the path.</RimLean.UI.Notice.ProbeOn>
   <RimLean.UI.Notice.ProbeOff>Capture off: only one static bool branch remains per frame; no file writes.</RimLean.UI.Notice.ProbeOff>
-  <RimLean.UI.Notice.ProbeSaveFailed>Failed to save capture switch; original value restored: {0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.ProbeSaveFailed>Failed to save the probe toggle; on-disk state may be unchanged (in-memory value restored): {0}</RimLean.UI.Notice.ProbeSaveFailed>
   <RimLean.UI.Notice.AllOffDone>Cleared the enable list of all modules: every module is unloaded and vanilla calculations resume (the kill-switch bit is untouched; re-enable when needed).</RimLean.UI.Notice.AllOffDone>
   <RimLean.UI.Kill.NotTriggered>Kill switch: not triggered</RimLean.UI.Kill.NotTriggered>
-  <RimLean.UI.Kill.Active>Kill switch: active (all modules unloaded)</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.Active>Kill switch: active (cleared only after restart; no hot-unload at runtime)</RimLean.UI.Kill.Active>
   <RimLean.UI.Kill.IncludesBit>· bit set</RimLean.UI.Kill.IncludesBit>
   <RimLean.UI.Kill.IncludesSentinel>· sentinel file present</RimLean.UI.Kill.IncludesSentinel>
   <RimLean.UI.Notice.KillNotActive>Kill switch is not triggered; nothing to release.</RimLean.UI.Notice.KillNotActive>
-  <RimLean.UI.Notice.KillReleased>Kill switch released (bit cleared{0}); modules will remount this frame per the original enabled list.</RimLean.UI.Notice.KillReleased>
-  <RimLean.UI.Notice.KillReleasedSentinelRemoved>, sentinel file deleted</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleased>Kill-switch bit cleared and saved; restart the game to take effect (already-mounted modules are not hot-unloaded at runtime).</RimLean.UI.Notice.KillReleased>
   <RimLean.UI.Notice.KillReleaseFailed>Failed to release kill switch: {0}</RimLean.UI.Notice.KillReleaseFailed>
   <RimLean.UI.Notice.KillReleaseFailedSentinel>(if the sentinel file still exists, delete {0} manually)</RimLean.UI.Notice.KillReleaseFailedSentinel>
   <RimLean.UI.Notice.ConfigExported>Configuration exported: {0}</RimLean.UI.Notice.ConfigExported>
@@ -179,4 +172,83 @@ Of these, {3} behavior-equivalent / safety-fallback optimization modules do not 
   <RimLean.UI.Notice.LogsCleared>Cleared {0} log files from this mod ({1} failed); other files in the directory were left untouched.</RimLean.UI.Notice.LogsCleared>
   <RimLean.UI.Notice.LogsOpenFailed>Failed to open log directory: {0}</RimLean.UI.Notice.LogsOpenFailed>
   <RimLean.UI.Notice.LogsOpened>Opened log directory: {0}</RimLean.UI.Notice.LogsOpened>
+  <RimLean.UI.Dialog.BatchConsentTitle>New module enable confirmation ({0} pending)</RimLean.UI.Dialog.BatchConsentTitle>
+  <RimLean.UI.Dialog.BatchConsentAlreadyApproved>{0} requested modules are already approved and will be enabled without re-confirmation.</RimLean.UI.Dialog.BatchConsentAlreadyApproved>
+  <RimLean.UI.Dialog.BatchConsentExplain>Red modules will behave differently from vanilla once enabled, including possible delays (e.g. R01, G2184) and vanilla defect fixes (VBF01, VBF02). Please check each detail before deciding. Weak-equivalence modules are shown in their own group and are not in the red group. Every module can be turned off in settings at any time, immediately restoring vanilla calculation. Importing a config does not bypass this confirmation.</RimLean.UI.Dialog.BatchConsentExplain>
+  <RimLean.UI.Dialog.BatchConsentGroupStrict>Strictly equivalent optimizations</RimLean.UI.Dialog.BatchConsentGroupStrict>
+  <RimLean.UI.Dialog.BatchConsentGroupWeak>Weak equivalence - please read the details</RimLean.UI.Dialog.BatchConsentGroupWeak>
+  <RimLean.UI.Dialog.BatchConsentGroupVisible>Behavior will differ from vanilla</RimLean.UI.Dialog.BatchConsentGroupVisible>
+  <RimLean.UI.Dialog.BatchConsentRowDifferent>Differs from vanilla</RimLean.UI.Dialog.BatchConsentRowDifferent>
+  <RimLean.UI.Button.BatchApproveAll>Approve and enable all</RimLean.UI.Button.BatchApproveAll>
+  <RimLean.UI.Button.BatchStrictOnly>Enable strict-equivalence items only</RimLean.UI.Button.BatchStrictOnly>
+  <RimLean.UI.Button.BatchCancel>Cancel</RimLean.UI.Button.BatchCancel>
+  <RimLean.UI.Notice.BatchKillBlocked>Kill switch is active; no enable request was processed.</RimLean.UI.Notice.BatchKillBlocked>
+  <RimLean.UI.Dialog.BatchDetailTitle>Module details</RimLean.UI.Dialog.BatchDetailTitle>
+  <RimLean.UI.Dialog.BatchNoCatalog>No catalog entry for this module.</RimLean.UI.Dialog.BatchNoCatalog>
+  <RimLean.UI.Button.ReauditButton>Revalidate now</RimLean.UI.Button.ReauditButton>
+  <RimLean.UI.Dialog.ReauditDone>Revalidation complete. Blocked modules: {0} -&gt; {1}.</RimLean.UI.Dialog.ReauditDone>
+  <RimLean.UI.Notice.BatchImportCancelled>Import cancelled; the current configuration stays unchanged.</RimLean.UI.Notice.BatchImportCancelled>
+  <RimLean.UI.Coexist.ToggleLabel>Smart coexistence check (on by default)</RimLean.UI.Coexist.ToggleLabel>
+  <RimLean.UI.Coexist.ToggleTooltip>When on, third-party patches and this mod optimization modules are checked for compatibility and allowed, blocked, or yielded as needed; when off, behaviour falls back to the previous logic.</RimLean.UI.Coexist.ToggleTooltip>
+  <RimLean.UI.Detail.CodeLabel>Category: {0}</RimLean.UI.Detail.CodeLabel>
+  <RimLean.UI.Detail.CoexistBlock>Coexistence block</RimLean.UI.Detail.CoexistBlock>
+  <RimLean.UI.Detail.CoexistYield>Coexistence yield</RimLean.UI.Detail.CoexistYield>
+  <RimLean.UI.Detail.WaitingConsent>Waiting for enable confirmation</RimLean.UI.Detail.WaitingConsent>
+  <RimLean.UI.ManualCleanup.Present>A manual-cleanup mod ({0}) was detected: its cleanup is not stacked automatically with this mod; to use its cleanup, act manually and restart.</RimLean.UI.ManualCleanup.Present>
+  <RimLean.UI.Notice.CoexistOff>Smart coexistence check is off: coexistence decisions fall back to the previous behaviour.</RimLean.UI.Notice.CoexistOff>
+  <RimLean.UI.Notice.CoexistOn>Smart coexistence check is on.</RimLean.UI.Notice.CoexistOn>
+  <RimLean.UI.Notice.CoexistSaveFailed>Failed to save the coexistence toggle; on-disk state may be unchanged (in-memory value restored): {0}</RimLean.UI.Notice.CoexistSaveFailed>
+  <RimLean.UI.Status.CoexistBlock>[Coexistence block]</RimLean.UI.Status.CoexistBlock>
+  <RimLean.UI.Status.CoexistYield>[Coexistence yield]</RimLean.UI.Status.CoexistYield>
+  <RimLean.UI.Preset.SummaryLine>{0}: requested {1} | actually active {2} | blocked {3}{4}</RimLean.UI.Preset.SummaryLine>
+  <RimLean.UI.Preset.ReasonYieldTarget>Yielded to {0} on the same target ({1})</RimLean.UI.Preset.ReasonYieldTarget>
+  <RimLean.UI.Preset.ReasonClosureUnconverged>Dependency/conflict closure did not converge within the iteration limit</RimLean.UI.Preset.ReasonClosureUnconverged>
+  <RimLean.UI.Preset.ReasonDepBlocked>A dependency was removed by a hard gate</RimLean.UI.Preset.ReasonDepBlocked>
+  <RimLean.UI.Preset.ReasonYield>Same-target yield</RimLean.UI.Preset.ReasonYield>
+  <RimLean.UI.Preset.ReasonNotSelected>Not selected</RimLean.UI.Preset.ReasonNotSelected>
+  <RimLean.UI.Preset.ReasonWaitingConsent>Waiting for enable confirmation (contract {0})</RimLean.UI.Preset.ReasonWaitingConsent>
+  <RimLean.UI.Preset.MismatchCounts>T0 predicted={0} T1 actual={1}</RimLean.UI.Preset.MismatchCounts>
+  <RimLean.UI.Preset.ExportFailed>Failed to export the result file: {0}</RimLean.UI.Preset.ExportFailed>
+  <RimLean.UI.N13.LetterTitle>RimLean: GPU compute is not being used</RimLean.UI.N13.LetterTitle>
+  <RimLean.UI.N13.LetterBody>This machine GPU supports the texture pipeline in hardware, but the game process readouts at this launch were:
+  Official readout Verse.UnityData.ComputeShadersSupported = {0}
+  SystemInfo.supportsComputeShaders            = {1}
+  GPU={2} | VRAM={3}MB | vendor ID={4} | integrated GPU={5}
+  This process command line contains -disable-compute-shaders = {6}
+
+The official rule requires all four: hardware support, more than 5000MB VRAM, not an integrated GPU, and no such command-line parameter. The first three hold on this machine; the fourth is {6}, so the official readout is False and texture baking uses the CPU branch that reads textures back from render targets.
+
+[This module does not tell you how to change it] The parameter is added by your launcher when it builds the command line. Whether it can be removed, and where, depends on how you launch the game and on your game version; this module has not verified that and makes no claim.
+If you want to check yourself, look at the launch scripts in the RimWorld root folder (the Target field of your Steam shortcut, and shims such as version.dll / winmm.dll in the game root), or compare launch logs with and without the parameter.
+
+[Scope of the stated benefit, honestly] In this launch official log, 8 entries of GPU Readback from RenderTexture to Texture2D took 770.929 ms in total - that is the cost of that one branch, not total load time. How much total load time would drop if the parameter were removed has not been measured end to end; this module promises no speedup and does not change any launch configuration for you. The choice is yours; if you leave it, the game stays exactly as is and this module will not remind you again.</RimLean.UI.N13.LetterBody>
+  <RimLean.UI.N13.VerdictEnabled>GPU texture pipeline is enabled; nothing for this module to do</RimLean.UI.N13.VerdictEnabled>
+  <RimLean.UI.N13.VerdictMismatch>Cause unclear: the replicated formula disagrees with the official readout</RimLean.UI.N13.VerdictMismatch>
+  <RimLean.UI.N13.VerdictRecoverable>Recoverable waste: hardware qualifies but a launch parameter disabled it</RimLean.UI.N13.VerdictRecoverable>
+  <RimLean.UI.N13.VerdictParamNoHardware>Parameter disables it and the hardware is below the official threshold, so removing the parameter would not restore it</RimLean.UI.N13.VerdictParamNoHardware>
+  <RimLean.UI.N13.VerdictHardwareBelow>Hardware is below the official threshold (supported={0} VRAM={1}MB integrated={2}); this is not a parameter problem</RimLean.UI.N13.VerdictHardwareBelow>
+  <RimLean.UI.N13.VerdictDetectFailed>Detection failed: {0}</RimLean.UI.N13.VerdictDetectFailed>
+  <RimLean.UI.N13.ValidatePolicy>N13 requires contract policy G0 v2</RimLean.UI.N13.ValidatePolicy>
+  <RimLean.UI.N13.ValidateHost>N13 game binary version is not certified</RimLean.UI.N13.ValidateHost>
+  <RimLean.UI.N13.Report>N13 frames={0} | checks={1} | letters={2} | deferred letters={3} | faults={4} | slots[entered={5} hit={6} miss={7} fallback={8}]</RimLean.UI.N13.Report>
+  <RimLean.UI.N13.Diagnostics>N13 verdict={0} | official ComputeShadersSupported={1} | hardware supported={2} | VRAM={3}MB | vendor ID={4} | integrated={5} | parameter present={6} | formula consistent={7} | recoverable waste={8} | notified={9} | persist failed={10} | letter pending={11} | frames={12} | checks={13} | letters={14} | deferred={15} | faults={16} | patches mounted=0</RimLean.UI.N13.Diagnostics>
+  <RimLean.UI.Notice.ConsentWriteBackoff>The last save failed; the confirmation window will not reopen during the backoff period. Please retry later.</RimLean.UI.Notice.ConsentWriteBackoff>
+  <RimLean.UI.Notice.ConsentWriteError>Consent write not recovered: on-disk state may be unchanged ({0}). Do not keep confirming; retry later or restart the game.</RimLean.UI.Notice.ConsentWriteError>
+  <RimLean.UI.Notice.ConsentLastRemoved>The last batch confirmation actually removed {0} item(s).</RimLean.UI.Notice.ConsentLastRemoved>
+  <RimLean.UI.Notice.ConsentOpenFailed>Failed to open the confirmation window: {0}</RimLean.UI.Notice.ConsentOpenFailed>
+  <RimLean.UI.Notice.KillSentinelManualRemove>The kill-switch sentinel is still present: delete {0} manually, then restart the game. This page will not delete that file for you, and already-mounted modules are not hot-unloaded at runtime.</RimLean.UI.Notice.KillSentinelManualRemove>
+  <RimLean.UI.Dialog.ReauditIncomplete>Re-validation did not complete fully: {0}</RimLean.UI.Dialog.ReauditIncomplete>
+  <RimLean.UI.Notice.BootFailed>Startup initialisation failed: some modules were not mounted. Check the RimLean errors in the log, fix the cause, then restart the game.</RimLean.UI.Notice.BootFailed>
+  <RimLean.UI.Notice.PresetAppliedStrictRemoved>{0}: saved; actually removed {1} item(s), enabled {2} item(s).</RimLean.UI.Notice.PresetAppliedStrictRemoved>
+  <RimLean.UI.Notice.ImportAppliedStrictRemoved>Import saved; actually removed {0} item(s), enabled {1} item(s).</RimLean.UI.Notice.ImportAppliedStrictRemoved>
+  <RimLean.UI.Risk.Low>Low</RimLean.UI.Risk.Low>
+  <RimLean.UI.Risk.Mid>Medium</RimLean.UI.Risk.Mid>
+  <RimLean.UI.Risk.Caution>Caution</RimLean.UI.Risk.Caution>
+  <RimLean.UI.Risk.Experiment>Experimental</RimLean.UI.Risk.Experiment>
+  <RimLean.UI.BenchmarkAB>A/B benchmark (~85s)</RimLean.UI.BenchmarkAB>
+  <RimLean.UI.BenchmarkCategories>Category benchmark (~115s)</RimLean.UI.BenchmarkCategories>
+  <RimLean.UI.BenchmarkStop>Stop benchmark</RimLean.UI.BenchmarkStop>
+  <RimLean.UI.BenchmarkRunning>Benchmark running: {0}</RimLean.UI.BenchmarkRunning>
+  <RimLean.UI.BenchmarkUnavailable>Benchmark unavailable: the game is not running.</RimLean.UI.BenchmarkUnavailable>
+  <RimLean.UI.PureReset>Pure reset (strict-equivalent recommended, probe off)</RimLean.UI.PureReset>
 </LanguageData>

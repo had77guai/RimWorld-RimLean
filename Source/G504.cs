@@ -87,7 +87,7 @@ namespace RimLean
             "  6. 任何异常 ⇒ faults++ + Gate.Block 并原样放行，绝不吞异常、绝不改变原版返回值。";
 
         // ★ RimLean 探针：Slot=模块清单行号(112)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 111;
+        private const int Slot = 109;
         private const int MaxEntries = 512;
         private const char KeySep = '\u0001';
 

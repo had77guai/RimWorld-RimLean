@@ -55,7 +55,7 @@ namespace RimLean
     public static class G9155
     {
         public static ModuleState State;
-        private const int Slot = 666;
+        private const int Slot = 664;
 
         public const string ContractId = "G9155.GeneGizmo.BarLabelMemo.v1";
 

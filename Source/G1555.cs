@@ -105,7 +105,7 @@
         {
             public static ModuleState State;
             // ★ RimLean 特敏探针：Slot=manifest行号。
-            private const int Slot = 187;
+            private const int Slot = 185;
             public const string ContractId = "G1555.D11.4.eta-cache-multislot.v1";
 
             public const string ContractDescription =
@@ -185,6 +185,8 @@
             private static int[] slotTick;
             private static int[] slotResult;
             private static bool slotReady;
+            // TB-041：槽所属 World 实例（懒比对，实例变更即整槽清空）
+            private static RimWorld.Planet.World slotWorld;
 
             private static long hits, misses, evicts, faults, passthru;
 
@@ -223,6 +225,28 @@
                 slotTick = new int[Slots];
                 slotResult = new int[Slots];
                 for (int i = 0; i < Slots; i++) slotTick[i] = int.MinValue;
+            }
+
+            // TB-041：整槽清空（换图/读档后旧 World 的槽位整体作废）。
+            private static void ClearSlots()
+            {
+                if (slotCaravan == null) return;
+                for (int i = 0; i < Slots; i++)
+                {
+                    slotCaravan[i] = null;
+                    slotDest[i] = default(PlanetTile);
+                    slotTick[i] = int.MinValue;
+                    slotResult[i] = 0;
+                }
+            }
+
+            // TB-041 懒守卫：World 实例变更（读档/新游戏）即清槽；不新增补丁目标、不改 Core 生命周期接线（正式接线登记留 T20）。
+            private static void EnsureWorldCurrent()
+            {
+                RimWorld.Planet.World w = Find.World;
+                if (ReferenceEquals(slotWorld, w)) return;
+                ClearSlots();
+                slotWorld = w;
             }
 
             public static MethodBase[] Targets()
@@ -276,8 +300,10 @@
             }
 
             // ══ prefix：命中即短路；未命中则先清原版缓存再放行（杜绝跨代陈旧）══
-            private static bool Prefix(Caravan caravan, bool allowCaching, ref int __result)
+            private static bool Prefix(Caravan caravan, bool allowCaching, ref int __result, ref bool __state)
             {
+                if (!Gate.CanUse(State)) return true;
+                __state = false;   // TB-040：默认未命中放行原体，Postfix 据此回填
                 bool meter = Probe.S2SlotsReady;
                 if (meter) ModuleProbe.Entered(Slot);
                 if (!allowCaching || caravan == null) { passthru++; return true; }
@@ -291,6 +317,7 @@
                         return true;                     // fail-closed：解析不全 ⇒ 放行原版
                     }
 
+                    EnsureWorldCurrent();   // TB-041：World 实例变更先整槽清空
                     PlanetTile dest = DestOf(caravan);
                     int now = Find.TickManager.TicksGame;
 
@@ -301,6 +328,7 @@
                         if (now - slotTick[i] >= 100) continue;      
                         __result = slotResult[i];
                         hits++;
+                        __state = true;    // TB-040：本次命中短路原体，Postfix 禁止回填/刷新 tick
                         if (meter) ModuleProbe.Hit(Slot);
                         return false;                     // 命中：与原版单槽同源同窗口的值
                     }
@@ -316,13 +344,15 @@
             }
 
             // ══ postfix：把「此刻算出来的」值记进槽（allowCaching 为真时，与原版同一时间窗口）══
-            private static void Postfix(Caravan caravan, bool allowCaching, int __result)
+            private static void Postfix(Caravan caravan, bool allowCaching, int __result, bool __state, bool __runOriginal)
             {
+                if (!__runOriginal || __state || !Gate.CanUse(State)) return;   // TB-040：命中短路时原体未执行，禁止回填刷新命中槽 tick
                 if (!allowCaching || caravan == null) return;
                 try
                 {
                     EnsureSlots();
                     if (!slotReady) return;
+                    EnsureWorldCurrent();   // TB-041：World 实例变更先整槽清空
                     PlanetTile dest = DestOf(caravan);
                     int now = Find.TickManager.TicksGame;
 

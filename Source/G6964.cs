@@ -167,7 +167,7 @@ namespace RimLean
         [ThreadStatic] private static bool passthrough;
         private static long calls, hits, builds, faults;
         // ★ RimLean 专用探针：Slot=模块清单行号(396)，计数点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 395;
+        private const int Slot = 393;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -275,8 +275,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(DateNotifier __instance)
+        private static void Postfix(DateNotifier __instance, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (!passthrough) return;
             passthrough = false;
             if (State == null) return;

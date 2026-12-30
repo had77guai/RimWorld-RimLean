@@ -130,7 +130,7 @@ namespace RimLean
         private static MethodInfo painterMethod;  // SilhouetteUtility::DrawSilhouette
 
         private static long calls, skipped, faults;
-        private const int Slot = 148;
+        private const int Slot = 146;
 
         public static void Bind(ModuleState state) { State = state; }
 

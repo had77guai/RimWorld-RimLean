@@ -66,7 +66,7 @@ namespace RimLean
         public string Id, Name, Owner, Reason = "", Label = "", ContractId, ContractDescription = "";
         public int Tier;
         public volatile bool Active, Blocked;
-        public bool Wanted, Patched, LetterPending, ReleasePending, WaitingConsent, ConsentDialog, YieldLetterPending;
+        public bool Wanted, Patched, LetterPending, ReleasePending, WaitingConsent, YieldLetterPending;
         public bool Validated;                       // T14 F1 安全网：Validate(s)（含快照）是否已执行
         public string DiagReason = "";               // T14 F2 诊断开关跳过原因（非空时 UI 显示）
         public BlockKind BlockSeverity = BlockKind.Hard;
@@ -75,7 +75,7 @@ namespace RimLean
         public Type PatchClass;
         public Action Clear;
         public Harmony Harmony;
-        public long Hits, Misses;
+        public long Hits, Misses; // T21 2B：会话量，换Game/Release 经 Gate.ResetCounters 与私有 Clear() 同点清零
         // T12-A · P0-01 窗口 A/B 共存状态（全部只由 Gate 写；PresetEngine/SettingsUI 只读）。
         public string BlockCode = "";                 // 结构化阻断码（COEXIST_BLOCK / COEXIST_YIELD / BLOCK_* / ALLOW_*）
         public CoexistVerdict LastCoexist;            // 最近一次 ④ 级裁决（诊断用）
@@ -111,7 +111,7 @@ namespace RimLean
     }
     public sealed class LeanSettings : ModSettings
     {
-        public string EnabledIds = "M01,M03,M05,M06,M09,N3,N5,N6,N9,F01,R02,R04,R07,R13,R15,R16,R18,R20,R22,R27,R35", ApprovedContracts = "";
+        public string EnabledIds = "M01,M03,M05,M06,M09,N5,N6,N9,F01,R04,R15,R16,R18,R20,R22", ApprovedContracts = "";
         public string CustomLogDir = "";
         public bool Hud, Guided;
         // S2-1·特敏探针采集开关：默认关。关闭态逐帧只有一次静态 bool 分支。
@@ -123,13 +123,16 @@ namespace RimLean
         public bool CeCoexistence = true;
         // T12-A · ④ 级智能共存裁决总开关（默认 true）；关闭时 InspectEffects 全量回退旧行为。
         public bool CoexistAdjudication = true;
-        // ===== 急停开关（急停是"粘"的，故必须在设置页显形，见 SettingsUI）=====
-        // 通道①：Scribe 持久化 bit。人已在游戏里时用 UI 一键急停，重启后仍保持。
+        // ===== 急停开关（启动级 debug 暗门，仅 1.0.0 之前内部排障用；1.0.0 上架前须移除面向玩家的 UI 与哨兵说明）=====
+        // 通道①：Scribe 持久化 bit。设置页置位后，ApplyConfiguration/Wants 在下次应用配置时否决新增挂载；
+        //         已挂载补丁不在本开关承诺内即时卸载，彻底停用须关闭 Mod 并重启（启动级暗门口径，不做运行期热全停）。
         public bool KillSwitch;
-        // 通道②：哨兵文件读入结果。由部署侧落文件触发，⛔ 不持久化（删文件即解除）。
+        // 通道②：哨兵文件读入结果。由部署侧落文件触发，⛔ 不持久化；仅在每次配置加载（ExposeData）时按文件现状重算，
+        //         运行期放/删文件不热生效，删文件后须重启游戏才解除。
         // ⚠ 本字段 ⛔ 不得参与 Scribe：它必须在每次配置加载时按文件系统的现状重算。
         public bool SentinelPresent;
-        // 哨兵文件名。部署侧在本 dll 同目录放一个同名的空文件即可全模块卸载，无需进游戏改设置。
+        internal bool MigratedOnLoad; // 本次 ExposeData 是否发生默认串迁移（供 RimLeanMod 初始快照判定，盘面仍是旧串时不建快照）
+        // 哨兵文件名。部署侧在本 dll 同目录放入同名空文件并重启游戏后，否决新增挂载与校验审计；运行期放置不即时生效。
         public const string SentinelFileName = "RimLean.KILLSWITCH";
 #if RIMLEAN_FORCE_KILL
         // 死/活双组 A/B 取证钩子：仅"死组"编译时 /define RIMLEAN_FORCE_KILL 打开。
@@ -146,7 +149,7 @@ namespace RimLean
         public int DebugBypassLogFailed;
         public override void ExposeData()
         {
-            Scribe_Values.Look(ref EnabledIds, "enabledIds", "M01,M03,M05,M06,M09,N3,N5,N6,N9,F01,R02,R04,R07,R13,R15,R16,R18,R20,R22,R27,R35");
+            Scribe_Values.Look(ref EnabledIds, "enabledIds", "M01,M03,M05,M06,M09,N5,N6,N9,F01,R04,R15,R16,R18,R20,R22");
             Scribe_Values.Look(ref ApprovedContracts, "approvedContracts", "");
             Scribe_Values.Look(ref CustomLogDir, "customLogDir", "");
             Scribe_Values.Look(ref Hud, "hud", false);
@@ -155,11 +158,11 @@ namespace RimLean
             Scribe_Values.Look(ref CoexistAdjudication, "coexistAdjudication", true);
             Scribe_Values.Look(ref ProbeCollect, "probeCollect", false);
             Scribe_Values.Look(ref KillSwitch, "killSwitch", false);
-            if (EnabledIds == null) EnabledIds = "M01,M03,M05,M06,M09,N3,N5,N6,N9,F01,R02,R04,R07,R13,R15,R16,R18,R20,R22,R27,R35";
+            if (EnabledIds == null) EnabledIds = "M01,M03,M05,M06,M09,N5,N6,N9,F01,R04,R15,R16,R18,R20,R22";
             if (ApprovedContracts == null) ApprovedContracts = "";
             if (CustomLogDir == null) CustomLogDir = "";
             // ===== 配置迁移（2026-10-12）=====
-            // 背景：默认启用串历史上从 15 项扩到旧 27 项，本轮又收敛为现 21 项。若只改 :57 / :84 / :91 三个默认值，
+            // 背景：默认启用串历史上从 15 项扩到旧 27 项，其后收敛为 18 项（R02 移出默认），本轮再净化为 15 项（N3、R13、R35 移出）。若只改 :114 / :151 / :160 三个默认值，
             // 任何已经存过 enabledIds 的老存档仍会读回自己的旧值 —— 新并入的模块永远不会生效。
             // 判据（唯一）：读到的串与某个**已知历史默认串**【逐字相等】才升级。
             //   · StringComparison.Ordinal —— 大小写、空格、顺序任何差异都算"玩家动过"。
@@ -172,22 +175,24 @@ namespace RimLean
             {
                 // 记录：可在游戏日志里查"这台机器的 enabledIds 是不是被自动升过"。
                 SentinelLog("[RimLean] 配置迁移：enabledIds 逐字等于历史默认串 " + EnabledIds
-                    + "，已自动升级为当前 21 项默认（玩家自定义串不受影响）。");
+                    + "，已自动升级为当前 15 项默认（玩家自定义串不受影响）。");
                 EnabledIds = CurrentDefaultEnabledIds;
+                MigratedOnLoad = true;
             }
             // ===== 配置迁移结束 =====
             // ⚠ 哨兵读入必须排在上面两行 null 兜底【之后】：ExposeData 里没有任何语句能再改写急停位，
             // 急停是本方法的终态。反过来放，将来谁在兜底里碰一下急停字段就会得到假急停。
+            InvalidateWantsCache(); // P2-1：读档/迁移/兜底改写 EnabledIds 后启用集缓存失效（源串比对另有自动重建）。
             SentinelPresent = ReadSentinel(SentinelDirectory());
         }
         // ===== 配置迁移支撑（2026-10-12）=====
-        // 当前默认启用串。逐字等于 :57 字段初值、:84 Scribe_Values.Look 的 default、
-        // :91 的 null 兜底 —— 由一致性校验脚本对当前文件逐字节断言，不靠人眼。
-        // ⚠ 这里刻意**不**把 :57/:84/:91 改写成引用本常量：那三行是已验证的产物，
+        // 当前默认启用串。逐字等于 :114 字段初值、:151 Scribe_Values.Look 的 default、
+        // :160 的 null 兜底 —— 由一致性校验脚本对当前文件逐字节断言，不靠人眼。
+        // ⚠ 这里刻意**不**把 :114/:151/:160 改写成引用本常量：那三行是已验证的产物，
         //   不改写它们，改用脚本断言"四份副本逐字一致"，原结论照样成立。
-        private const string CurrentDefaultEnabledIds = "M01,M03,M05,M06,M09,N3,N5,N6,N9,F01,R02,R04,R07,R13,R15,R16,R18,R20,R22,R27,R35";
+        private const string CurrentDefaultEnabledIds = "M01,M03,M05,M06,M09,N5,N6,N9,F01,R04,R15,R16,R18,R20,R22";
         // 逐字相等判定。Ordinal ⇒ 大小写/空格/顺序任何差异都判为"玩家动过"，一律不升级。
-        // 下面 5 条是**实测**的历史默认串（含旧 27 项串）：对 981 个含 LeanSettings 的 DLL 逐个解 ExposeData 的 IL，
+        // 下面 8 条是**实测**的历史默认串（含旧 27 项串与旧 19 项默认）：对 981 个含 LeanSettings 的 DLL 逐个解 ExposeData 的 IL，
         
         // 清点与排除理由见历史默认串清点记录。
         // ⛔ 刻意不收 7 项串 M01,M02,M03,M04,M06,M08,F01：它虽有 784 个 DLL 当过默认值，
@@ -198,24 +203,47 @@ namespace RimLean
                 || string.Equals(value, "M01,M02,M03,M04,M06,M08,M09,F01,R04,R08,R15,R20,R22,R35", StringComparison.Ordinal)
                 || string.Equals(value, "M01,M02,M03,M04,M06,M08,F01,R04,R08,R15,R20,R22,R35", StringComparison.Ordinal)
                 || string.Equals(value, "M01,M02,M03,M04,M06,M08", StringComparison.Ordinal)
-                || string.Equals(value, "M01,M02,M03,M04,M05,M06,M08,M09,M10,N3,N5,N6,N9,N15,F01,R02,R04,R07,R08,R13,R15,R16,R18,R20,R22,R27,R35", StringComparison.Ordinal);
+                || string.Equals(value, "M01,M02,M03,M04,M05,M06,M08,M09,M10,N3,N5,N6,N9,N15,F01,R02,R04,R07,R08,R13,R15,R16,R18,R20,R22,R27,R35", StringComparison.Ordinal)
+                || string.Equals(value, "M01,M03,M05,M06,M09,N3,N5,N6,N9,F01,R02,R04,R07,R13,R15,R16,R18,R20,R22,R27,R35", StringComparison.Ordinal)
+                || string.Equals(value, "M01,M03,M05,M06,M09,N3,N5,N6,N9,F01,R02,R04,R13,R15,R16,R18,R20,R22,R35", StringComparison.Ordinal)
+                || string.Equals(value, "M01,M03,M05,M06,M09,N3,N5,N6,N9,F01,R04,R13,R15,R16,R18,R20,R22,R35", StringComparison.Ordinal); // 旧 18 项默认：默认串净化（N3/R13/R35 移出）后逐字迁至 15 项
         }
         // ===== 配置迁移支撑结束 =====
-        // 急停生效态 = 通道① 或 通道②。任一为 true 即全模块否决。
+        // 急停生效态 = 通道① 或 通道②。任一为 true 即否决新增挂载/校验/审计（启动级暗门，运行期不承诺热卸载已挂载补丁）。
         public bool KillActive { get { return KillSwitch || SentinelPresent; } }
-        // ⛔ 本方法是全模块唯一的否决点：ApplyConfiguration(Core.cs:3687)、Consent(:3728)、
-        // SettingsUI(:474 复选框回填 / :494 预设补 G1) 全部经由 Wants，故此处一票否决即覆盖全部。
-        // 急停位必须排在 Contains 之前：先否决、再谈启用表。
+        // ⛔ 本方法是启用面唯一的否决点：ApplyConfiguration 与设置页复选框/预设补位全部经由 Wants。
+        // 急停位必须排在查表之前：先否决、再谈启用表。已挂载补丁的即时停用不在此承诺（启动级暗门口径）。
+        // P2-1：启用集 HashSet 缓存（仿 _approvedCache 范式，按 EnabledIds 源串内容比对失效）。
+        // 失效面：ExposeData 读档/迁移后（本类内显式清缓存）、TryRemoveEnabledIds 与
+        // TryConsentWriteTransaction 改写 EnabledIds、以及 SettingsUI/PresetEngine 直接赋值
+        // EnabledIds 的导入/预设写路径——后者不经本类，靠源串逐字比对在下次查询自动重建。
+        private string _wantsCacheSource;
+        private HashSet<string> _wantsCache;
+        private readonly object _wantsLock = new object();
+        internal void InvalidateWantsCache()
+        {
+            lock (_wantsLock) { _wantsCache = null; _wantsCacheSource = null; }
+        }
         public bool Wants(string id)
         {
-            // 急停位先收进局部 veto 再判定：
-            
-            //  · 活组（=false）折叠后不含任何不可达语句 ⇒ 正式构建在 /warnaserror+ 下零警告。
-            // ⛔ 不可写成 if (BuildForcedKillSwitch) return false;：const=false 的正式构建里
-            // 该 if 体本身就是不可达代码，Roslyn 报 CS0162 ⇒ 正式构建直接编译失败（本地构建已实测遇到）。
+            // 急停位先收进局部 veto 再判定：const=false 折叠后无不可达语句，正式构建 /warnaserror+ 零警告；
+            // 不可写成 if (BuildForcedKillSwitch) return false;（该 if 体为不可达代码，Roslyn 报 CS0162）。
             bool veto = BuildForcedKillSwitch || KillActive;
-            if (!veto) return ("," + EnabledIds + ",").Contains("," + id + ",");
-            return false;
+            if (veto) return false;
+            // 空 id / 含逗号 id 回落旧 Contains 公式，保证 API 层逐字等值（同 Approved 域假设）。
+            if (string.IsNullOrEmpty(id) || id.IndexOf(',') >= 0)
+                return ("," + (EnabledIds ?? "") + ",").Contains("," + (id ?? "") + ",");
+            string src = EnabledIds ?? "";
+            lock (_wantsLock)
+            {
+                if (_wantsCache == null || !string.Equals(_wantsCacheSource, src, StringComparison.Ordinal))
+                {
+                    _wantsCache = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (string part in src.Split(',')) if (part.Length > 0) _wantsCache.Add(part);
+                    _wantsCacheSource = src;
+                }
+                return _wantsCache.Contains(id);
+            }
         }
         private string _approvedCacheSource;
         private HashSet<string> _approvedCache;
@@ -272,8 +300,45 @@ namespace RimLean
     {
         public static RimLeanMod Instance;
         public static LeanSettings Config;
+        // 已落盘设置快照（WriteSettings 早退）：内存值与快照逐字一致时跳过基类序列化写盘。
+        // 覆盖 LeanSettings 全部持久字段（EnabledIds/ApprovedContracts/CustomLogDir/Hud/Guided/
+        // ProbeCollect/KillSwitch/CeCoexistence/CoexistAdjudication 共 9 项，现行共存为双字段故超八元组一名）。
+        private bool _snapValid;
+        private string _snapEnabledIds, _snapApprovedContracts, _snapCustomLogDir;
+        private bool _snapHud, _snapGuided, _snapProbeCollect, _snapKillSwitch, _snapCeCoexistence, _snapCoexistAdjudication;
         public RimLeanMod(ModContentPack content) : base(content)
-        { Instance = this; Config = GetSettings<LeanSettings>(); }
+        {
+            Instance = this; Config = GetSettings<LeanSettings>();
+            // 初次加载完成点：GetSettings 已走 ExposeData（含迁移/哨兵终态），此刻内存值即盘面值，建初始快照。
+            // 例外：本次加载发生默认串迁移时盘面仍是旧串，不建快照，首次 WriteSettings 必然落盘迁移结果。
+            if (Config != null && !Config.MigratedOnLoad) CaptureSettingsSnapshot();
+        }
+        private void CaptureSettingsSnapshot()
+        {
+            if (Config == null) { _snapValid = false; return; }
+            _snapEnabledIds = Config.EnabledIds; _snapApprovedContracts = Config.ApprovedContracts; _snapCustomLogDir = Config.CustomLogDir;
+            _snapHud = Config.Hud; _snapGuided = Config.Guided; _snapProbeCollect = Config.ProbeCollect;
+            _snapKillSwitch = Config.KillSwitch; _snapCeCoexistence = Config.CeCoexistence; _snapCoexistAdjudication = Config.CoexistAdjudication;
+            _snapValid = true;
+        }
+        private bool SettingsSnapshotMatches()
+        {
+            return _snapValid && Config != null
+                && string.Equals(_snapEnabledIds, Config.EnabledIds, StringComparison.Ordinal)
+                && string.Equals(_snapApprovedContracts, Config.ApprovedContracts, StringComparison.Ordinal)
+                && string.Equals(_snapCustomLogDir, Config.CustomLogDir, StringComparison.Ordinal)
+                && _snapHud == Config.Hud && _snapGuided == Config.Guided && _snapProbeCollect == Config.ProbeCollect
+                && _snapKillSwitch == Config.KillSwitch && _snapCeCoexistence == Config.CeCoexistence && _snapCoexistAdjudication == Config.CoexistAdjudication;
+        }
+        public override void WriteSettings()
+        {
+            // Dialog_ModSettings.PostClose 无条件调用本方法：无改动时早退免写盘；真实修改路径正常落盘后刷新快照。
+            // 基类写盘抛异常时作废快照（盘面可能已被部分写入），保证后续补偿回写不被早退误吞。
+            if (SettingsSnapshotMatches()) return;
+            try { base.WriteSettings(); }
+            catch { _snapValid = false; throw; }
+            CaptureSettingsSnapshot();
+        }
         public override string SettingsCategory() { return "边缘性能：原序"; }
     }
     [StaticConstructorOnStartup]
@@ -288,17 +353,39 @@ namespace RimLean
                 return;
             }
             // T15 P1-B: combo scheme (enumerator long-event batches + per-batch progress text).
-            // Driver creation moved to InitializeSteps final batch. textKey=null, zero LP assembly reference.
-            LongEventHandler.QueueLongEvent(Gate.InitializeSteps(), null, Gate.BootStepExceptionHandler);
+            // Driver creation moved to InitializeSteps final batch. textKey="" 兜底非 null（M4），仍零 LP 程序集引用。
+            LongEventHandler.QueueLongEvent(Gate.InitializeSteps(), "", Gate.BootStepExceptionHandler); // M4：textKey 空串兜底（非 null），无 LP 会话时宿主安全跳过显示。
         }
     }
     public sealed class Driver : MonoBehaviour
     {
         // S2-1：全局必采档挂在 Driver 上（每 Unity 帧），故**不受任何模块启用状态管辖**
         private void Update() { Probe.Frame(); Gate.Pump(); }
-        private void OnGUI() { if (Gate.DrawOverlay != null) Gate.DrawOverlay(); }
+        private void OnGUI()
+        {
+            if (Gate.DrawOverlay != null) Gate.DrawOverlay();
+            // 软旁路测速顶栏小字：复用既有 OnGUI 路径尾部（HUD 开关无关），运行中显示 StatusText 一行。
+            string bench = Gate.SoftBypassBenchmark.StatusText;
+            if (bench.Length != 0)
+            {
+                Verse.Text.Font = GameFont.Tiny;
+                Widgets.Label(new Rect(10f, 8f, 720f, 20f), bench);
+                Verse.Text.Font = GameFont.Small;
+            }
+        }
         private void OnApplicationQuit() { Gate.Shutdown(); }
     }
+    // T17: one pending-consent row for the single batch window (grouping via Gate.ClassifyConsentGroup).
+    public sealed class PendingConsentItem
+    {
+        public ModuleState State;
+        public string Id;
+        public string ContractId;
+        public int Group; // 0=A strict / 1=B weak / 2=C visible behavior change
+        public ModuleMeta Meta;
+        public bool HasCatalogNote;
+    }
+
     public static class Gate
     {
         public static int ContractPolicyVersion { get { return 4; } }
@@ -546,6 +633,8 @@ namespace RimLean
         public static string Summary = "计量未启用", PerformanceNotice = "";
         public static string DiagnosticHighPatchModsNote = "";
         public static bool ApplyPending;
+        public static bool ApplyInFlight { get; private set; }
+        private static Dictionary<string, List<MethodBase>> _batchOwnedPatchedMethods;
         public static int MainId;
         private static int revision, auditedRevision;
         public static int ContractRevision { get { return Volatile.Read(ref revision); } }
@@ -596,6 +685,33 @@ namespace RimLean
         internal static readonly object Sync = new object();
         private static readonly Harmony Watcher = new Harmony(OwnerRoot + "watch");
         private static float nextAudit;
+        public static bool BatchConsentDialogOpen; // T17: batch consent window open latch (SettingsUI-writeable; reset in window PreClose).
+        // P0-3：同意写入退避闩与明确错误态（UI 席只读 ConsentWriteErrorState / LastConsentRemovedCount）。
+        private static float consentWriteBackoffUntil;
+        private static float consentWriteLastLogAt = -999f;
+        private static string consentWriteErrorState = "";
+        internal static string ConsentWriteErrorState { get { return consentWriteErrorState ?? ""; } }
+        private static int lastConsentRemovedCount;
+        internal static int LastConsentRemovedCount { get { return lastConsentRemovedCount; } }
+        internal static bool ConsentWriteBackoffActive { get { return Time.realtimeSinceStartup < consentWriteBackoffUntil; } }
+        private static void NoteConsentWriteFailure(string stage, string detail)
+        {
+            float now = Time.realtimeSinceStartup;
+            consentWriteBackoffUntil = now + 30f;
+            if (now - consentWriteLastLogAt < 5f) return;
+            consentWriteLastLogAt = now;
+            try { Log.Error("[RimLean] 同意写入失败（" + stage + "）：" + detail + "；退避期内不再重弹确认窗，盘面状态见 ConsentWriteErrorState。"); } catch { }
+        }
+        private static void ClearConsentWriteFailure()
+        {
+            consentWriteBackoffUntil = 0f;
+            consentWriteErrorState = "";
+        }
+        // P0-2：最近一轮 AuditAll 结果（早退/跳过/异常隔离时如实反映，不再假报完成）。
+        private static bool lastAuditRoundCompleted;
+        private static string lastAuditRoundNote = "";
+        internal static bool LastAuditRoundCompleted { get { return lastAuditRoundCompleted; } }
+        internal static string LastAuditRoundNote { get { return lastAuditRoundNote ?? ""; } }
         public static bool MainThread
         {
             get
@@ -611,6 +727,35 @@ namespace RimLean
         {
             using (var input = File.OpenRead(path)) using (var sha = SHA256.Create())
                 return BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "").ToLowerInvariant();
+        }
+        private static string _cachedGameSha256;
+        /// <summary>游戏程序集 SHA256（进程内缓存，首次求值后复用；路径与算法沿用现行诊断口径 Hash(typeof(Thing).Assembly.Location)，不再每次导出全量读盘）</summary>
+        public static string CachedGameSha256
+        {
+            get
+            {
+                if (_cachedGameSha256 == null && hostHashFull != null) _cachedGameSha256 = hostHashFull;
+                if (_cachedGameSha256 == null)
+                {
+                    try { _cachedGameSha256 = Hash(typeof(Thing).Assembly.Location); }
+                    catch { return ""; } // 异常不入缓存：本次返空串但不写缓存字段，下次调用重试计算（成功才缓存）
+                }
+                return _cachedGameSha256;
+            }
+        }
+        private static string _cachedHarmonySha256;
+        /// <summary>Harmony 程序集 SHA256（进程内缓存，首次求值后复用；路径与算法沿用现行诊断口径 Hash(typeof(Harmony).Assembly.Location)）。</summary>
+        public static string CachedHarmonySha256
+        {
+            get
+            {
+                if (_cachedHarmonySha256 == null)
+                {
+                    try { _cachedHarmonySha256 = Hash(typeof(Harmony).Assembly.Location); }
+                    catch { return ""; } // 异常不入缓存：本次返空串但不写缓存字段，下次调用重试计算（成功才缓存）
+                }
+                return _cachedHarmonySha256;
+            }
         }
         public static MethodBase[] Methods(params Type[] types)
         {
@@ -734,8 +879,18 @@ namespace RimLean
         private static void Revalidate(ModuleState s)
         {
             if (s.Blocked) return;
-            string err = VerifySnapshotAndAnchorsWindowB(s);
-            if (err != null) BlockWithCode(s, "COEXIST_BLOCK", "共存复核未通过：" + err, BlockKind.Soft);
+            try
+            {
+                string err = VerifySnapshotAndAnchorsWindowB(s);
+                if (err != null) BlockWithCode(s, "COEXIST_BLOCK", "共存复核未通过：" + err, BlockKind.Soft);
+            }
+            catch (Exception e)
+            {
+                // P0-2：按 Validate 范式隔离——转 Soft 阻断并统一上报，绝不穿透补丁调用方。
+                SafeCatch.Note(e, "Revalidate:" + (s != null ? s.Id : "?"));
+                try { Probe.ReportException(-1, s != null ? s.Id : "?", e); } catch (Exception re) when (SafeCatch.IsRecoverable(re)) { SafeCatch.Note(re, "Revalidate.ReportException"); }
+                BlockWithCode(s, "COEXIST_BLOCK", "共存复核异常：" + Gate.Desc(e), BlockKind.Soft);
+            }
         }
 
         // 窗口 A 原体快照：优先磁盘 PE 原体（OriginalIlSource），不可得回落进程内窗口 A 兜底（PristineFromDisk=false）。
@@ -946,13 +1101,37 @@ namespace RimLean
         {
             if (s == null || s.Baseline == null || s.Baseline.Methods == null) return "SNAPSHOT_MISSING";
             CoexistPolicyRegistryData.PopulateRegistry();
-            Dictionary<int, MethodBase> byToken = null;
+            // ★ T21 2B·窗口B复合键：裸 MetadataToken 是泛型定义行号，同 token 多闭合实例（G8117 开放定义+
+            //   多闭合、G9225 AudioClip/Texture2D 双闭合）后写覆盖再 Ordinal 核 FullName 必误报。
+            //   改 (Token8|FullName::Name) 组合键（与基线生成端逐字同源，见 MethodKey 生成处）+ List 值：
+            //   查时恰 1 个不同实例才放行，0（缺失）或 >1（同键歧义）落下方 SNAPSHOT_TARGET_UNRESOLVED
+            //   （fail-closed，1040-1043 三核一字不动）。容量：桶总数 ≤ resolutionPool.Length，无新无界增长。
+            Dictionary<string, List<MethodBase>> byComposite = null;
             MethodBase[] resolutionPool = (s.Targets != null && s.Targets.Length > 0) ? s.Targets : s.Dependencies;
             if (resolutionPool != null)
             {
-                byToken = new Dictionary<int, MethodBase>();
+                byComposite = new Dictionary<string, List<MethodBase>>(StringComparer.Ordinal);
                 foreach (MethodBase m in resolutionPool)
-                    if (m != null) byToken[m.MetadataToken] = m;
+                {
+                    if (m == null) continue;
+                    string compositeKey;
+                    try
+                    {
+                        compositeKey = m.MetadataToken.ToString("X8", CultureInfo.InvariantCulture) + "|" +
+                            (m.DeclaringType != null ? m.DeclaringType.FullName : "?") + "::" + m.Name;
+                    }
+                    catch { continue; } // 键构造异常：该实例不入表，其基线查表必未命中而拒绝（fail-closed）
+                    List<MethodBase> bucket;
+                    if (!byComposite.TryGetValue(compositeKey, out bucket))
+                    {
+                        bucket = new List<MethodBase>();
+                        byComposite[compositeKey] = bucket;
+                    }
+                    bool dup = false;
+                    for (int i = 0; i < bucket.Count; i++)
+                        if (object.ReferenceEquals(bucket[i], m) || bucket[i].Equals(m)) { dup = true; break; }
+                    if (!dup) bucket.Add(m); // 重复同一实例去重；不同实例同键保留待查时歧义拒绝
+                }
             }
             foreach (MethodBaseline mb in s.Baseline.Methods)
             {
@@ -963,7 +1142,13 @@ namespace RimLean
                 bool tokenOk = mb.MethodKey != null && sep >= 0 && mb.MethodKey.Length >= sep + 10 && mb.MethodKey[sep + 9] == '|' &&
                     int.TryParse(mb.MethodKey.Substring(sep + 1, 8), System.Globalization.NumberStyles.HexNumber,
                         CultureInfo.InvariantCulture, out token);
-                if (tokenOk && byToken != null) byToken.TryGetValue(token, out m);
+                if (tokenOk && byComposite != null)
+                {
+                    List<MethodBase> bucket;
+                    // 键 = MethodKey 首冒号后整段（Token8|FullName::Name），与建表端逐字同源；恰 1 个不同实例才取
+                    if (byComposite.TryGetValue(mb.MethodKey.Substring(sep + 1), out bucket) && bucket.Count == 1)
+                        m = bucket[0];
+                }
                 string keyType, keyName;
                 if (!tokenOk || m == null || !TryParseMethodKeyTypeName(mb.MethodKey, out keyType, out keyName) ||
                     !string.Equals(keyType, m.DeclaringType != null ? m.DeclaringType.FullName : null, StringComparison.Ordinal) ||
@@ -1040,9 +1225,6 @@ namespace RimLean
         // ⚠ **17 个有序对与 25 个目标一个字节都没动**（改的只是依据的措辞）；共享的那句实质分工
         //   论证仍留在 BasisIssue 一处，不复制成四份，免得日后改一处漏三处。
         private const string BasisIssueTail12 = "；本条对应：N3（需求排序器实质逻辑同轮复用）与 N1（思考树优先级排序去重），共享目标 Verse.AI.ThinkNode_PrioritySorter::TryIssueJobPackage(Pawn,JobIssueParams)";
-        private const string BasisIssueTail13 = "；本条对应：R07（清扫专责有界无工等待）与 N16（紧急与常规工作表去重测量），共享目标 RimWorld.JobGiver_Work::TryIssueJobPackage(Pawn,JobIssueParams)";
-        private const string BasisIssueTail14 = "；本条对应：R27（普通求职重试有界等待全量面）与 N16（紧急与常规工作表去重测量），共享目标 RimWorld.JobGiver_Work::TryIssueJobPackage(Pawn,JobIssueParams)";
-        private const string BasisIssueTail16 = "；本条对应：R27（普通求职重试有界等待全量面）与 R07（清扫专责有界无工等待），共享目标 JobGiver_Work::TryIssueJobPackage、Pawn_JobTracker::JobTrackerTickInterval、Pawn_JobTracker::StopAll、Pawn_JobTracker::TryFindAndStartJob、Pawn_JobTracker::TryTakeOrderedJob、ThinkNode_JobGiver::TryIssueJobPackage、ThinkNode_Tagger::TryIssueJobPackage、Verse.Log::Error";
         private static readonly CoexistExemption[] CoexistExemptions = new CoexistExemption[]
         {
             new CoexistExemption("M01,G1", new string[] { "Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)" }, CoexistBasisCeYieldScope + "；" + BasisMeter),
@@ -1061,20 +1243,7 @@ namespace RimLean
             new CoexistExemption("R06,M01", new string[] { "Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)" }, CoexistBasisCeYieldScope + "；共存依据面：M01 做单扫注销、R06 改增量更新时点，两者是同一注销面上的先后分工，互不跳体"),
             new CoexistExemption("R04,M02", new string[] { "Verse.PathFinder::ForceCompleteScheduledJobs()" }, CoexistBasisCeYieldScope + "；共存依据面：M02 做句柄实参复用、R04 改作业并行粒度，两者在同一次 ForceComplete 调用内分工，互不改写对方判据"),
             new CoexistExemption("N3,N1", new string[] { "Verse.AI.ThinkNode_PrioritySorter::TryIssueJobPackage(Pawn,JobIssueParams)" }, CoexistBasisCeYieldScope + "；" + BasisIssue + BasisIssueTail12),
-            new CoexistExemption("R07,N16", new string[] { "RimWorld.JobGiver_Work::TryIssueJobPackage(Pawn,JobIssueParams)" }, CoexistBasisCeYieldScope + "；" + BasisIssue + BasisIssueTail13),
-            new CoexistExemption("R27,N16", new string[] { "RimWorld.JobGiver_Work::TryIssueJobPackage(Pawn,JobIssueParams)" }, CoexistBasisCeYieldScope + "；" + BasisIssue + BasisIssueTail14),
             new CoexistExemption("R08,R03", new string[] { "Verse.PathFinder::PathFinderTick()" }, CoexistBasisCeYieldScope + "；共存依据面：R03 做屏障网格精确增量、R08 做非紧急寻路请求预算，两者在同一 tick 内分工，互不跳体"),
-            new CoexistExemption("R27,R07", new string[]
-            {
-                "RimWorld.JobGiver_Work::TryIssueJobPackage(Pawn,JobIssueParams)",
-                "Verse.AI.Pawn_JobTracker::JobTrackerTickInterval(Int32)",
-                "Verse.AI.Pawn_JobTracker::StopAll(Boolean,Boolean)",
-                "Verse.AI.Pawn_JobTracker::TryFindAndStartJob()",
-                "Verse.AI.Pawn_JobTracker::TryTakeOrderedJob(Job,Nullable`1,Boolean)",
-                "Verse.AI.ThinkNode_JobGiver::TryIssueJobPackage(Pawn,JobIssueParams)",
-                "Verse.AI.ThinkNode_Tagger::TryIssueJobPackage(Pawn,JobIssueParams)",
-                "Verse.Log::Error(String)"
-            }, CoexistBasisCeYieldScope + "；" + BasisIssue + BasisIssueTail16),
                     
             // ⚠ 顺序不能倒：只补合同不补凭免，装载器会 Block 后装的那个模块。
             new CoexistExemption("G393,G494", new string[]
@@ -1137,8 +1306,6 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             // 同靶豁免：目标重叠而无豁免行时，装载器冲突检测会阻断后装模块。
             new CoexistExemption("G3469,G3491", new string[] { "RimWorld.JobGiver_SatifyChemicalDependency::GetPriority(Pawn)" }, "共存依据面：G3469 与 G3491 同挂 RimWorld.JobGiver_SatifyChemicalDependency::GetPriority(Pawn)；G3469 在该靶上只有一个 [HarmonyPrefix]（PrefixChemDep：用一次性缓存的开放实例委托逐项直调 ShouldSatify，命中时写 __result 并 return false 跳原体），G3491 在该靶上是一个 [HarmonyPrefix]（PrefixChemGetPriority：本 tick 记忆命中时写 __result 并 return false 跳原体）加一个 [HarmonyPostfix]（PostfixChemGetPriority：把当次 __result 记进自己的记忆表）。写集不相交：两者都不写任何宿主字段，自有静态字段也互不相交（G3469 是 served/hits/misses/faults/blockedPath 与两个委托缓存；G3491 是 Table/lastTick/calls/hits/misses/faults），唯一共享面是 Harmony 的返回值槽 __result。顺序正交（隔离进程实测：Harmony 3.0.0.0 + 真 1.7 程序集）：链上第一个 return false 的前缀决定结果并截断其后的前缀，而两个前缀在跳体前都先写了 __result，故调用方拿到的永远是 9.25f 或 0f、不会退化成 default 值；前缀跳原体后同靶后缀照常执行，且后缀读到的就是该前缀写进 __result 的那个值（实测读到 77.25 而非 default(0f)），故 G3491 的后缀记进记忆表的永远是本 tick 内的正确值。两种先后都成立：G3469 先跑时 G3491 的前缀被截断、其后缀仍执行并把 G3469 算出的真值记进记忆表；G3491 先跑且记忆未命中时 G3469 照常算出真值并跳原体。G3469 声称消除的 newobj Predicate<Hediff> 分配在两种先后下都不再发生（原体要么被 G3469 跳掉、要么被 G3491 的记忆命中跳掉）。"),
             new CoexistExemption("R10,G6905", new string[] { "Verse.PawnCapacitiesHandler::Notify_CapacityLevelsDirty()" }, "共存依据面：R10 与 G6905 共享目标 Verse.PawnCapacitiesHandler::Notify_CapacityLevelsDirty()；R10 把 GetLevel / DirtyCache / AddDirect / AddHediff / RemoveHediff 列为 Watches（被观测失效依赖，不算补丁靶），其真补丁靶是 HediffSet::DirtyPainCache 与 get_HasPreventsDeath，均不挂 Notify_CapacityLevelsDirty；G6905 真补丁靶是 Notify_CapacityLevelsDirty(Prefix) 与 Hediff::Heal / Hediff_Injury::Heal。写集不相交：G6905 只写自有 ThreadStatic 语境与计数器、对宿主字段零写入（容量置脏由原方法执行，守卫只 return false 跳体），R10 只写自有共用态与计数器；顺序无碍，两者语境在不同调用点互不截断，G6905 跳体的那一次 R10 的 Watches 只是被观测对象、不因该次跳体产生错值。同靶共存按运行时门让渡：判定不命中就让原版照跑，不抢靶、不改第三方挂载点行为 ⇒ 可共存。"),
-            new CoexistExemption("R07,G6902", new string[] { "Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher)" }, "共存依据面：R07 与 G6902 在 Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher) 上有类型级交集；R07 模块 仅在 Watches() 用 Gate.Methods(typeof(AttackTargetsCache)) 做类型级依赖观察（非方法补丁），不挂 GetPotentialTargetsFor；现有模块对该目标的方法级挂载为零。G6902 用 HarmonyTranspiler 把段 B 一条 call GenHostility::HostileTo 换成自有短路 helper，只改 GetPotentialTargetsFor 内 call 目标、零控制流改动、不写宿主字段；R07 的类型级观察不产生方法级 Targets 交集，装载器冲突检测不会因此 Block，有交集但不弃修、登记 ⇒ 可共存。"),
-            new CoexistExemption("R27,G6902", new string[] { "Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher)" }, "共存依据面：R27 与 G6902 在 Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher) 上有类型级交集；R27 模块 仅在 Watches() 用 Gate.Methods(typeof(AttackTargetsCache)) 做类型级依赖观察（非方法补丁），另有 map.attackTargetsCache.TargetsHostileToColony.Count 只读观察，均不挂 GetPotentialTargetsFor；G6902 只改 GetPotentialTargetsFor 内 call 目标、不写宿主字段；R27 的类型级观察不产生方法级 Targets 交集，装载器冲突检测不会因此 Block，有交集但不弃修、登记 ⇒ 可共存。"),
             new CoexistExemption("G6902,G6903", new string[] { "Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher)" }, "共存依据面：G6902 与 G6903 同挂 Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher)（三者 Targets() 均只返回这一条方法）；按三模块的共存声明：G6902 只改段 B、G6904 只改段 C/D、G6903 只改段 E/F 的 call GenHostility::HostileTo，改写区间由不被任何模块 redirect 的骨架指令界定、G6902 管辖段与 G6903 管辖段互不重叠；三模块的 [HarmonyPrefix]/[HarmonyPostfix] 皆 void 且都不 return false（谁也截断不了谁），各套 [ThreadStatic] 记忆表与 depth 分属各自的类静态字段、写集互不相交，helper 异常一律退回原版 GenHostility::HostileTo(a,b)（fail-safe），三个转译在打补丁期链式作用于同一份原始指令、顺序无关，Add 判定与共享静态 targets 引用契约逐位不变。同靶多模块按两两配对登记豁免（3 模块同靶需 3 对），本条登记 G6902 与 G6903 的两两豁免，装载器据 PairHas + 共享目标双命中放行后装模块 ⇒ 可共存。"),
             new CoexistExemption("G6902,G6904", new string[] { "Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher)" }, "共存依据面：G6902 与 G6904 同挂 Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher)（三者 Targets() 均只返回这一条方法）；按三模块的共存声明：G6902 只改段 B、G6904 只改段 C/D、G6903 只改段 E/F 的 call GenHostility::HostileTo，改写区间由不被任何模块 redirect 的骨架指令界定、G6902 管辖段与 G6904 管辖段互不重叠；三模块的 [HarmonyPrefix]/[HarmonyPostfix] 皆 void 且都不 return false（谁也截断不了谁），各套 [ThreadStatic] 记忆表与 depth 分属各自的类静态字段、写集互不相交，helper 异常一律退回原版 GenHostility::HostileTo(a,b)（fail-safe），三个转译在打补丁期链式作用于同一份原始指令、顺序无关，Add 判定与共享静态 targets 引用契约逐位不变。同靶多模块按两两配对登记豁免（3 模块同靶需 3 对），本条登记 G6902 与 G6904 的两两豁免，装载器据 PairHas + 共享目标双命中放行后装模块 ⇒ 可共存。"),
             new CoexistExemption("G6903,G6904", new string[] { "Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher)" }, "共存依据面：G6903 与 G6904 同挂 Verse.AI.AttackTargetsCache::GetPotentialTargetsFor(IAttackTargetSearcher)（三者 Targets() 均只返回这一条方法）；按三模块的共存声明：G6902 只改段 B、G6904 只改段 C/D、G6903 只改段 E/F 的 call GenHostility::HostileTo，改写区间由不被任何模块 redirect 的骨架指令界定、G6903 管辖段与 G6904 管辖段互不重叠；三模块的 [HarmonyPrefix]/[HarmonyPostfix] 皆 void 且都不 return false（谁也截断不了谁），各套 [ThreadStatic] 记忆表与 depth 分属各自的类静态字段、写集互不相交，helper 异常一律退回原版 GenHostility::HostileTo(a,b)（fail-safe），三个转译在打补丁期链式作用于同一份原始指令、顺序无关，Add 判定与共享静态 targets 引用契约逐位不变。同靶多模块按两两配对登记豁免（3 模块同靶需 3 对），本条登记 G6903 与 G6904 的两两豁免，装载器据 PairHas + 共享目标双命中放行后装模块 ⇒ 可共存。"),
@@ -1185,7 +1352,6 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             new CoexistExemption("G10,N1", new string[] { "Verse.AI.ThinkNode_PrioritySorter::TryIssueJobPackage(Pawn,JobIssueParams)" }, "共存依据面：G10 与 N1 同挂 Verse.AI.ThinkNode_PrioritySorter::TryIssueJobPackage(Pawn,JobIssueParams)；G10 消洗牌插入 O(n²) 段，N1 消排序去重段（1.6 版）——同靶不同段互补共存，共装允许。"),
             new CoexistExemption("G10,N16", new string[] { "Verse.AI.ThinkNode_PrioritySorter::TryIssueJobPackage(Pawn,JobIssueParams)" }, "共存依据面：G10 与 N16 同挂同靶；N16 为 emergency+normal 双 WorkGiver 扫描去重静默测量器（不同段）——互补共存，共装允许。"),
             new CoexistExemption("G10,G3491", new string[] { "Verse.AI.ThinkNode_PrioritySorter::TryIssueJobPackage(Pawn,JobIssueParams)" }, "共存依据面：G10 与 G3491 同挂同靶；G3491 承载自包含本体段（不同段）——互补共存，共装允许。"),
-            new CoexistExemption("G10,R27", new string[] { "Verse.AI.ThinkNode_PrioritySorter::TryIssueJobPackage(Pawn,JobIssueParams)" }, "共存依据面：G10 与 R27（1.6 系在用模块）同挂同靶——跨代同靶共存（豁免表已有 R27,N16 对同形态），共装允许。"),
             
             new CoexistExemption("G8740,G1213", new string[] { "Verse.MeshPool::GetMeshSetForSize(Vector2)" }, "共存依据面：G8740（消除：TryGetValue 单查改写）与 G1213（观测伴生 NOP 仪表）同挂 Verse.MeshPool::GetMeshSetForSize(Vector2)——观测 NOP 与消除 prefix 同靶共存无害（G1213 自述只观测不消除），共装允许。"),
             new CoexistExemption("G253,G274", new string[] { "Verse.PathFinderMapData::GatherData(IEnumerable`1)" }, "共存依据面：G253 与 G274 同挂 Verse.PathFinderMapData::GatherData——G253 修 cellRectDeltas 无界累积段、G274 修 AreaSource InnerGrid 段（不同段互补），r15 双挂装载共存实测成功，共装允许。"),            
@@ -1197,13 +1363,28 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             new CoexistExemption("G462,G9880", new string[] { "Verse.ThingWithComps::InitializeComps()" }, "共存依据面：G462 与 G9880 同挂 Verse.ThingWithComps::InitializeComps()；G462 在 1.7 宿主上该 LINQ 链已不存在而故意零改写（其诊断文本自证），G9880 是 Activator 缓存转译器，实质无改写交错； 双序挂载实测两序均成功且计数故障=0，共装允许。"),
             // 同靶豁免登记
             new CoexistExemption("G8050,G8012", new string[] { "RimWorld.DangerWatcher::CalculateDangerRating()", "Verse.TickManager::NothingHappeningInGame()" }, "共存依据面：G8050 与 G8012 同挂 RimWorld.DangerWatcher::CalculateDangerRating() 与 Verse.TickManager::NothingHappeningInGame()；G8050 的 Install 只给 CalculateDangerRating 挂 Guard+Transpiler（其 Transpiler 首行 original!=mCalc 即 NOP），对 NothingHappeningInGame 只在 Targets() 里作覆盖声明、从不挂任何补丁；G8050 是打补丁期 [HarmonyTranspiler]（把三列表的 LINQ Where/Sum/Count 改写为结构键复用）加只读 void 前缀 Guard（只记故障计数、不写宿主状态），G8012 是运行期前缀 CalcPrefix（同结构记忆命中时写 __result 并 return false 跳原体，未命中/异常一律 return true）加后缀 CalcPostfix。两层时序正交：G8012 的跳体只让 G8050 的转译体当次不执行，不破坏其改写；G8050 的 Guard 被截断只少记一次故障计数。写集互不相交，两种先后都成立，共装允许。"),
-            new CoexistExemption("R07,G02", new string[] { "RimWorld.JobGiver_Work::TryIssueJobPackage(Pawn,JobIssueParams)" }, "共存依据面：R07 与 G02 同挂 RimWorld.JobGiver_Work::TryIssueJobPackage(Pawn,JobIssueParams)；G02 是负结果记忆前缀（退避命中时写 __result=ThinkResult.NoJob 并 return false，后缀按 __result.IsValid 记账或清账，只写自有 Table 与 skippedThisCall），R07 的 WorkBefore 只在自身有界无工等待窗口命中时写 __result=ThinkResult.NoJob 并 return false（其余一律 return true），WorkAfter 在 __state==null 时直接 Fallback 返回。两者写出的 __result 同为 ThinkResult.NoJob；G02 先命中跳体时 R07 的 WorkBefore 被截断、其等待计时少记一次（保守退化），G02 后缀照常记账；R07 先命中跳体时 G02 前缀被截断、G02 后缀按 NoJob 清账。写集互不相交，两种先后都成立，共装允许。"),
             new CoexistExemption("N3,G3491", new string[] { "RimWorld.FoodUtility::ShouldBeFedBySomeone(Pawn)" }, "共存依据面：N3 与 G3491 同挂 RimWorld.FoodUtility::ShouldBeFedBySomeone(Pawn)；两者都把该纯函数的上一次结果按输入派生键记忆化，命中时写 __result 并 return false，后缀只在原体真的跑完时把 __result 记进各自记忆表（N3.ShouldBeFedPostfix 与 G3491.Postfix 均不依赖 __state）。写集互不相交（各自只写自有记忆表与计数）。谁先命中谁给值，两者给的是同一纯函数的同一真值；被截断的一方后缀照常把真值记进自己的表，不漏记、不错记。两种先后都成立，共装允许。"),
             new CoexistExemption("N3,G3491", new string[] { "RimWorld.RestUtility::CanFallAsleep(Pawn)" }, "共存依据面：N3 与 G3491 同挂 RimWorld.RestUtility::CanFallAsleep(Pawn)；两者都把该纯函数的上一次结果按输入派生键记忆化，命中时写 __result 并 return false，后缀只在原体真的跑完时把 __result 记进各自记忆表（N3.ShouldBeFedPostfix 同族的后缀与 G3491.Postfix 均不依赖 __state）。写集互不相交（各自只写自有记忆表与计数）。谁先命中谁给值，两者给的是同一纯函数的同一真值；被截断的一方后缀照常把真值记进自己的表，不漏记、不错记。两种先后都成立，共装允许。"),
-            new CoexistExemption("R27,G02", new string[] { "RimWorld.JobGiver_Work::TryIssueJobPackage(Pawn,JobIssueParams)" }, "共存依据面：R27 与 G02 同挂 RimWorld.JobGiver_Work::TryIssueJobPackage(Pawn,JobIssueParams)；G02 是负结果记忆前缀（退避命中时写 __result=ThinkResult.NoJob 并 return false，后缀按 __result.IsValid 记账或清账，只写自有 Table 与 skippedThisCall），R27 的 WorkBefore 只在自身有界重试等待窗口命中时写 __result=ThinkResult.NoJob 并 return false（其余一律 return true），WorkAfter 在 __state==null 时直接 Fallback 返回。两者写出的 __result 同为 ThinkResult.NoJob；G02 先命中跳体时 R27 的 WorkBefore 被截断、其等待计时少记一次（保守退化），G02 后缀照常记账；R27 先命中跳体时 G02 前缀被截断、G02 后缀按 NoJob 清账。写集互不相交，两种先后都成立，共装允许。")
+            // T19 阶段3B A1 落盘（TB-574/575/576/580/589）+ R1 补落（TB-581..587）：宿主带参签名经 ilspycmd 对 Assembly-CSharp.dll 独立复核为真，
+            // 两侧源码直读确认真挂载、无跳体互截且不涉已移除 R07/R27 者登记；TB-577/579/588 仍留置待补证（可跳体 Prefix 正交依据未备）、TB-578 伪同靶禁加（G90 对 Pawn.Tick 仅 Watches）——逐对理由见 receipts\P3B_core_receipt.md 与 receipts\REPAIR_R1_receipt.md。
+            new CoexistExemption("G9009,G9010", new string[] { "Verse.GlobalTextureAtlasManager::BakeStaticAtlases()" }, "共存依据面：G9009 与 G9010 同挂 Verse.GlobalTextureAtlasManager::BakeStaticAtlases()（宿主签名经 ilspycmd 对 Assembly-CSharp.dll 实测 public static void BakeStaticAtlases()，TB-574）；G9009 在该靶上为 Transpiler（打补丁期改写图集构建指令流），G9010 在该靶上为常驻 Postfix（原体后推进图集纪元），二者分属打补丁期与运行期、时序层正交；Postfix 只在原体执行后运行，不写返回值也不跳体，Transpiler 的改写发生在挂载期、运行期不与 Postfix 互截。写集不相交，两种安装先后都成立。"),
+            new CoexistExemption("G1870,R18", new string[] { "Verse.LoadedModManager::ParseAndProcessXML(XmlDocument,Dictionary`2,Boolean)" }, "共存依据面：G1870 与 R18 同挂 Verse.LoadedModManager::ParseAndProcessXML(XmlDocument,Dictionary<XmlNode,LoadableXmlAsset>,Boolean)（宿主签名经 ilspycmd 实测 public static void ParseAndProcessXML(XmlDocument, Dictionary<XmlNode, LoadableXmlAsset>, bool)，TB-575）；G1870 在该靶上为 Transpiler（只删除主链一条 FirstOrDefault 死调用的指令三元组），R18 在该靶上为运行期挂载（Targets() 含该方法、Prefix 参与 XML 解析），Transpiler 与运行期阶段正交：转译在打补丁期定型，运行期钩子互不改写宿主控制流主干。写集不相交，两种安装先后都成立。"),
+            new CoexistExemption("G262,R08", new string[] { "Verse.PathFinder::PathFinderTick()" }, "共存依据面：G262 与 R08 同挂 Verse.PathFinder::PathFinderTick()（宿主签名经 ilspycmd 实测 public void PathFinderTick()，TB-576）；G262 在该靶上为 Prefix 开记忆窗口加 Finalizer 关窗口（只写自有记忆表与窗口标志、不写 __result），R08 在该靶上仅 void Postfix 做寻路请求预算计量（不写 __result、不跳原体）。双方同靶钩子均为非互截形态：G262 的窗口只活在本次 Tick 体内、原体照常执行，R08 的 Postfix 在原体后运行。写集不相交，两种安装先后都成立。"),
+            new CoexistExemption("G20,N6", new string[] { "Verse.AI.ReservationManager::CanReserve(Pawn,LocalTargetInfo,Int32,Int32,ReservationLayerDef,Boolean)" }, "共存依据面：G20 与 N6 同挂 Verse.AI.ReservationManager::CanReserve(Pawn,LocalTargetInfo,Int32,Int32,ReservationLayerDef,Boolean)（宿主签名经 ilspycmd 实测六参 public bool CanReserve(Pawn, LocalTargetInfo, int, int, ReservationLayerDef, bool)，TB-580）；G20 在该靶上为 Transpiler（只把 IsAlreadyReserved 重复调用改走自有索引），N6 在该靶上为 void Prefix 开单次调用帧加 Finalizer 关帧（只维护自有帧缓存、从不代原方法决定返回值）。Transpiler 与运行期阶段正交，N6 不跳体、不写 __result，G20 的改写只在打补丁期生效。写集不相交，两种安装先后都成立。"),
+            new CoexistExemption("G10,N3", new string[] { "Verse.AI.ThinkNode_PrioritySorter::TryIssueJobPackage(Pawn,JobIssueParams)" }, "共存依据面：G10 与 N3 同挂 Verse.AI.ThinkNode_PrioritySorter::TryIssueJobPackage(Pawn,JobIssueParams)（宿主签名经 ilspycmd 实测 public override ThinkResult TryIssueJobPackage(Pawn, JobIssueParams)，TB-589）；G10 在该靶上为 Transpiler（只替换开头随机插入洗牌段、其余指令逐字保留），N3 在该靶上为 Prefix/Postfix/Finalizer 轮次窗口钩子（Prefix 不写 __result、只开本次排序轮次的自有缓存窗口）。Transpiler 与运行期阶段正交：转译在打补丁期定型只改开头一段，运行期窗口钩子不跳体、不改返回值，两侧写集分属各自自有结构。两种安装先后都成立。"),
+            new CoexistExemption("G2516,G3586", new string[] { "Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)" }, "共存依据面：G2516 与 G3586 同挂 Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)（宿主签名经 ilspycmd 对 Assembly-CSharp.dll 实测 private void DeregisterInCell(Thing, IntVec3)，TB-581）；G2516 在该靶上为 void 前缀+void 后缀（只 bump 自有内容纪元计数、不跳原体、不写返回值），G3586 在该靶上为 void 后缀（只整表作废自有缓存、不跳原体）。两侧均非跳体、写集分属各自自有字段，全部 void 钩子在原体注销后照常运行，两种安装先后都成立。"),
+            new CoexistExemption("G2516,M01", new string[] { "Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)" }, "共存依据面：G2516 与 M01 同挂 Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)（宿主签名经 ilspycmd 实测 private void DeregisterInCell(Thing, IntVec3)，TB-582）；G2516 在该靶上为 void 前缀+void 后缀只 bump 自有内容纪元计数、不跳原体；M01 在该靶上为打补丁期 Transpiler（Targets 以带参签名解析该方法，把体内 List Contains 调用改指 ContainsOrRemove 只改内部扫描形态、原方法照常执行注销），与运行期 void 钩子分属打补丁期与运行期、时序层正交。写集分属各自自有字段，两种安装先后都成立。"),
+            new CoexistExemption("G3586,G7007", new string[] { "Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)" }, "共存依据面：G3586 与 G7007 同挂 Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)（宿主签名经 ilspycmd 实测 private void DeregisterInCell(Thing, IntVec3)，TB-583）；G3586 在该靶上为 void 后缀（只整表作废自有缓存），G7007 在该靶上为 void 后缀（只在自有镜像内保序移除并标 dead）。两侧均为原体后的 void 后缀、均不跳原体、不写返回值，写集分属各自自有结构（缓存表与镜像表），两种安装先后都成立。"),
+            new CoexistExemption("G3586,M01", new string[] { "Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)" }, "共存依据面：G3586 与 M01 同挂 Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)（宿主签名经 ilspycmd 实测 private void DeregisterInCell(Thing, IntVec3)，TB-584）；G3586 在该靶上为 void 后缀（只整表作废自有缓存、不跳原体）；M01 在该靶上为打补丁期 Transpiler（把体内 Contains 调用改指 ContainsOrRemove，原方法照常执行注销），转译在打补丁期定型、运行期后缀在原体后运行，时序层正交。写集分属各自自有字段，两种安装先后都成立。"),
+            new CoexistExemption("G7007,M01", new string[] { "Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)" }, "共存依据面：G7007 与 M01 同挂 Verse.ThingGrid::DeregisterInCell(Thing,IntVec3)（宿主签名经 ilspycmd 实测 private void DeregisterInCell(Thing, IntVec3)，TB-585）；G7007 在该靶上为 void 后缀（只在自有镜像内保序移除并标 dead、不跳原体）；M01 在该靶上为打补丁期 Transpiler（把体内 Contains 调用改指 ContainsOrRemove，只改内部扫描形态），与运行期 void 后缀分属打补丁期与运行期、时序层正交。写集分属各自自有结构，两种安装先后都成立。"),
+            new CoexistExemption("G2516,G3586", new string[] { "Verse.ThingGrid::RegisterInCell(Thing,IntVec3)" }, "共存依据面：G2516 与 G3586 同挂 Verse.ThingGrid::RegisterInCell(Thing,IntVec3)（宿主签名经 ilspycmd 实测 private void RegisterInCell(Thing, IntVec3)，TB-586）；G2516 在该靶上为 void 前缀+void 后缀（只 bump 自有内容纪元计数、不跳原体、不写返回值），G3586 在该靶上为 void 后缀（只整表作废自有缓存、不跳原体）。两侧均非跳体、写集分属各自自有字段，全部 void 钩子在原体注册后照常运行，两种安装先后都成立。"),
+            new CoexistExemption("G3586,G7007", new string[] { "Verse.ThingGrid::RegisterInCell(Thing,IntVec3)" }, "共存依据面：G3586 与 G7007 同挂 Verse.ThingGrid::RegisterInCell(Thing,IntVec3)（宿主签名经 ilspycmd 实测 private void RegisterInCell(Thing, IntVec3)，TB-587）；G3586 在该靶上为 void 后缀（只整表作废自有缓存、不跳原体），G7007 在该靶上为 void 前缀（只确保自有镜像已建、从不代原方法决定执行）+void 后缀（只把新物加入自有镜像）。两侧均非跳体、写集分属各自自有结构（缓存表与镜像表），两种安装先后都成立。"),
 };
         // S1-⑦ 计数：命中豁免的次数（诊断/验收用，证明豁免真的生效而不是静默失配）。
         public static int CoexistExemptHits;
+        // T21 2B：未知钩子汇总（周期行/Diagnostics 单行整数导出用）。GetSemanticProfile 建画像时唯一累加（null 守卫）；
+        // 口径=进程累计构建量、已建画像子集（未建画像者计 0），画像缓存重建会重复计入——仅作漂移量级读数，禁当全量精确数。
+        public static long UnknownHookCountTotal;
         // S1-⑦ 验收④：豁免表每条必须写全三项（① 模块对 / ② 共享目标逐条 / ③ 判定依据），缺任一项 ⇒ FAIL。
         
         //   等于逼后人去保住那句已经与实测不符的话。该纪律继续遵守。
@@ -1326,9 +1507,29 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             if (s == null) return null;
             ModuleSemanticProfile prof;
             if (SemanticCache.TryGetValue(s.Id, out prof)) return prof;
+            // M6 计时订正：画像提取耗时接线进 CoexistStats.ProfileMs（原字段只由 ForeignPatchProfiler 写外来画像耗时，本模块提取段恒不入账致启动汇总 Profile= 恒零）；只计真实提取（缓存命中段不计），不改缓存语义。
+            var swProfile = System.Diagnostics.Stopwatch.StartNew();
             prof = ConflictEngine.ExtractProfile(s);
+            swProfile.Stop(); CoexistStats.AddProfileMs(swProfile.ElapsedMilliseconds);
+            if (prof != null) UnknownHookCountTotal += prof.UnknownHookCount; // T21 2B：建画像时唯一累加（null 守卫）
             SemanticCache[s.Id] = prof;
             return prof;
+        }
+        // T21 2B：计数同界清零。换 Game / Release 干净卸载时与模块私有 Clear() 同点调用，使 State 主行
+        // （Hits/Misses）与槽数组（Report 内嵌槽值）同变会话量，治 G528/G2296 跨会话双计。
+        // 槽复位经 ModuleProbe.ResetSlot（唯一例外新增方法）；ModuleProbe 不可用时吞掉槽段异常，
+        // State 清零仍执行——清零路径绝不反噬 Release/Pump 主流程。
+        internal static void ResetCounters(ModuleState s)
+        {
+            if (s == null) return;
+            s.Hits = 0;
+            s.Misses = 0;
+            try
+            {
+                int slot = ModuleProbe.IndexOf(s.Id);
+                if (slot >= 0) ModuleProbe.ResetSlot(slot);
+            }
+            catch { }
         }
         public static ConflictEvaluation EvaluatePairConflict(ModuleSemanticProfile a, ModuleSemanticProfile b)
         {
@@ -1368,11 +1569,23 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             ModuleSemanticProfile pProf = GetSemanticProfile(pending);
             var owners = new List<string>();
             var details = new List<string>();
+            // M6 靶索引化：先按原过滤条件收集 eligible 子序列（顺序=installed 原序、画像提取时机与原全扫一致），
+            // 再由 ConflictEngine.CandidateConflictIndices 预计算候选对下标（Stage1 归一化靶键倒排索引 + 全部跨靶升级维度），只对候选对 Evaluate。
+            // 等价性：非候选对在原 Evaluate 中必停在 Coexistable（九阶段无升级路径），跳过不改变结果集；候选按下标记序迭代，details 遇到序与原全扫一致，owners 末尾 Ordinal Sort 与输出串结构不变。
+            var eligible = new List<ModuleState>();
+            var eligibleProfiles = new List<ModuleSemanticProfile>();
             foreach (ModuleState other in installed)
             {
                 if (other == null || other == pending || other.Blocked || other.Targets == null || other.Targets.Length == 0)
                     continue;
-                ModuleSemanticProfile oProf = GetSemanticProfile(other);
+                eligible.Add(other);
+                eligibleProfiles.Add(GetSemanticProfile(other));
+            }
+            List<int> candidates = ConflictEngine.CandidateConflictIndices(pProf, eligibleProfiles);
+            foreach (int candIdx in candidates)
+            {
+                ModuleState other = eligible[candIdx];
+                ModuleSemanticProfile oProf = eligibleProfiles[candIdx];
                 ConflictEvaluation ev = EvaluatePairConflict(pProf, oProf);
                 if (ev.State == CoexistState.Coexistable) continue;
                 if (ev.State == CoexistState.Yieldable && (IsNonBlockingYieldObserver(pending) || IsNonBlockingYieldObserver(other)))
@@ -1380,6 +1593,11 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 if (!owners.Contains(other.Id)) owners.Add(other.Id);
                 string tag = "[Stage" + (int)ev.HighestStage + "/" + ev.StateLabel() + "]" + ev.Reason;
                 if (!details.Contains(tag)) details.Add(tag);
+                // U17（P1-5）纯诊断文本（不改判定、不改输出串）：P1-05 拦截行的 StageNotes[1]「目标交集=」与 UnknownHookCount 数值现盘无人写日志，实机 Player.log 检索缺此二键；此处仅补一行含对号+未知计数+共享靶的诊断，try/catch 兜底保证诊断永不影响判定。PENDING_LIVE_LOG 行为结论不变，见 P3B_core_receipt.md。
+                if (string.Equals(ev.Reason, "钩子绑定未知（保守拦截）", StringComparison.Ordinal))
+                {
+                    try { Log.Message("[RimLean] DIAG U17 P1-05 钩子绑定未知（保守拦截） pending=" + pending.Id + " installed=" + other.Id + " UnknownHookCount pending=" + (pProf != null ? pProf.UnknownHookCount : -1) + " installed=" + (oProf != null ? oProf.UnknownHookCount : -1) + " 目标交集=" + string.Join("、", ev.SharedTargets.ToArray())); } catch { }
+                }
             }
             if (owners.Count == 0) return null;
             owners.Sort(StringComparer.Ordinal);
@@ -1428,6 +1646,10 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             }
             swTypes.Stop(); GetTypesMs = swTypes.ElapsedMilliseconds;
             yield return null; // T15 P1-B: GetTypes batch done; moduleTypes.Length now known as progress denominator.
+            // T17 P1-2: progress denominator in discoveryDone units (types carrying [LeanModule]);
+            // EmptyTypes fallback yields 0 on both sides, no regression.
+            int moduleTotal = 0;
+            foreach (Type _t in moduleTypes) { if (_t != null && Attribute.GetCustomAttribute(_t, typeof(LeanModuleAttribute)) != null) moduleTotal++; }
             var batchSw = System.Diagnostics.Stopwatch.StartNew();
             int discoveryDone = 0;
             var swValidate = System.Diagnostics.Stopwatch.StartNew();
@@ -1459,6 +1681,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                     s.Clear = clear == null ? (Action)(() => { }) : (Action)Delegate.CreateDelegate(typeof(Action), clear);
                     var contract = type.GetField("ContractId", BindingFlags.Public | BindingFlags.Static);
                     if (contract != null) s.ContractId = (string)contract.GetValue(null);
+                    if (s.ContractId == "") s.ContractId = null; // T17: normalize empty contract at registration.
                     var description = type.GetField("ContractDescription", BindingFlags.Public | BindingFlags.Static);
                     if (description != null) s.ContractDescription = (string)description.GetValue(null);
                     // S1-⑤：安装前冲突扫描。挂在 Dependencies 填好之后、Validate 之前——
@@ -1477,12 +1700,14 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 s.RefreshLabel();
                 if (batchSw.ElapsedMilliseconds >= 50)
                 {
-                    LongEventHandler.SetCurrentEventText("边缘性能：正在校验模块 " + discoveryDone + "/" + moduleTypes.Length);
+                    LongEventHandler.SetCurrentEventText("边缘性能：正在校验模块 " + discoveryDone + "/" + moduleTotal);
                     yield return null;
                     batchSw.Restart();
                 }
             }
-            swValidate.Stop(); ValidateMs = swValidate.ElapsedMilliseconds;
+            swValidate.Stop();
+            // M6 计时桶订正：ValidateMs 原为父桶（整循环耗时，含循环内逐模块 CrossModuleConflict 子桶首次累加段 ConflictMs），汇总行与 Conflict= 并列即父子双计。现改为净桶 = 父桶 - 子桶（钳零）；子桶此处只含本循环首次累加值，后续 Apply 阶段第二次冲突扫描的耗时进 ConflictMs 但其父桶是 Audit 段、不再向 Validate 重复扣减。
+            { long rawValidateMs = swValidate.ElapsedMilliseconds; ValidateMs = rawValidateMs > ConflictMs ? rawValidateMs - ConflictMs : 0; }
             var swInstall = System.Diagnostics.Stopwatch.StartNew();
             try
             {
@@ -2391,35 +2616,10 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 
                 t[oc.Size == 2 ? 256 + (v & 0xFF) : (v & 0xFF)] = IlStepReflective(oc);
             }
-            // ⚠ 下面四条是**已知被 .NET 反射误报 OperandType、并在此按 ECMA-335 钉死**的全部条目。
-            //   误报形态一致：本机 System.Reflection.Emit.OpCodes 对它们一律报 InlineNone，
-            //   而 ECMA-335 规定它们**各自都带真实操作数**。r8 用反射把全部 226 个字段重导一遍后
-            //   确认，双字节里 OperandType=InlineNone 的共 15 条，其中**只有这 4 条**真带操作数，
-            
-            
-            
-            
-            
-            
-            // ⚠ **普查结论说明**：
-            
-            //       「仅此 2 条不符」
-            //   这句**不成立**，两处都错，
-            
-            
-            
-            
-            
-            //   该结论属**误读**，且方向是**双向**的（既可能过拦 fail-closed，也可能漏掉真写 fail-open）。
-            //   本机 Managed\*.dll 实测命中 **0** 次（r8 普查，走步越界剔除 0，读数器合格），
-            //   但 CalleeWriteFree 会下钻到 mod / 第三方程序集，**不能据此断言全局为零**。
-            //   ⇒ 是**潜伏**，不是没有。
-            // 其余条目仍全部由反射生成，不回退成手写清单。另有 IlStepSelfCheck() 强制校验
-            // 「表内 == 反射推导 + 这四条钉死」，改错任何一格都会在类型初始化抛（fail-closed）。
-            t[256 + 0x0F] = 6;   
-            t[256 + 0x1D] = 6;   
-            t[256 + 0x17] = 14;  
-            t[256 + 0x18] = 14;  // initblk：3 个 int32（地址/值/字节数）——r8 补钉
+            // 双字节 InlineNone 四条（localloc/refanytype/cpblk/initblk）的操作数全在求值栈上、
+            // 指令流内无操作数字节，真实宽度即 2 字节；IlStepReflective 按 2+0 推导正确，不再硬钉。
+            // 此前按「带操作数」误钉 6/14 会让 IlLength 在含这四条的字节流上错位（P106-A-001）。
+            // 其余条目仍全部由反射生成，不回退成手写清单；IlStepSelfCheck 逐格断言表内==反射推导。
             return t;
         }
         
@@ -3230,10 +3430,9 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             return (oc.Size == 2 ? 2 : 1) + opnd;
         }
         /// <summary>
-        /// IL 指令长度表的自校验：把「表内值 == 反射推导值 + 四条固定值」整条断言下来：
-        ///   ① 全部 512 格逐格对撞（同时覆盖未固定条目==推导值、无越界野条目）；
-        ///   ② 四条固定条目除核对表值与固定值一致外，还反向断言它们确实与反射值不同
-        ///      （若反射推导哪天修好了，固定值就成了多余，必须报出来）；
+        /// IL 指令长度表的自校验：把「表内值 == 反射推导值」整条断言下来：
+        ///   ① 全部 512 格逐格对撞（反射推导为唯一期望，无固定条目、无越界野条目）；
+        ///   ② 双字节 InlineNone 四条回归反射推导值 2，开关表与普通解码路径另有断言兜底；
         /// 失败一律以 IL_STEP_SELFCHECK_FAIL 开头，由 EnforceIlStepSelfCheck 在类型初始化时抛异常，
         /// 加载即失败（fail-closed）。
         /// </summary>
@@ -3250,18 +3449,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                 exp[idx] = IlStepReflective(oc);
                 fields++;
             }
-            // 四条 ECMA-335 钉死（与 BuildIlStep() 尾部那四行必须一一对应）
-            string[] pinName = { "Localloc", "Refanytype", "Cpblk", "Initblk" };
-            int[] pinIdx  = { 256 + 0x0F, 256 + 0x1D, 256 + 0x17, 256 + 0x18 };
-            int[] pinVal  = { 6, 6, 14, 14 };
-            for (int k = 0; k < pinName.Length; k++)
-            {
-                OpCode? oc = OpCodeValue(pinName[k]);
-                if (!oc.HasValue) { bad += "PIN_NAME_NOT_A_FIELD:" + pinName[k] + " "; continue; }
-                if (IlStep[pinIdx[k]] != pinVal[k]) bad += "PIN_VALUE:" + pinName[k] + " t[" + pinIdx[k] + "]=" + IlStep[pinIdx[k]] + "!=" + pinVal[k] + " ";
-                if (exp[pinIdx[k]] == pinVal[k]) bad += "PIN_NOW_REDUNDANT(reflection already agrees):" + pinName[k] + " ";
-                exp[pinIdx[k]] = pinVal[k];
-            }
+            // 双字节 InlineNone 四条不再钉死：期望表全由反射推导（宽度 2），逐格对撞即断言覆盖。
             // 全部 512 格逐格对撞
             for (int idx = 0; idx < 512; idx++)
                 if (IlStep[idx] != exp[idx]) bad += "STEP_MISMATCH@" + idx + "(" + IlStep[idx] + "!=" + exp[idx] + ") ";
@@ -3271,7 +3459,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             int swLen = IlLength(sw, 0);
             if (swLen != 13) bad += "SWITCH_SPECIAL_PATH=" + swLen + "!=" + 13 + " ";
             return bad.Length == 0
-                ? "IL_STEP_SELFCHECK_OK fields=" + fields + " pinned=4 (localloc=6,refanytype=6,cpblk=14,initblk=14)"
+                ? "IL_STEP_SELFCHECK_OK fields=" + fields + " pinned=0"
                 : "IL_STEP_SELFCHECK_FAIL " + bad;
         }
         /// <summary>按名字取 OpCode 字段值；字段不存在返回 null（**不抛**，好让自校验逐条报出来）。</summary>
@@ -3895,32 +4083,6 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             try
             {
                 return new CeYieldRow[] {
-                    // ── 实装行（第一批：R07 六行；CE 补丁面=Harmony_Thing.cs/Harmony_ResultCatcher.cs，
-                    //    逐条核对）──
-                    RowSafe(() => Row("R07", AccessTools.PropertySetter(typeof(Thing), "Position"), "Transpiler",
-                        "CombatExtended.HarmonyCE.Harmony_Thing_Position", "Thing.set_Position(IntVec3)",
-                        CeYieldDesignRef),
-                        "R07" + "/" + "Thing.set_Position(IntVec3)" + "/" + "Transpiler" + "/" + "CombatExtended.HarmonyCE.Harmony_Thing_Position" + "/" + CeDllHash_3495749827),
-                    RowSafe(() => Row("R07", AccessTools.Method(typeof(Thing), "DeSpawn", new[] { typeof(DestroyMode) }), "Prefix",
-                        "CombatExtended.HarmonyCE.Harmony_Thing_DeSpawn", "Thing.DeSpawn(DestroyMode)",
-                        CeYieldDesignRef),
-                        "R07" + "/" + "Thing.DeSpawn(DestroyMode)" + "/" + "Prefix" + "/" + "CombatExtended.HarmonyCE.Harmony_Thing_DeSpawn" + "/" + CeDllHash_3495749827),
-                    RowSafe(() => Row("R07", AccessTools.Method(typeof(Thing), "ForceSetStateToUnspawned"), "Prefix",
-                        "CombatExtended.HarmonyCE.Harmony_Thing_DeSpawn", "Thing.ForceSetStateToUnspawned()",
-                        CeYieldDesignRef),
-                        "R07" + "/" + "Thing.ForceSetStateToUnspawned()" + "/" + "Prefix" + "/" + "CombatExtended.HarmonyCE.Harmony_Thing_DeSpawn" + "/" + CeDllHash_3495749827),
-                    RowSafe(() => Row("R07", AccessTools.Method(typeof(Thing), "SpawnSetup", new[] { typeof(Map), typeof(bool) }), "Postfix",
-                        "CombatExtended.HarmonyCE.Harmony_Thing_SpawnSetup", "Thing.SpawnSetup(Map,Boolean)",
-                        CeYieldDesignRef),
-                        "R07" + "/" + "Thing.SpawnSetup(Map,Boolean)" + "/" + "Postfix" + "/" + "CombatExtended.HarmonyCE.Harmony_Thing_SpawnSetup" + "/" + CeDllHash_3495749827),
-                    RowSafe(() => Row("R07", AccessTools.Method(typeof(Thing), "SmeltProducts", new[] { typeof(float) }), "Postfix",
-                        "CombatExtended.HarmonyCE.Harmony_Thing_SmeltProducts", "Thing.SmeltProducts(Single)",
-                        CeYieldDesignRef),
-                        "R07" + "/" + "Thing.SmeltProducts(Single)" + "/" + "Postfix" + "/" + "CombatExtended.HarmonyCE.Harmony_Thing_SmeltProducts" + "/" + CeDllHash_3495749827),
-                    RowSafe(() => Row("R07", AccessTools.Method(typeof(Thing), "TakeDamage", new[] { typeof(DamageInfo) }), "Postfix",
-                        "CombatExtended.HarmonyCE.PatchCETakeDamage", "Thing.TakeDamage(DamageInfo)",
-                        CeYieldDesignRef),
-                        "R07" + "/" + "Thing.TakeDamage(DamageInfo)" + "/" + "Postfix" + "/" + "CombatExtended.HarmonyCE.PatchCETakeDamage" + "/" + CeDllHash_3495749827),
                     
                     //    依据=IL 反汇编 + Player.log 补丁登记，逐行论证见各条目说明）──
                     // M03（目标面组合）：VNPE/MuvLuv 的 Includes postfix 只改组 5/7（FoodSource 系）与
@@ -4015,146 +4177,6 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                         "ResourceCounter.UpdateResourceCounts()",
                         "VMF 载具地图加法 postfix"),
                         "R06" + "/" + "ResourceCounter.UpdateResourceCounts()" + "/" + "Postfix" + "/" + "VehicleMapFramework.VMF_HarmonyPatches.Patch_ResourceCounter_UpdateResourceCounts" + "/" + HostHash_VMF),
-                    // R07（目标面组合；watch 面 typeof(Thing) 由 WatchYield 框架让渡覆盖）：
-                    
-                    //   以下 R07/R27 挂在 StartJob / EndCurrentJob 上的让渡行**已不再命中**：
-                    
-                    //   Pawn_JobTracker.TryFindAndStartJob() 的 postfix。模块不再声明这两个方法，
-                    //   审计不会拿这两行去匹配，行成为陈旧声明。
-                    //   为什么保留而不删：(1) 零行为风险（多余行不参与匹配）；
-                    //     (2) 一旦回退路径 A，这些行即刻重新生效，不必重写；
-                    
-                    //     保留行 + 显式标注，是防止下一代再被同一处误导。
-                    //   另注：R07/R27 在 StartJob 上的真实拦路点并非这 4 个 prefix，而是
-                    //   补丁登记表上两个无行覆盖的 postfix（疑为两个对话扩展模组）；
-                    //   路径 A 对「有无行覆盖」两种情形都免疫。
-                    RowSafe(() => RowEx("R07", StartJobMethod(), "Prefix",
-                        "GodHandMod.Pawn_JobTracker_StartJob_Patch", HostHash_GodHands,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "神手护主前缀（可跳原体），R07 包夹观测的是实际发生的求职结果"),
-                        "R07" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "GodHandMod.Pawn_JobTracker_StartJob_Patch" + "/" + HostHash_GodHands),
-                    RowSafe(() => RowEx("R07", StartJobMethod(), "Prefix",
-                        "ProjectRimFactory.Common.HarmonyPatches.Patch_Pawn_JobTracker_StartJob", HostHash_PRF,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "PRF 拖运目标改道前缀（可跳原体），同上组合论证"),
-                        "R07" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "ProjectRimFactory.Common.HarmonyPatches.Patch_Pawn_JobTracker_StartJob" + "/" + HostHash_PRF),
-                    RowSafe(() => RowEx("R07", StartJobMethod(), "Prefix",
-                        "VanillaPsycastsExpanded.Pawn_JobTracker_StartJob_Patch", HostHash_VPE,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "VPE 跳字法术 StartJob 前缀（可跳原体），组合论证同上"),
-                        "R07" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "VanillaPsycastsExpanded.Pawn_JobTracker_StartJob_Patch" + "/" + HostHash_VPE),
-                    RowSafe(() => RowEx("R07", StartJobMethod(), "Prefix",
-                        "VehicleMapFramework.VMF_HarmonyPatches.Patch_Pawn_JobTracker_StartJob", HostHash_VMF,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "VMF void 前缀（记录 curJob），组合论证同上"),
-                        "R07" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "VehicleMapFramework.VMF_HarmonyPatches.Patch_Pawn_JobTracker_StartJob" + "/" + HostHash_VMF),
-                    RowSafe(() => RowEx("R07", StartJobMethod(), "Transpiler",
-                        "VehicleMapFramework.VMF_HarmonyPatches.Patch_Pawn_JobTracker_StartJob", HostHash_VMF,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "VMF MakeOrGetDriver 改体×R07 包夹 wrapper 平面正交"),
-                        "R07" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Transpiler" + "/" + "VehicleMapFramework.VMF_HarmonyPatches.Patch_Pawn_JobTracker_StartJob" + "/" + HostHash_VMF),
-                    RowSafe(() => RowEx("R07", AccessTools.Method(typeof(Pawn_JobTracker), "EndCurrentJob", new[] { typeof(JobCondition), typeof(bool), typeof(bool) }), "Prefix",
-                        "ProjectRimFactory.Common.HarmonyPatches.Patch_EndCurrentJob_DroneJobs", HostHash_PRF,
-                        "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)",
-                        "PRF 无人机 EndCurrentJob 前缀，组合论证同上"),
-                        "R07" + "/" + "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)" + "/" + "Prefix" + "/" + "ProjectRimFactory.Common.HarmonyPatches.Patch_EndCurrentJob_DroneJobs" + "/" + HostHash_PRF),
-                    RowSafe(() => RowEx("R07", AccessTools.Method(typeof(Pawn_JobTracker), "EndCurrentJob", new[] { typeof(JobCondition), typeof(bool), typeof(bool) }), "Prefix",
-                        "MuvLuvAnnihilation.EndCurrentJobPatch", HostHash_MuvLuv,
-                        "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)",
-                        "MuvLuv void 前缀（out __state 供其 postfix 用），组合论证同上"),
-                        "R07" + "/" + "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)" + "/" + "Prefix" + "/" + "MuvLuvAnnihilation.EndCurrentJobPatch" + "/" + HostHash_MuvLuv),
-                    RowSafe(() => RowEx("R07", AccessTools.Method(typeof(Pawn_JobTracker), "EndCurrentJob", new[] { typeof(JobCondition), typeof(bool), typeof(bool) }), "Postfix",
-                        "MuvLuvAnnihilation.EndCurrentJobPatch", HostHash_MuvLuv,
-                        "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)",
-                        "MuvLuv postfix（写 startNewJob byref），行为改写已由其前缀声明，R07 观测实际结果"),
-                        "R07" + "/" + "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)" + "/" + "Postfix" + "/" + "MuvLuvAnnihilation.EndCurrentJobPatch" + "/" + HostHash_MuvLuv),
-                    RowSafe(() => RowEx("R07", AccessTools.Method(typeof(Pawn_JobTracker), "EndCurrentJob", new[] { typeof(JobCondition), typeof(bool), typeof(bool) }), "Prefix",
-                        "BulkLoadForTransporters.HarmonyPatches.LoadTransporters.Pawn_JobTracker_EndCurrentJob_Patch", HostHash_BulkLoad,
-                        "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)",
-                        "BulkLoad void 前缀，组合论证同上"),
-                        "R07" + "/" + "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)" + "/" + "Prefix" + "/" + "BulkLoadForTransporters.HarmonyPatches.LoadTransporters.Pawn_JobTracker_EndCurrentJob_Patch" + "/" + HostHash_BulkLoad),
-                    RowSafe(() => RowEx("R07", AccessTools.Method(typeof(JobGiver_Work), "TryIssueJobPackage"), "Transpiler",
-                        "VehicleMapFramework.VMF_HarmonyPatches.Patch_JobGiver_Work_TryIssueJobPackage", HostHash_VMF,
-                        "JobGiver_Work.TryIssueJobPackage(Pawn,ThreatInfo)",
-                        "R07 三件套 wrapper × VMF 改体平面正交（同 N16）"),
-                        "R07" + "/" + "JobGiver_Work.TryIssueJobPackage(Pawn,ThreatInfo)" + "/" + "Transpiler" + "/" + "VehicleMapFramework.VMF_HarmonyPatches.Patch_JobGiver_Work_TryIssueJobPackage" + "/" + HostHash_VMF),
-                    RowSafe(() => RowEx("R07", AccessTools.Method(typeof(Log), "Error", new[] { typeof(string) }), "Prefix",
-                        "ModSettingsFramework.Log_Error_Patch", HostHash_MSF,
-                        "Log.Error(String)",
-                        "MSF 日志降噪布尔前缀，R07 的错误观测包夹仍在链上执行"),
-                        "R07" + "/" + "Log.Error(String)" + "/" + "Prefix" + "/" + "ModSettingsFramework.Log_Error_Patch" + "/" + HostHash_MSF),
-                    RowSafe(() => RowEx("R07", StartJobMethod(), "Prefix",
-                        "ZombieLand.Patches+Pawn_JobTracker_StartJob_Patch", HostHash_ZombieLand,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "僵尸求职过滤前缀镜像行（僵尸非殖民者在 R07 SafePawn 域外，包夹观测实际求职结果）"),
-                        "R07" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "ZombieLand.Patches+Pawn_JobTracker_StartJob_Patch" + "/" + HostHash_ZombieLand),
-                    
-                    //    宿主补丁登记与逐行 IL 语义
-                    //    （见各条目说明）
-                    //    行不匹配一律回 Block（fail-closed）。──
-                    // R27（目标面 12 行，与 R07 同论证）：R27 前缀/时钟观测的是实际发生的求职结果，
-                    // 失效证书输入=MapEpoch 事件代+工作表身份——第三方前缀改道/取消的是求职结果本身，不触
-                    // 证书输入；世界态变化经事件链自然唤醒 R27。其余监视面（52 个方法）暂不纳入：自防御尚未核验，另行处理。
-                    RowSafe(() => RowEx("R27", StartJobMethod(), "Prefix",
-                        "ZombieLand.Patches+Pawn_JobTracker_StartJob_Patch", HostHash_ZombieLand,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "僵尸求职过滤前缀（isinst Zombie/Blob/Spitter+allowedJobs 白名单，可写 jobsGivenThisTick 诊断字段）——僵尸非殖民者，在 R27 SafePawn 域外，证书输入不受触"),
-                        "R27" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "ZombieLand.Patches+Pawn_JobTracker_StartJob_Patch" + "/" + HostHash_ZombieLand),
-                    RowSafe(() => RowEx("R27", StartJobMethod(), "Prefix",
-                        "GodHandMod.Pawn_JobTracker_StartJob_Patch", HostHash_GodHands,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "神手护主前缀，R27 观测实际发生的求职结果"),
-                        "R27" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "GodHandMod.Pawn_JobTracker_StartJob_Patch" + "/" + HostHash_GodHands),
-                    RowSafe(() => RowEx("R27", StartJobMethod(), "Prefix",
-                        "ProjectRimFactory.Common.HarmonyPatches.Patch_Pawn_JobTracker_StartJob", HostHash_PRF,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "PRF 拖运改道前缀，组合论证同上"),
-                        "R27" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "ProjectRimFactory.Common.HarmonyPatches.Patch_Pawn_JobTracker_StartJob" + "/" + HostHash_PRF),
-                    RowSafe(() => RowEx("R27", StartJobMethod(), "Prefix",
-                        "VanillaPsycastsExpanded.Pawn_JobTracker_StartJob_Patch", HostHash_VPE,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "VPE 跳字法术前缀，组合论证同上"),
-                        "R27" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "VanillaPsycastsExpanded.Pawn_JobTracker_StartJob_Patch" + "/" + HostHash_VPE),
-                    RowSafe(() => RowEx("R27", StartJobMethod(), "Prefix",
-                        "VehicleMapFramework.VMF_HarmonyPatches.Patch_Pawn_JobTracker_StartJob", HostHash_VMF,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "VMF void 前缀，组合论证同上"),
-                        "R27" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Prefix" + "/" + "VehicleMapFramework.VMF_HarmonyPatches.Patch_Pawn_JobTracker_StartJob" + "/" + HostHash_VMF),
-                    RowSafe(() => RowEx("R27", StartJobMethod(), "Transpiler",
-                        "VehicleMapFramework.VMF_HarmonyPatches.Patch_Pawn_JobTracker_StartJob", HostHash_VMF,
-                        "Pawn_JobTracker.StartJob(Job,...)",
-                        "VMF MakeOrGetDriver 改体×R27 wrapper 平面正交"),
-                        "R27" + "/" + "Pawn_JobTracker.StartJob(Job,...)" + "/" + "Transpiler" + "/" + "VehicleMapFramework.VMF_HarmonyPatches.Patch_Pawn_JobTracker_StartJob" + "/" + HostHash_VMF),
-                    RowSafe(() => RowEx("R27", AccessTools.Method(typeof(Pawn_JobTracker), "EndCurrentJob", new[] { typeof(JobCondition), typeof(bool), typeof(bool) }), "Prefix",
-                        "ProjectRimFactory.Common.HarmonyPatches.Patch_EndCurrentJob_DroneJobs", HostHash_PRF,
-                        "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)",
-                        "PRF 无人机前缀，组合论证同上"),
-                        "R27" + "/" + "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)" + "/" + "Prefix" + "/" + "ProjectRimFactory.Common.HarmonyPatches.Patch_EndCurrentJob_DroneJobs" + "/" + HostHash_PRF),
-                    RowSafe(() => RowEx("R27", AccessTools.Method(typeof(Pawn_JobTracker), "EndCurrentJob", new[] { typeof(JobCondition), typeof(bool), typeof(bool) }), "Prefix",
-                        "MuvLuvAnnihilation.EndCurrentJobPatch", HostHash_MuvLuv,
-                        "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)",
-                        "MuvLuv void 前缀，组合论证同上"),
-                        "R27" + "/" + "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)" + "/" + "Prefix" + "/" + "MuvLuvAnnihilation.EndCurrentJobPatch" + "/" + HostHash_MuvLuv),
-                    RowSafe(() => RowEx("R27", AccessTools.Method(typeof(Pawn_JobTracker), "EndCurrentJob", new[] { typeof(JobCondition), typeof(bool), typeof(bool) }), "Postfix",
-                        "MuvLuvAnnihilation.EndCurrentJobPatch", HostHash_MuvLuv,
-                        "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)",
-                        "MuvLuv postfix 写 startNewJob byref，R27 观测实际结果"),
-                        "R27" + "/" + "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)" + "/" + "Postfix" + "/" + "MuvLuvAnnihilation.EndCurrentJobPatch" + "/" + HostHash_MuvLuv),
-                    RowSafe(() => RowEx("R27", AccessTools.Method(typeof(Pawn_JobTracker), "EndCurrentJob", new[] { typeof(JobCondition), typeof(bool), typeof(bool) }), "Prefix",
-                        "BulkLoadForTransporters.HarmonyPatches.LoadTransporters.Pawn_JobTracker_EndCurrentJob_Patch", HostHash_BulkLoad,
-                        "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)",
-                        "BulkLoad void 前缀，组合论证同上"),
-                        "R27" + "/" + "Pawn_JobTracker.EndCurrentJob(JobCondition,Boolean,Boolean)" + "/" + "Prefix" + "/" + "BulkLoadForTransporters.HarmonyPatches.LoadTransporters.Pawn_JobTracker_EndCurrentJob_Patch" + "/" + HostHash_BulkLoad),
-                    RowSafe(() => RowEx("R27", AccessTools.Method(typeof(JobGiver_Work), "TryIssueJobPackage"), "Transpiler",
-                        "VehicleMapFramework.VMF_HarmonyPatches.Patch_JobGiver_Work_TryIssueJobPackage", HostHash_VMF,
-                        "JobGiver_Work.TryIssueJobPackage(Pawn,ThreatInfo)",
-                        "VMF 改体×R27 扫描面 wrapper 正交"),
-                        "R27" + "/" + "JobGiver_Work.TryIssueJobPackage(Pawn,ThreatInfo)" + "/" + "Transpiler" + "/" + "VehicleMapFramework.VMF_HarmonyPatches.Patch_JobGiver_Work_TryIssueJobPackage" + "/" + HostHash_VMF),
-                    RowSafe(() => RowEx("R27", AccessTools.Method(typeof(Log), "Error", new[] { typeof(string) }), "Prefix",
-                        "ModSettingsFramework.Log_Error_Patch", HostHash_MSF,
-                        "Log.Error(String)",
-                        "MSF 降噪布尔前缀（suppressErrorMessages 才跳过），R27 错误观测计数在前缀链上仍执行"),
-                        "R27" + "/" + "Log.Error(String)" + "/" + "Prefix" + "/" + "ModSettingsFramework.Log_Error_Patch" + "/" + HostHash_MSF),
                     // N6（10 行）：备忘录窗口=单次 CanReserve 调用内（见 N6 的 ContractDescription 与帧实现），
         // 前提=两调用点之间
                     // 预约表无写操作（N6.cs CheckRegion 挂载前核验）。下列第三方补丁全部不进 CanReserve 体、
@@ -4311,7 +4333,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                     RowSafe(() => RowEx("R30", AccessTools.Method(typeof(JobGiver_Work), "TryIssueJobPackage"), "Transpiler",
                         "VehicleMapFramework.VMF_HarmonyPatches.Patch_JobGiver_Work_TryIssueJobPackage", HostHash_VMF,
                         "JobGiver_Work.TryIssueJobPackage(Pawn,ThreatInfo)",
-                        "R30：VMF 改体（同 R07/N16 行四元组，目标面）"),
+                        "R30：VMF 改体（同 N16 行四元组，目标面）"),
                         "R30" + "/" + "JobGiver_Work.TryIssueJobPackage(Pawn,ThreatInfo)" + "/" + "Transpiler" + "/" + "VehicleMapFramework.VMF_HarmonyPatches.Patch_JobGiver_Work_TryIssueJobPackage" + "/" + HostHash_VMF),
                     RowSafe(() => RowEx("R30", AccessTools.Method(typeof(JobGiver_Work), "PawnCanUseWorkGiver"), "Transpiler",
                         "ProjectRimFactory.Common.HarmonyPatches.Patch_JobGiver_Work_PawnCanUseWorkGiver", HostHash_PRF,
@@ -4663,7 +4685,7 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
         //     抛，落到 Block；且它比冲突检查更早认识 VEE。
         
         private static readonly HashSet<string> WatchYieldModules = new HashSet<string>
-            { "N3", "N5", "R07", "R10", "N10", "N11", "N14", "N16", "R19", "M06", "N7", "R27", "R09",
+            { "N3", "N5", "R10", "N10", "N11", "N14", "N16", "R19", "M06", "N7", "R09",
               "R03", "R04", "R06", "R28", "R30", "N4", "N6", "N15" };
         private static readonly string[] WatchYieldHosts = {
             HostHash_VEF, HostHash_Vehicles, HostHash_VMF, HostHash_PRF, CeDllHash_3495749827,
@@ -5244,14 +5266,61 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
         }
         private static void AuditAll(bool typesChanged)
         {
-            if (auditing) return;
-            // R1 B1：急停/禁周期审计时入口直接消费revision并返回，覆盖MainThread getter等全部调用方（无开关无急停时逐字旧行为；一次性启动Audit(s)不经此入口不受影响）。
-            if ((RimLeanMod.Config != null && RimLeanMod.Config.KillActive) || DiagNoPeriodicAudit()) { auditedRevision = ContractRevision; return; }
-            ClearPatchInfoCache();
+            if (auditing)
+            {
+                lastAuditRoundCompleted = false; lastAuditRoundNote = "early-return: audit already in progress";
+                return;
+            }
+            // R1 B1：急停/禁周期审计时入口直接消费 revision 并返回（无开关无急停时逐字旧行为；一次性启动 Audit(s) 不经此入口不受影响）。
+            if ((RimLeanMod.Config != null && RimLeanMod.Config.KillActive) || DiagNoPeriodicAudit()) { auditedRevision = ContractRevision; lastAuditRoundCompleted = false; lastAuditRoundNote = "skipped: kill-switch or diagnostic no-periodic-audit"; return; }
             auditing = true;
             int start = ContractRevision;
-            try { foreach (ModuleState s in Modules) { if (typesChanged && !initializingComplete) Validate(s); else if (typesChanged) Revalidate(s); Audit(s); } }
-            finally { auditedRevision = start; auditing = false; }
+            bool completed = false;
+            bool roundFailed = false;
+            try
+            {
+                ClearPatchInfoCache();
+                foreach (ModuleState s in Modules)
+                {
+                    try { if (typesChanged && !initializingComplete) Validate(s); else if (typesChanged) Revalidate(s); Audit(s); }
+                    catch (Exception e) when (SafeCatch.IsRecoverable(e))
+                    {
+                        // P0-2：逐模块隔离——单模块逃逸不中止整轮、不穿透调用方；本轮不算干净完成，
+                        // auditedRevision 不推进，下次入口（MainThread getter/Pump）将重试整轮。
+                        roundFailed = true;
+                        SafeCatch.Note(e, "AuditAll:" + (s != null ? s.Id : "?"));
+                        try { Probe.ReportException(-1, s != null ? s.Id : "?", e); } catch (Exception re) when (SafeCatch.IsRecoverable(re)) { SafeCatch.Note(re, "AuditAll.ReportException"); }
+                        try { Log.Error("[RimLean] 审计模块异常已隔离：" + (s != null ? s.Id : "?") + "：" + Gate.Desc(e)); } catch { }
+                    }
+                }
+                completed = !roundFailed;
+            }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e))
+            {
+                completed = false;
+                SafeCatch.Note(e, "AuditAll.round");
+                try { Log.Error("[RimLean] 审计整轮异常已隔离：" + Gate.Desc(e)); } catch { }
+            }
+            finally
+            {
+                auditing = false;
+                if (completed) auditedRevision = start;
+                lastAuditRoundCompleted = completed;
+                lastAuditRoundNote = completed ? "completed" : "incomplete: exception isolated, auditedRevision not advanced";
+            }
+        }
+        // T17 P0-1: manual revalidation entry for the settings-page button.
+        // Thin wrapper over AuditAll(true): the auditing re-entry guard inside AuditAll
+        // makes repeated clicks safe; must be called on the UI/main thread.
+        // P0-2/M3：签名仍为 void 不变；早退/未完成时不再假报完成——结果如实写
+        // LastAuditRoundCompleted / LastAuditRoundNote（审计中=early-return，kill 跳过=skipped，异常隔离=incomplete），并记一条警告日志。
+        public static void ManualRevalidate()
+        {
+            AuditAll(true);
+            if (!lastAuditRoundCompleted)
+            {
+                try { Log.Warning("[RimLean] 手动重验未完整完成：" + LastAuditRoundNote); } catch { }
+            }
         }
         // P1-08：Harmony 认证哈希缓存，键=(Location, Length, LastWriteTimeUtc)；文件时间/大小变即失效重算。
         private static string harmonyHashCacheKey;
@@ -5577,6 +5646,9 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
         // startup path enumerates this through InitializeSteps and yields per batch).
         internal static System.Collections.Generic.IEnumerable<object> ApplyConfigurationSteps()
         {
+            BuildOwnedPatchedMethodsIndex();
+            try
+            {
             ClearPatchInfoCache();
             if (initializingComplete) DowngradeDigest.ResetForNewAction();
             bool prevDebugForce = lastAppliedDebugForce;
@@ -5711,6 +5783,8 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             CoexistPolicy.ResetCache();
             ForeignPatchProfiler.ResetCache();
             OriginalIlSource.ResetCache();
+            }
+            finally { _batchOwnedPatchedMethods = null; }
         }
         private static bool HasOwnerPatch(MethodBase method, string owner)
         {
@@ -5723,6 +5797,39 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             foreach (Patch p in info.Finalizers) if (p.owner == owner) return true;
             return false;
         }
+        // T24 O(1) 批量卸载索引：全程只调 1 次 GetAllPatchedMethods 建 owner 反查表，
+        // 供批量 Release 精准卸载；构建失败回落 null（单次路径 Targets+HasOwnerPatch 兜底）。
+        private static void BuildOwnedPatchedMethodsIndex()
+        {
+            var map = new Dictionary<string, List<MethodBase>>(StringComparer.Ordinal);
+            try
+            {
+                foreach (MethodBase m in Harmony.GetAllPatchedMethods())
+                {
+                    if (m == null) continue;
+                    Patches info = null;
+                    try { info = Harmony.GetPatchInfo(m); } catch { continue; }
+                    if (info == null) continue;
+                    CollectOwnedMethod(m, info.Prefixes, map);
+                    CollectOwnedMethod(m, info.Postfixes, map);
+                    CollectOwnedMethod(m, info.Transpilers, map);
+                    CollectOwnedMethod(m, info.Finalizers, map);
+                }
+            }
+            catch { _batchOwnedPatchedMethods = null; return; }
+            _batchOwnedPatchedMethods = map;
+        }
+        private static void CollectOwnedMethod(MethodBase m, System.Collections.Generic.IEnumerable<Patch> patches, Dictionary<string, List<MethodBase>> map)
+        {
+            if (patches == null) return;
+            foreach (Patch p in patches)
+            {
+                if (p == null || !Own(p.owner)) continue;
+                List<MethodBase> list;
+                if (!map.TryGetValue(p.owner, out list)) { list = new List<MethodBase>(); map[p.owner] = list; }
+                if (!list.Contains(m)) list.Add(m);
+            }
+        }
         private static void Release(ModuleState s)
         {
             s.Active = false;
@@ -5730,11 +5837,31 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             try
             {
                 internalWrite = true;
-                if (s.Patched && s.Targets != null)
+                if (s.Patched && s.Harmony != null)
                 {
-                    foreach (MethodBase method in s.Targets)
+                    // T24：批量路径合并 Targets 与 owner 反查表精准卸载（零全表扫描）；
+                    // 单次路径仅查 Targets，含自定义 Install 时再补一次全表反查（仍逐个精准 Unpatch）。
+                    var owned = new List<MethodBase>();
+                    var seenOwned = new HashSet<MethodBase>();
+                    if (_batchOwnedPatchedMethods != null)
                     {
-                        if (!HasOwnerPatch(method, s.Owner)) continue;
+                        if (s.Targets != null) foreach (MethodBase method in s.Targets) { if (method != null && seenOwned.Add(method)) owned.Add(method); }
+                        List<MethodBase> byOwner;
+                        if (s.Owner != null && _batchOwnedPatchedMethods.TryGetValue(s.Owner, out byOwner) && byOwner != null)
+                            foreach (MethodBase method in byOwner) { if (method != null && seenOwned.Add(method)) owned.Add(method); }
+                    }
+                    else
+                    {
+                        if (s.Targets != null) foreach (MethodBase method in s.Targets) { if (method != null && HasOwnerPatch(method, s.Owner) && seenOwned.Add(method)) owned.Add(method); }
+                        bool hasCustomInstall = s.PatchClass != null && s.PatchClass.GetMethod("Install", BindingFlags.Public | BindingFlags.Static) != null;
+                        if (hasCustomInstall)
+                        {
+                            foreach (MethodBase method in Harmony.GetAllPatchedMethods())
+                                if (method != null && HasOwnerPatch(method, s.Owner) && seenOwned.Add(method)) owned.Add(method);
+                        }
+                    }
+                    foreach (MethodBase method in owned)
+                    {
                         try { s.Harmony.Unpatch(method, HarmonyPatchType.All, s.Owner); }
                         catch (Exception ue)
                         {
@@ -5744,20 +5871,12 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                         }
                     }
                 }
-                if (s.Patched && s.Harmony != null)
-                {
-                    try { s.Harmony.UnpatchAll(s.Owner); }
-                    catch (Exception ue)
-                    {
-                        clean = false;
-                        if (ReleaseErrors.Count < 64) ReleaseErrors.Add(s.Id + "::UnpatchAll => " + Desc(ue));
-                    }
-                }
                 if (clean)
                 {
                     s.Patched = false;
                     s.BlockCode = "";
                     if (s.Clear != null) s.Clear();
+                    ResetCounters(s); // T21 2B：State/槽与私有计数同界清零（仅 clean 卸载支）
                 }
                 else
                 {
@@ -5768,35 +5887,441 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             }
             finally { internalWrite = false; }
         }
-        private static void Consent(ModuleState s)
+        // T17: three-group classification (single implementation; authority list lives in ModuleCatalog).
+        public static int ClassifyConsentGroup(ModuleState s)
         {
-            if (!s.WaitingConsent || s.ConsentDialog || s.Blocked || Current.ProgramState != ProgramState.Playing) return;
-            for (int i = 0; i < Modules.Count; i++) if (Modules[i].ConsentDialog) return;
-            s.ConsentDialog = true;
-            string text = "是否启用模块 " + s.Id + "？\n\n" + s.ContractDescription + "\n\n" +
-                "说明：以上即全部改动范围。除 R07（行为变化已在上方注明）外，其余模块都承诺结果与原版完全一致，发现任何差异会自动停用并弹信提醒。\n" +
-                "所有模块随时可在设置里关闭，立即恢复原版计算、不残留修改；导入配置不会绕过本确认。实际收益因地图规模与游玩方式而异，以实测为准。";
-            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(text, delegate
+            if (s == null) return 0;
+            ModuleMeta meta = ModuleCatalog.Get(s);
+            if (ModuleCatalog.ContainsVisibleBehaviorChange(meta, s.Id)) return 2;
+            if (meta != null && meta.IsWeakEquiv) return 1;
+            return 0;
+        }
+
+        // T17: collect modules still awaiting contract consent. Pure read; mutates nothing.
+        // requestedIds == null: cached WaitingConsent （由 ApplyConfigurationSteps 按 Wanted&&ContractId!=null&&!Approved 谓词设置）。
+        // requestedIds != null: membership in the requested set plays the Wanted role. For preset/import
+        // the requested ids are not yet in EnabledIds, so Config.Wants cannot be the test; after
+        // ApplyConfiguration the two sources coincide because EnabledIds then equals the requested set.
+        // First-line kill gate; Blocked and already-approved contracts are always excluded.
+        public static System.Collections.Generic.List<PendingConsentItem> CollectPendingConsent(System.Collections.Generic.IEnumerable<string> requestedIds)
+        {
+            var result = new System.Collections.Generic.List<PendingConsentItem>();
+            LeanSettings cfg = RimLeanMod.Config;
+            if (cfg == null || cfg.KillActive) return result;
+            HashSet<string> wanted = null;
+            if (requestedIds != null) wanted = new HashSet<string>(requestedIds, StringComparer.Ordinal);
+            for (int i = 0; i < Modules.Count; i++)
             {
-                string old = RimLeanMod.Config.ApprovedContracts;
-                try
+                ModuleState s = Modules[i];
+                if (s == null || s.Blocked || s.ContractId == null) continue;
+                bool awaiting = wanted != null ? wanted.Contains(s.Id) : s.WaitingConsent;
+                if (!awaiting) continue;
+                if (cfg.Approved(s.ContractId)) continue;
+                ModuleMeta meta = ModuleCatalog.Get(s);
+                result.Add(new PendingConsentItem
                 {
-                    if (RimLeanMod.Config.Wants(s.Id) && !RimLeanMod.Config.Approved(s.ContractId))
-                    {
-                        RimLeanMod.Config.ApprovedContracts = old.Length == 0 ? s.ContractId : old + "," + s.ContractId;
-                        RimLeanMod.Instance.WriteSettings(); ApplyPending = true;
-                    }
-                }
-                catch { RimLeanMod.Config.ApprovedContracts = old; Block(s, "启用合同保存失败"); }
-                finally { s.ConsentDialog = false; }
-            }, delegate
+                    State = s,
+                    Id = s.Id,
+                    ContractId = s.ContractId,
+                    Group = ClassifyConsentGroup(s),
+                    Meta = meta,
+                    HasCatalogNote = meta != null && meta.TerminalState != "动态补充"
+                });
+            }
+            return result;
+        }
+
+        // T17 + P0-4：ApproveContracts 为单字段写入入口（SettingsUI 手动路径用），HashSet Ordinal 并集保序输出。
+        // 写前留旧串快照，写后回读校验两字段，失败补偿回写旧快照；补偿再失败置 ConsentWriteErrorState 并退避。
+        // Pump 批量路径不经本方法，统一走 TryConsentWriteTransaction 单次写事务。本方法从不置 ApplyPending，调用方按返回值在成功后自行置位。
+        public static bool ApproveContracts(System.Collections.Generic.IEnumerable<string> cids)
+        {
+            LeanSettings cfg = RimLeanMod.Config;
+            if (cfg == null) return false;
+            if (cfg.KillActive) { NoteConsentWriteFailure("kill-active", "KillActive 下拒绝写入 ApprovedContracts。"); return false; }
+            string old = cfg.ApprovedContracts ?? "";
+            try
             {
-                s.ConsentDialog = false; s.WaitingConsent = false; s.Wanted = false; s.BlockCode = "";
-                RimLeanMod.Config.EnabledIds = string.Join(",", RimLeanMod.Config.EnabledIds.Split(',').Where(x => x != s.Id).ToArray());
-                try { RimLeanMod.Instance.WriteSettings(); }
-                catch { Block(s, "取消启用的设置保存失败"); }
-                ApplyPending = true;
-            }, false, "边缘性能：原序 - 新模块启用确认"));
+                var approved = new HashSet<string>(StringComparer.Ordinal);
+                foreach (string part in old.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) approved.Add(part);
+                if (cids != null)
+                {
+                    foreach (string cid in cids) { if (!string.IsNullOrEmpty(cid)) approved.Add(cid); }
+                }
+                cfg.ApprovedContracts = string.Join(",", approved.OrderBy(x => x, StringComparer.Ordinal).ToArray());
+                RimLeanMod.Instance.WriteSettings();
+                if (!VerifyWrittenSettings(cfg.ApprovedContracts, cfg.EnabledIds ?? ""))
+                    throw new InvalidOperationException("WriteSettings 回读校验不一致（ApproveContracts）。");
+                ClearConsentWriteFailure();
+                return true;
+            }
+            catch (Exception e)
+            {
+                cfg.ApprovedContracts = old;
+                bool compensated = false;
+                try { RimLeanMod.Instance.WriteSettings(); compensated = VerifyWrittenSettings(old, cfg.EnabledIds ?? ""); }
+                catch (Exception ce) { SafeCatch.Note(ce, "ApproveContracts.compensate"); }
+                if (!compensated)
+                {
+                    consentWriteErrorState = "approve-write-uncompensated: twice-failed";
+                    NoteConsentWriteFailure("compensate-failed", Gate.Desc(e));
+                }
+                else NoteConsentWriteFailure("approve-write", Gate.Desc(e));
+                return false;
+            }
+        }
+
+        // P0-4 回读校验：经 Verse 公开入口 LoadedModManager.ReadModSettings<T> 重读刚写入的设置文件并逐字比对两字段。
+        // 签名经 ilspycmd 核 Verse 1.7 程序集（ReadModSettings<T>(string,string)、Mod.Content.FolderName），不猜签名。
+        // 读不到或不一致一律 false，由调用方走补偿路径（fail-closed，不静默半写）。
+        private static bool VerifyWrittenSettings(string expectedApproved, string expectedEnabled)
+        {
+            try
+            {
+                if (RimLeanMod.Instance == null || RimLeanMod.Instance.Content == null) return false;
+                LeanSettings fresh = LoadedModManager.ReadModSettings<LeanSettings>(RimLeanMod.Instance.Content.FolderName, typeof(RimLeanMod).Name);
+                if (fresh == null) return false;
+                return string.Equals(fresh.ApprovedContracts ?? "", expectedApproved ?? "", StringComparison.Ordinal)
+                    && string.Equals(fresh.EnabledIds ?? "", expectedEnabled ?? "", StringComparison.Ordinal);
+            }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "VerifyWrittenSettings"); return false; }
+        }
+
+        // T17 manual/Pump path: remove ids from EnabledIds + one WriteSettings (old-snapshot rollback).
+        private static bool TryRemoveEnabledIds(HashSet<string> removeIds)
+        {
+            LeanSettings cfg = RimLeanMod.Config;
+            if (cfg == null || removeIds == null || removeIds.Count == 0) return false;
+            string oldIds = cfg.EnabledIds ?? "";
+            try
+            {
+                var kept = new List<string>();
+                foreach (string x in oldIds.Split(',')) { if (x.Length > 0 && !removeIds.Contains(x)) kept.Add(x); }
+                cfg.EnabledIds = string.Join(",", kept.ToArray());
+                cfg.InvalidateWantsCache(); // P2-1：EnabledIds 改写后启用集缓存失效。
+                RimLeanMod.Instance.WriteSettings();
+                return true;
+            }
+            catch
+            {
+                cfg.EnabledIds = oldIds;
+                cfg.InvalidateWantsCache(); // P2-1：补偿恢复旧 EnabledIds 后启用集缓存失效。
+                return false;
+            }
+        }
+
+        // P0-4 单次写事务（Pump 回调专用）：先算新 ApprovedContracts 与新 EnabledIds 并留旧串快照，
+        // 单次 WriteSettings 后回读校验两字段，成功才保留新内存值。失败先内存回滚并补偿回写旧快照，
+        // 补偿再失败置明确错误态 ConsentWriteErrorState 并告警（02c §6 快照补偿口径；不自造 temp+replace、
+        // 不走宿主 WriteSettings 之外的文件移动，避免违背 Verse 写盘契约）。
+        // removedActual = 本次实际从 EnabledIds 串中剔除的条目数（旧串非空条目数减新串条目数）。
+        internal static bool TryConsentWriteTransaction(System.Collections.Generic.IEnumerable<string> approveCids, HashSet<string> removeIds, out int removedActual)
+        {
+            removedActual = 0;
+            LeanSettings cfg = RimLeanMod.Config;
+            if (cfg == null) return false;
+            if (cfg.KillActive) { NoteConsentWriteFailure("kill-active", "KillActive 下拒绝同意写入事务。"); return false; }
+            string oldApproved = cfg.ApprovedContracts ?? "";
+            string oldEnabled = cfg.EnabledIds ?? "";
+            var approved = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string part in oldApproved.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) approved.Add(part);
+            if (approveCids != null) foreach (string cid in approveCids) { if (!string.IsNullOrEmpty(cid)) approved.Add(cid); }
+            string newApproved = string.Join(",", approved.OrderBy(x => x, StringComparer.Ordinal).ToArray());
+            var kept = new List<string>();
+            int oldCount = 0;
+            foreach (string x in oldEnabled.Split(',')) { if (x.Length == 0) continue; oldCount++; if (removeIds == null || !removeIds.Contains(x)) kept.Add(x); }
+            string newEnabled = string.Join(",", kept.ToArray());
+            removedActual = oldCount - kept.Count;
+            cfg.ApprovedContracts = newApproved;
+            cfg.EnabledIds = newEnabled;
+            cfg.InvalidateWantsCache();
+            try
+            {
+                RimLeanMod.Instance.WriteSettings();
+                if (!VerifyWrittenSettings(newApproved, newEnabled))
+                    throw new InvalidOperationException("WriteSettings 回读校验不一致（同意事务）。");
+                ClearConsentWriteFailure();
+                lastConsentRemovedCount = removedActual;
+                return true;
+            }
+            catch (Exception e)
+            {
+                cfg.ApprovedContracts = oldApproved;
+                cfg.EnabledIds = oldEnabled;
+                cfg.InvalidateWantsCache();
+                bool compensated = false;
+                try { RimLeanMod.Instance.WriteSettings(); compensated = VerifyWrittenSettings(oldApproved, oldEnabled); }
+                catch (Exception ce) { SafeCatch.Note(ce, "TryConsentWriteTransaction.compensate"); }
+                if (!compensated)
+                {
+                    consentWriteErrorState = "consent-transaction-uncompensated: twice-failed";
+                    NoteConsentWriteFailure("transaction-compensate-failed", Gate.Desc(e));
+                }
+                else NoteConsentWriteFailure("transaction-write", Gate.Desc(e));
+                removedActual = 0;
+                lastConsentRemovedCount = 0;
+                return false;
+            }
+        }
+
+        // T19 R1 B1：三字段回读校验扩展（预设/导入事务专用）。既有双字段 VerifyWrittenSettings 语义逐字不动，Pump/Approve 路径继续用它。
+        private static bool VerifyWrittenSettings(string expectedApproved, string expectedEnabled, bool expectedHud)
+        {
+            try
+            {
+                if (RimLeanMod.Instance == null || RimLeanMod.Instance.Content == null) return false;
+                LeanSettings fresh = LoadedModManager.ReadModSettings<LeanSettings>(RimLeanMod.Instance.Content.FolderName, typeof(RimLeanMod).Name);
+                if (fresh == null) return false;
+                return string.Equals(fresh.ApprovedContracts ?? "", expectedApproved ?? "", StringComparison.Ordinal)
+                    && string.Equals(fresh.EnabledIds ?? "", expectedEnabled ?? "", StringComparison.Ordinal)
+                    && fresh.Hud == expectedHud;
+            }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "VerifyWrittenSettingsHud"); return false; }
+        }
+        // T19 R1 M8：五字段回读校验扩展（探针/共存单字段事务专用，双串+Hud+ProbeCollect+CoexistAdjudication）。
+        private static bool VerifyWrittenSettings(string expectedApproved, string expectedEnabled, bool expectedHud, bool expectedProbeCollect, bool expectedCoexistAdjudication)
+        {
+            try
+            {
+                if (RimLeanMod.Instance == null || RimLeanMod.Instance.Content == null) return false;
+                LeanSettings fresh = LoadedModManager.ReadModSettings<LeanSettings>(RimLeanMod.Instance.Content.FolderName, typeof(RimLeanMod).Name);
+                if (fresh == null) return false;
+                return string.Equals(fresh.ApprovedContracts ?? "", expectedApproved ?? "", StringComparison.Ordinal)
+                    && string.Equals(fresh.EnabledIds ?? "", expectedEnabled ?? "", StringComparison.Ordinal)
+                    && fresh.Hud == expectedHud && fresh.ProbeCollect == expectedProbeCollect && fresh.CoexistAdjudication == expectedCoexistAdjudication;
+            }
+            catch (Exception e) when (SafeCatch.IsRecoverable(e)) { SafeCatch.Note(e, "VerifyWrittenSettingsFields"); return false; }
+        }
+
+        // T19 R1 B1：预设/导入单次写事务（internal 供 SettingsUI 同程序集调用）。
+        // 一次算好新 ApprovedContracts（旧集并入 approveCids，与 Pump 事务/Approve 同口径）+ 新 EnabledIds（整串置入）
+        // + Hud，留旧三字段快照，单次 WriteSettings 后回读校验三字段，成功才保留新内存值（调用方据返回值置 ApplyPending）；
+        // 失败内存回滚旧快照并补偿回写+回读，补偿再失败置 ConsentWriteErrorState 明确错误态并退避。无 temp 文件移动。
+        // removedActual = 旧 EnabledIds 非空条目中未进入新串的条目数（盘面增量口径，与 Pump 路径同量纲）。
+        internal static bool TryConsentWriteTransaction(System.Collections.Generic.IEnumerable<string> approveCids, string newEnabledIds, bool newHud, out int removedActual)
+        {
+            removedActual = 0;
+            LeanSettings cfg = RimLeanMod.Config;
+            if (cfg == null) return false;
+            if (cfg.KillActive) { NoteConsentWriteFailure("kill-active", "KillActive 下拒绝预设/导入写入事务。"); return false; }
+            string oldApproved = cfg.ApprovedContracts ?? "";
+            string oldEnabled = cfg.EnabledIds ?? "";
+            bool oldHud = cfg.Hud;
+            var approved = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string part in oldApproved.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) approved.Add(part);
+            if (approveCids != null) foreach (string cid in approveCids) { if (!string.IsNullOrEmpty(cid)) approved.Add(cid); }
+            string newApproved = string.Join(",", approved.OrderBy(x => x, StringComparer.Ordinal).ToArray());
+            string newEnabled = newEnabledIds ?? "";
+            var newSet = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string x in newEnabled.Split(',')) { if (x.Length > 0) newSet.Add(x); }
+            int removed = 0;
+            foreach (string x in oldEnabled.Split(',')) { if (x.Length > 0 && !newSet.Contains(x)) removed++; }
+            removedActual = removed;
+            cfg.ApprovedContracts = newApproved;
+            cfg.EnabledIds = newEnabled;
+            cfg.Hud = newHud;
+            cfg.InvalidateWantsCache();
+            try
+            {
+                RimLeanMod.Instance.WriteSettings();
+                if (!VerifyWrittenSettings(newApproved, newEnabled, newHud))
+                    throw new InvalidOperationException("WriteSettings 回读校验不一致（预设/导入事务）。");
+                ClearConsentWriteFailure();
+                lastConsentRemovedCount = removedActual;
+                return true;
+            }
+            catch (Exception e)
+            {
+                cfg.ApprovedContracts = oldApproved;
+                cfg.EnabledIds = oldEnabled;
+                cfg.Hud = oldHud;
+                cfg.InvalidateWantsCache();
+                bool compensated = false;
+                try { RimLeanMod.Instance.WriteSettings(); compensated = VerifyWrittenSettings(oldApproved, oldEnabled, oldHud); }
+                catch (Exception ce) { SafeCatch.Note(ce, "TryConsentWriteTransaction.set.compensate"); }
+                if (!compensated)
+                {
+                    consentWriteErrorState = "set-transaction-uncompensated: twice-failed";
+                    NoteConsentWriteFailure("set-transaction-compensate-failed", Gate.Desc(e));
+                }
+                else NoteConsentWriteFailure("set-transaction-write", Gate.Desc(e));
+                removedActual = 0;
+                lastConsentRemovedCount = 0;
+                return false;
+            }
+        }
+
+        // T19 R1 M8：探针采集单字段事务（与 CommitProbe 同构补回读+补偿，不能与同意事务共用整串置入语义，就地同构实现）。
+        // 快照->单写->五字段回读，失败内存回滚+补偿回写旧值并回读，补偿再失败置明确错误态。急停期间开启采集拒写口径与 UI 拦截一致（关闭放行不变）。
+        internal static bool TryProbeCollectWriteTransaction(bool on)
+        {
+            LeanSettings cfg = RimLeanMod.Config;
+            if (cfg == null) return false;
+            if (on && cfg.KillActive) { NoteConsentWriteFailure("kill-active", "KillActive 下拒绝开启探针采集写入。"); return false; }
+            string oldApproved = cfg.ApprovedContracts ?? "";
+            string oldEnabled = cfg.EnabledIds ?? "";
+            bool oldHud = cfg.Hud;
+            bool oldProbe = cfg.ProbeCollect;
+            bool coexistNow = cfg.CoexistAdjudication;
+            cfg.ProbeCollect = on;
+            try
+            {
+                RimLeanMod.Instance.WriteSettings();
+                if (!VerifyWrittenSettings(oldApproved, oldEnabled, oldHud, on, coexistNow))
+                    throw new InvalidOperationException("WriteSettings 回读校验不一致（探针采集开关）。");
+                ClearConsentWriteFailure();
+                return true;
+            }
+            catch (Exception e)
+            {
+                cfg.ProbeCollect = oldProbe;
+                bool compensated = false;
+                try { RimLeanMod.Instance.WriteSettings(); compensated = VerifyWrittenSettings(oldApproved, oldEnabled, oldHud, oldProbe, coexistNow); }
+                catch (Exception ce) { SafeCatch.Note(ce, "TryProbeCollectWriteTransaction.compensate"); }
+                if (!compensated)
+                {
+                    consentWriteErrorState = "probe-write-uncompensated: twice-failed";
+                    NoteConsentWriteFailure("probe-compensate-failed", Gate.Desc(e));
+                }
+                else NoteConsentWriteFailure("probe-write", Gate.Desc(e));
+                return false;
+            }
+        }
+
+        // T19 R1 M8：共存判定单字段事务（与 CommitCoexist 同构补回读+补偿）。CommitCoexist 原无急停门，本事务不新增该门，行为面不变。
+        internal static bool TryCoexistWriteTransaction(bool on)
+        {
+            LeanSettings cfg = RimLeanMod.Config;
+            if (cfg == null) return false;
+            string oldApproved = cfg.ApprovedContracts ?? "";
+            string oldEnabled = cfg.EnabledIds ?? "";
+            bool oldHud = cfg.Hud;
+            bool oldCoexist = cfg.CoexistAdjudication;
+            bool probeNow = cfg.ProbeCollect;
+            cfg.CoexistAdjudication = on;
+            try
+            {
+                RimLeanMod.Instance.WriteSettings();
+                if (!VerifyWrittenSettings(oldApproved, oldEnabled, oldHud, probeNow, on))
+                    throw new InvalidOperationException("WriteSettings 回读校验不一致（共存判定开关）。");
+                ClearConsentWriteFailure();
+                return true;
+            }
+            catch (Exception e)
+            {
+                cfg.CoexistAdjudication = oldCoexist;
+                bool compensated = false;
+                try { RimLeanMod.Instance.WriteSettings(); compensated = VerifyWrittenSettings(oldApproved, oldEnabled, oldHud, probeNow, oldCoexist); }
+                catch (Exception ce) { SafeCatch.Note(ce, "TryCoexistWriteTransaction.compensate"); }
+                if (!compensated)
+                {
+                    consentWriteErrorState = "coexist-write-uncompensated: twice-failed";
+                    NoteConsentWriteFailure("coexist-compensate-failed", Gate.Desc(e));
+                }
+                else NoteConsentWriteFailure("coexist-write", Gate.Desc(e));
+                return false;
+            }
+        }
+
+        // T17 Pump path: open the single batch window for manually checked modules.
+        private static void OpenBatchConsentForPump(System.Collections.Generic.List<PendingConsentItem> pending)
+        {
+            if (pending == null || pending.Count == 0) { BatchConsentDialogOpen = false; return; }
+            if (ConsentWriteBackoffActive) { BatchConsentDialogOpen = false; return; } // P0-3：写失败退避期内不再开窗（防重弹环）。
+            int alreadyApproved = 0;
+            LeanSettings cfg = RimLeanMod.Config;
+            if (cfg != null)
+            {
+                for (int i = 0; i < Modules.Count; i++)
+                {
+                    ModuleState s = Modules[i];
+                    if (s != null && s.Wanted && !s.Blocked && s.ContractId != null && cfg.Approved(s.ContractId)) alreadyApproved++;
+                }
+            }
+            var snapshot = new System.Collections.Generic.List<PendingConsentItem>(pending);
+            try
+            {
+                Find.WindowStack.Add(new RimLeanMod.BatchConsentWindow(snapshot, alreadyApproved, delegate(RimLeanMod.BatchConsentDecision decision)
+                {
+                    // Decide 入口复检 KillActive：窗口打开后急停被置位时拒绝一切写盘、不置 ApplyPending。
+                    LeanSettings cfgNow = RimLeanMod.Config;
+                    if (cfgNow == null || cfgNow.KillActive)
+                    {
+                        NoteConsentWriteFailure("kill-active", "弹窗决策时 KillActive 已生效，拒绝写入。");
+                        return;
+                    }
+                    int removedActual;
+                    if (decision == RimLeanMod.BatchConsentDecision.ApproveAll)
+                    {
+                        var cids = new List<string>();
+                        for (int i = 0; i < snapshot.Count; i++) cids.Add(snapshot[i].ContractId);
+                        if (TryConsentWriteTransaction(cids, null, out removedActual)) ApplyPending = true;
+                    }
+                    else if (decision == RimLeanMod.BatchConsentDecision.StrictOnly)
+                    {
+                        var cids = new List<string>();
+                        var remove = new HashSet<string>(StringComparer.Ordinal);
+                        for (int i = 0; i < snapshot.Count; i++)
+                        {
+                            if (snapshot[i].Group == 0) cids.Add(snapshot[i].ContractId);
+                            else remove.Add(snapshot[i].Id);
+                        }
+                        if (TryConsentWriteTransaction(cids, remove, out removedActual))
+                        {
+                            ApplyPending = true;
+                            try { Log.Message("[RimLean] 批量确认（仅严格项）已写入：实际剔除 " + removedActual + " 项（以剔除后写入计数为准）。"); } catch { }
+                        }
+                    }
+                    else
+                    {
+                        var remove = new HashSet<string>(StringComparer.Ordinal);
+                        for (int i = 0; i < snapshot.Count; i++) remove.Add(snapshot[i].Id);
+                        if (TryConsentWriteTransaction(null, remove, out removedActual))
+                        {
+                            ApplyPending = true;
+                            try { Log.Message("[RimLean] 批量确认（拒绝非严格项）已写入：实际剔除 " + removedActual + " 项（以剔除后写入计数为准）。"); } catch { }
+                        }
+                    }
+                }));
+            }
+            catch (Exception e)
+            {
+                BatchConsentDialogOpen = false;
+                try { Log.Error("[RimLean] T17 batch consent window open failed: " + Gate.Desc(e)); } catch { }
+            }
+        }
+        // T24：统计本次待应用的挂载/卸载变更模块数（小变更同步瞬时，大变更走长事件分帧）。
+        private static int CountPendingPatchTransitions()
+        {
+            int count = 0;
+            LeanSettings cfg = RimLeanMod.Config;
+            for (int i = 0; i < Modules.Count; i++)
+            {
+                ModuleState s = Modules[i];
+                if (s == null) continue;
+                bool wanted = cfg != null ? cfg.Wants(s.Id) : s.Wanted;
+                if (s.Patched && (!wanted || DiagDisabled(s.Id))) count++;
+                else if (!s.Patched && wanted && !s.Blocked && !s.WaitingConsent) count++;
+            }
+            return count;
+        }
+        private static System.Collections.Generic.IEnumerable<object> RunRuntimeApplySteps()
+        {
+            try
+            {
+                foreach (object step in ApplyConfigurationSteps())
+                {
+                    LongEventHandler.SetCurrentEventText("边缘性能：正在应用配置变更…");
+                    yield return null;
+                }
+            }
+            finally { ApplyInFlight = false; }
+        }
+        private static void RuntimeApplyExceptionHandler(Exception e)
+        {
+            ApplyInFlight = false;
+            _batchOwnedPatchedMethods = null;
+            try { Log.Error("[RimLean] 运行期配置应用异常：后续批次已停止。" + Desc(e)); } catch { }
         }
         public static void Pump()
         {
@@ -5805,12 +6330,29 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             bool noPeriodic = killNow || DiagNoPeriodicAudit();
             if (!noPeriodic && ContractRevision != auditedRevision) AuditAll(true);
             if (UiUpdate != null) UiUpdate();
-            if (ApplyPending) { ApplyPending = false; ApplyConfiguration(); }
+            if (ApplyPending && !SoftBypassBenchmark.Running && !ApplyInFlight)
+            {
+                // T24：小变更同步瞬时完成；大变更（如纯净重置/切预设）走长事件分帧进度条，单帧零卡死。
+                if (CountPendingPatchTransitions() < 8) { ApplyPending = false; ApplyConfiguration(); }
+                else
+                {
+                    ApplyPending = false;
+                    ApplyInFlight = true;
+                    try { LongEventHandler.QueueLongEvent(RunRuntimeApplySteps(), "", RuntimeApplyExceptionHandler); }
+                    catch (Exception e)
+                    {
+                        ApplyInFlight = false;
+                        try { Log.Error("[RimLean] 运行期配置异步应用启动失败，回落同步应用：" + Desc(e)); } catch { }
+                        ApplyConfiguration();
+                    }
+                }
+            } // 测速运行期锁 ApplyPending：延迟到收尾后仍由本入口消费
+            SoftBypassBenchmark.Tick();
             if (!killNow) TryShowPerformanceNotice();
             if (!ReferenceEquals(lastGame, Current.Game))
-            { lastGame = Current.Game; Probe.NoteGameChanged(); foreach (ModuleState s in Modules) if (s.Clear != null) s.Clear(); }
+            { lastGame = Current.Game; Probe.NoteGameChanged(); foreach (ModuleState s in Modules) { if (s.Clear != null) s.Clear(); ResetCounters(s); } } // T21 2B：同点清 State/槽
             if (Time.realtimeSinceStartup >= nextAudit)
-            { nextAudit = Time.realtimeSinceStartup + 1f; if (!noPeriodic) AuditAll(false); if (PublishMetrics != null) PublishMetrics(); }
+            { nextAudit = Time.realtimeSinceStartup + 1f; if (PublishMetrics != null) PublishMetrics(); } // T17 P0-1: periodic full audit removed (revision-change / manual revalidate only).
             bool canSend = TestLetterSink != null;
             if (!canSend)
             {
@@ -5820,8 +6362,22 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             foreach (ModuleState s in Modules)
             {
                 if (s.ReleasePending) Release(s);
-                Consent(s);
                 if (!s.Blocked) s.BlockCode = "";   // 阻断解除后清残码，避免 PresetEngine 读到旧码
+            }
+            if (!killNow && !BatchConsentDialogOpen && !ConsentWriteBackoffActive)
+            {
+                bool playing = false;
+                try { playing = Current.ProgramState == ProgramState.Playing && Current.Game != null; }
+                catch { playing = false; }
+                if (playing)
+                {
+                    var pendingBatch = CollectPendingConsent(null);
+                    if (pendingBatch.Count > 0)
+                    {
+                        BatchConsentDialogOpen = true;
+                        OpenBatchConsentForPump(pendingBatch);
+                    }
+                }
             }
             DowngradeDigest.Flush(
                 Modules,
@@ -5837,11 +6393,351 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
                     else Find.LetterStack.ReceiveLetter(title, body, LetterDefOf.NeutralEvent);
                 });
         }
+        /// <summary>零卸载式软旁路 A/B 测速器：按可旁路口径翻转 s.Active 计时，全程不做补丁增删。
+        /// 带转译方法的模块保守钉住不翻转；任何收尾路径都恢复原 Active、清缓存并恢复探针开关。</summary>
+        public static class SoftBypassBenchmark
+        {
+            private sealed class StagePlan { public string Name; public double Seconds; public string CatOff; } // CatOff=null 全开；空串全旁路；其它=仅该分类旁路
+            private sealed class StageResult
+            {
+                public string Name; public double Seconds, MeanMs, P50Ms, P90Ms, P99Ms, Fps, Tps, MsPerTick;
+                public int Frames, Slow50, TicksDelta;
+            }
+            private static bool _running;
+            private static bool _categoryMode;
+            private static bool _stageOpen;
+            private static bool _origProbeCollect;
+            private static object _gameAtStart;
+            private static DateTime _startedAt;
+            private static readonly List<ModuleState> _bypass = new List<ModuleState>();
+            private static readonly List<string> _bypassCats = new List<string>();
+            private static readonly List<bool> _origActive = new List<bool>();
+            private static readonly List<ModuleState> _pinned = new List<ModuleState>();
+            private static readonly List<string> _pinnedIds = new List<string>();
+            private static readonly List<string> _bypassIds = new List<string>();
+            private static readonly List<StagePlan> _plan = new List<StagePlan>();
+            private static readonly List<StageResult> _results = new List<StageResult>();
+            private static StagePlan _curPlan;
+            private static int _stageIndex;
+            private static long[] _frames;
+            private static int _frameCount;
+            private static long _stageStartStamp;
+            private static long _lastStamp;
+            private static int _ticksStart;
+            public static bool Running { get { return _running; } }
+            public static string StatusText
+            {
+                get
+                {
+                    if (!_running || _curPlan == null) return "";
+                    double elapsed = (double)(System.Diagnostics.Stopwatch.GetTimestamp() - _stageStartStamp) / (double)System.Diagnostics.Stopwatch.Frequency;
+                    double remain = _curPlan.Seconds - elapsed;
+                    if (remain < 0.0) remain = 0.0;
+                    return "AB " + (_categoryMode ? "CAT " : "") + _curPlan.Name + " " + ((int)remain).ToString(CultureInfo.InvariantCulture) + "s";
+                }
+            }
+            private static bool HasTranspiler(Type t)
+            {
+                return HasTranspilerOnType(t, 0);
+            }
+            private static bool HasTranspilerOnType(Type t, int depth)
+            {
+                // 保守口径（签名双形状主判据 + 嵌套递归，取或逻辑，宁多钉勿漏钉）：任一方法满足转译形状甲「返回 IEnumerable<CodeInstruction> 且首参为 IEnumerable<CodeInstruction>（第二参若有须为 ILGenerator，第三参若有须为 MethodBase）」
+                // 或形状乙「返回 IEnumerable<CodeInstruction> 且首参为 MethodBase、次参为 IEnumerable<CodeInstruction>（第三参若有须为 ILGenerator）」即钉住；方法名以 Transpiler 开头、特性名含 Transpiler 两条保留为附加兜底。
+                // 嵌套递归：对目标类型跑同一判据后，递归枚举全部嵌套类型（Public/NonPublic、任意深度，上限 32 防御；CLR 嵌套为有限树天然无环），逐嵌套类型跑同一判据，任一命中即钉住。
+                // 反射枚举面沿现行口径：Public/NonPublic × 静态/实例、含继承面（不加 DeclaredOnly）；取不到类型、深度超限或任一反射异常一律钉住不翻转（fail-closed）。
+                if (t == null || depth > 32) return true;
+                MethodInfo[] methods;
+                try { methods = t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static); }
+                catch { return true; }
+                Type instrSeq = typeof(IEnumerable<CodeInstruction>);
+                Type methodBase = typeof(MethodBase);
+                for (int i = 0; i < methods.Length; i++)
+                {
+                    MethodInfo m = methods[i];
+                    try
+                    {
+                        if (m.ReturnType == instrSeq)
+                        {
+                            ParameterInfo[] ps = m.GetParameters();
+                            if (ps.Length >= 1 && ps[0].ParameterType == instrSeq
+                                && (ps.Length == 1
+                                    || (ps.Length == 2 && ps[1].ParameterType == typeof(ILGenerator))
+                                    || (ps.Length == 3 && ps[1].ParameterType == typeof(ILGenerator) && ps[2].ParameterType == methodBase))) return true;
+                            if (ps.Length >= 2 && ps[0].ParameterType == methodBase && ps[1].ParameterType == instrSeq
+                                && (ps.Length == 2 || (ps.Length == 3 && ps[2].ParameterType == typeof(ILGenerator)))) return true;
+                        }
+                    }
+                    catch { return true; }
+                    if (m.Name.StartsWith("Transpiler", StringComparison.Ordinal)) return true;
+                    object[] attrs;
+                    try { attrs = m.GetCustomAttributes(false); } catch { return true; }
+                    for (int k = 0; k < attrs.Length; k++)
+                        if (attrs[k].GetType().Name.IndexOf("Transpiler", StringComparison.Ordinal) >= 0) return true;
+                }
+                Type[] nested;
+                try { nested = t.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic); }
+                catch { return true; }
+                for (int n = 0; n < nested.Length; n++)
+                    if (HasTranspilerOnType(nested[n], depth + 1)) return true;
+                return false;
+            }
+            private static int ReadTicksGame()
+            {
+                try { Verse.TickManager tm = Find.TickManager; return tm != null ? tm.TicksGame : 0; }
+                catch { return 0; }
+            }
+            private static void ApplyPattern(string catOff)
+            {
+                for (int i = 0; i < _bypass.Count; i++)
+                {
+                    ModuleState s = _bypass[i];
+                    bool on = true;
+                    if (catOff != null) on = !(catOff.Length == 0 || string.Equals(_bypassCats[i], catOff, StringComparison.Ordinal));
+                    if (on && !s.Active)
+                    {
+                        if (s.Clear != null) { try { s.Clear(); } catch { } } // 切回 true 前必先清旁路期缓存
+                        s.Active = true;
+                    }
+                    else if (!on && s.Active) s.Active = false;
+                }
+            }
+            private static void BeginStage(int index)
+            {
+                _curPlan = _plan[index];
+                int cap = (int)(_curPlan.Seconds * 1000.0) + 1024;
+                _frames = new long[cap];
+                _frameCount = 0;
+                _stageStartStamp = System.Diagnostics.Stopwatch.GetTimestamp();
+                _lastStamp = 0;
+                _ticksStart = ReadTicksGame();
+                _stageOpen = true;
+                ApplyPattern(_curPlan.CatOff);
+            }
+            private static double PercentileMs(int pct)
+            {
+                if (_frameCount <= 0) return 0.0;
+                int idx = (int)Math.Ceiling(pct / 100.0 * _frameCount) - 1;
+                if (idx < 0) idx = 0;
+                if (idx >= _frameCount) idx = _frameCount - 1;
+                return _frames[idx] * 1000.0 / (double)System.Diagnostics.Stopwatch.Frequency;
+            }
+            private static void EndStageRecord(bool partial)
+            {
+                StageResult res = new StageResult();
+                res.Name = _curPlan.Name + (partial ? "(partial)" : "");
+                long endStamp = System.Diagnostics.Stopwatch.GetTimestamp();
+                res.Seconds = (double)(endStamp - _stageStartStamp) / (double)System.Diagnostics.Stopwatch.Frequency;
+                res.Frames = _frameCount;
+                res.TicksDelta = ReadTicksGame() - _ticksStart;
+                double sumTicks = 0.0;
+                int slow = 0;
+                double freq = (double)System.Diagnostics.Stopwatch.Frequency;
+                for (int i = 0; i < _frameCount; i++)
+                {
+                    sumTicks += _frames[i];
+                    if (_frames[i] * 1000.0 / freq > 50.0) slow++;
+                }
+                res.Slow50 = slow;
+                res.MeanMs = _frameCount > 0 ? sumTicks / _frameCount * 1000.0 / freq : 0.0;
+                if (_frameCount > 1) Array.Sort(_frames, 0, _frameCount);
+                res.P50Ms = PercentileMs(50); res.P90Ms = PercentileMs(90); res.P99Ms = PercentileMs(99);
+                res.Fps = res.Seconds > 0.0 ? _frameCount / res.Seconds : 0.0;
+                res.Tps = res.Seconds > 0.0 ? res.TicksDelta / res.Seconds : 0.0;
+                res.MsPerTick = res.TicksDelta > 0 ? res.Seconds * 1000.0 / res.TicksDelta : 0.0;
+                _results.Add(res);
+                _stageOpen = false;
+            }
+            public static bool Start(bool categoryMode)
+            {
+                if (_running) return false;
+                if (ApplyPending || ApplyInFlight) return false; // T24：配置应用期拒绝测速启动防撞
+                try
+                {
+                    if (!(Current.ProgramState == ProgramState.Playing && Current.Game != null)) return false;
+                }
+                catch { return false; }
+                _bypass.Clear(); _bypassCats.Clear(); _origActive.Clear(); _pinned.Clear(); _pinnedIds.Clear(); _bypassIds.Clear(); _plan.Clear(); _results.Clear();
+                for (int i = 0; i < Modules.Count; i++)
+                {
+                    ModuleState s = Modules[i];
+                    if (s == null || !s.Patched || !s.Active || s.Blocked) continue;
+                    if (HasTranspiler(s.PatchClass)) { _pinned.Add(s); _pinnedIds.Add(s.Id); }
+                    else
+                    {
+                        ModuleMeta meta = null;
+                        try { meta = ModuleCatalog.Get(s); } catch { meta = null; }
+                        _bypass.Add(s);
+                        _bypassCats.Add(meta != null && meta.CatCode != null ? meta.CatCode : "");
+                        _origActive.Add(s.Active);
+                        _bypassIds.Add(s.Id);
+                    }
+                }
+                if (_bypass.Count == 0) return false; // 无可旁路模块则不空跑计时，如实报不可用
+                _categoryMode = categoryMode;
+                _startedAt = DateTime.Now;
+                try { _gameAtStart = Current.Game; } catch { _gameAtStart = null; }
+                _origProbeCollect = RimLeanMod.Config != null && RimLeanMod.Config.ProbeCollect;
+                if (RimLeanMod.Config != null) RimLeanMod.Config.ProbeCollect = false; // 测速期挂起逐帧探针采集，收尾恢复
+                _plan.Add(new StagePlan { Name = "WARMUP", Seconds = 5.0, CatOff = null });
+                if (!categoryMode)
+                {
+                    _plan.Add(new StagePlan { Name = "OFF_1", Seconds = 20.0, CatOff = "" });
+                    _plan.Add(new StagePlan { Name = "ON_1", Seconds = 20.0, CatOff = null });
+                    _plan.Add(new StagePlan { Name = "OFF_2", Seconds = 20.0, CatOff = "" });
+                    _plan.Add(new StagePlan { Name = "ON_2", Seconds = 20.0, CatOff = null });
+                }
+                else
+                {
+                    _plan.Add(new StagePlan { Name = "BASE_START", Seconds = 10.0, CatOff = null });
+                    for (int c = 0; c < ModuleCatalog.CategoryCodes.Length; c++)
+                    {
+                        string code = ModuleCatalog.CategoryCodes[c];
+                        bool any = false;
+                        for (int i = 0; i < _bypassCats.Count; i++) if (string.Equals(_bypassCats[i], code, StringComparison.Ordinal)) { any = true; break; }
+                        if (any) _plan.Add(new StagePlan { Name = "BYPASS_CAT_" + code, Seconds = 10.0, CatOff = code }); // 空分类自动跳过
+                    }
+                    _plan.Add(new StagePlan { Name = "BASE_END", Seconds = 10.0, CatOff = null });
+                }
+                _running = true;
+                _stageIndex = 0;
+                BeginStage(0);
+                return true;
+            }
+            public static void Tick()
+            {
+                if (!_running) return;
+                try
+                {
+                    if (!ReferenceEquals(_gameAtStart, Current.Game)) { Finish("game-changed"); return; }
+                }
+                catch { Finish("game-changed"); return; }
+                if (RimLeanMod.Config != null && RimLeanMod.Config.KillActive) { Finish("killswitch"); return; }
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (_lastStamp != 0 && _frameCount < _frames.Length)
+                {
+                    _frames[_frameCount] = now - _lastStamp;
+                    _frameCount++;
+                }
+                _lastStamp = now;
+                double elapsed = (double)(now - _stageStartStamp) / (double)System.Diagnostics.Stopwatch.Frequency;
+                if (elapsed >= _curPlan.Seconds)
+                {
+                    try { EndStageRecord(false); }
+                    catch (Exception e) { try { Log.Error("[RimLean] AB 测速阶段记录失败: " + e.Message); } catch { } Finish("error"); return; }
+                    _stageIndex++;
+                    if (_stageIndex >= _plan.Count) { Finish("completed"); return; }
+                    try { BeginStage(_stageIndex); }
+                    catch (Exception e) { try { Log.Error("[RimLean] AB 测速阶段开启失败: " + e.Message); } catch { } Finish("error"); }
+                }
+            }
+            public static void Abort()
+            {
+                if (!_running) return;
+                Finish("aborted");
+            }
+            private static void Finish(string reason)
+            {
+                if (!_running) return;
+                _running = false;
+                if (_stageOpen && _curPlan != null)
+                {
+                    try { EndStageRecord(true); }
+                    catch (Exception e) { try { Log.Error("[RimLean] AB 测速收尾记录失败: " + e.Message); } catch { } } // 记录失败不吞恢复：下行恢复循环必然执行
+                }
+                for (int i = 0; i < _bypass.Count; i++)
+                {
+                    ModuleState s = _bypass[i];
+                    bool orig = _origActive[i];
+                    if (orig)
+                    {
+                        if (s.Clear != null) { try { s.Clear(); } catch { } } // 切回 true 前必先清缓存
+                        s.Active = true;
+                    }
+                    else s.Active = false;
+                }
+                if (RimLeanMod.Config != null) RimLeanMod.Config.ProbeCollect = _origProbeCollect;
+                try { WriteReports(reason); } catch (Exception e) { try { Log.Error("[RimLean] AB 测速报告写入失败: " + e.Message); } catch { } }
+                _bypass.Clear(); _bypassCats.Clear(); _origActive.Clear(); _pinned.Clear(); _pinnedIds.Clear(); _bypassIds.Clear(); _plan.Clear(); _results.Clear();
+                _curPlan = null; _frames = null; _frameCount = 0; _gameAtStart = null; _lastStamp = 0;
+            }
+            private static string F3(double v) { return v.ToString("F3", CultureInfo.InvariantCulture); }
+            private static string JoinJsonIds(List<string> ids)
+            {
+                char q = (char)34;
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    if (i > 0) sb.Append(", ");
+                    sb.Append(q); sb.Append(JsonEsc(ids[i])); sb.Append(q);
+                }
+                return sb.ToString();
+            }
+            private static void WriteReports(string reason)
+            {
+                string dir = Path.Combine(GenFilePaths.ConfigFolderPath, "RimLeanDiagnostic");
+                Directory.CreateDirectory(dir);
+                string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
+                string effStamp = stamp;
+                int suffix = 1;
+                while (File.Exists(Path.Combine(dir, "ab_benchmark_" + effStamp + ".txt"))) { effStamp = stamp + "_" + suffix.ToString(CultureInfo.InvariantCulture); suffix++; } // 同秒防撞（与诊断导出口径一致），txt/json 同 effStamp 配对
+                string txtPath = Path.Combine(dir, "ab_benchmark_" + effStamp + ".txt");
+                string jsonPath = Path.Combine(dir, "ab_benchmark_" + effStamp + ".json");
+                System.Text.StringBuilder txt = new System.Text.StringBuilder();
+                txt.AppendLine("RimLean soft-bypass AB benchmark");
+                txt.AppendLine("startedAt=" + _startedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                txt.AppendLine("mode=" + (_categoryMode ? "CATEGORIES" : "AB85"));
+                txt.AppendLine("finishReason=" + reason);
+                txt.AppendLine("probeCollectOriginal=" + _origProbeCollect.ToString());
+                txt.AppendLine("bypassableCount=" + _bypassIds.Count.ToString(CultureInfo.InvariantCulture));
+                txt.AppendLine("bypassableIds=" + string.Join(",", _bypassIds.ToArray()));
+                txt.AppendLine("pinnedTranspilerCount=" + _pinnedIds.Count.ToString(CultureInfo.InvariantCulture));
+                txt.AppendLine("pinnedTranspilerModules=" + string.Join(",", _pinnedIds.ToArray()));
+                for (int i = 0; i < _results.Count; i++)
+                {
+                    StageResult r = _results[i];
+                    txt.AppendLine("stage=" + r.Name + " seconds=" + F3(r.Seconds) + " frames=" + r.Frames.ToString(CultureInfo.InvariantCulture)
+                        + " meanMs=" + F3(r.MeanMs) + " p50Ms=" + F3(r.P50Ms) + " p90Ms=" + F3(r.P90Ms) + " p99Ms=" + F3(r.P99Ms)
+                        + " fps=" + F3(r.Fps) + " slowFrames50ms=" + r.Slow50.ToString(CultureInfo.InvariantCulture)
+                        + " ticksGameDelta=" + r.TicksDelta.ToString(CultureInfo.InvariantCulture) + " tps=" + F3(r.Tps) + " msPerTick=" + F3(r.MsPerTick));
+                }
+                char q = (char)34;
+                System.Text.StringBuilder js = new System.Text.StringBuilder();
+                js.AppendLine("{");
+                js.AppendLine("  " + q + "startedAt" + q + ": " + q + JsonEsc(_startedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)) + q + ",");
+                js.AppendLine("  " + q + "mode" + q + ": " + q + (_categoryMode ? "CATEGORIES" : "AB85") + q + ",");
+                js.AppendLine("  " + q + "finishReason" + q + ": " + q + JsonEsc(reason) + q + ",");
+                js.AppendLine("  " + q + "probeCollectOriginal" + q + ": " + (_origProbeCollect ? "true" : "false") + ",");
+                js.AppendLine("  " + q + "bypassableCount" + q + ": " + _bypassIds.Count.ToString(CultureInfo.InvariantCulture) + ",");
+                js.AppendLine("  " + q + "bypassableIds" + q + ": [" + JoinJsonIds(_bypassIds) + "],");
+                js.AppendLine("  " + q + "pinnedTranspilerCount" + q + ": " + _pinnedIds.Count.ToString(CultureInfo.InvariantCulture) + ",");
+                js.AppendLine("  " + q + "pinnedTranspilerModules" + q + ": [" + JoinJsonIds(_pinnedIds) + "],");
+                js.AppendLine("  " + q + "stages" + q + ": [");
+                for (int i = 0; i < _results.Count; i++)
+                {
+                    StageResult r = _results[i];
+                    js.AppendLine("    {" + q + "name" + q + ": " + q + JsonEsc(r.Name) + q + ", " + q + "seconds" + q + ": " + F3(r.Seconds) + ", " + q + "frames" + q + ": " + r.Frames.ToString(CultureInfo.InvariantCulture)
+                        + ", " + q + "meanMs" + q + ": " + F3(r.MeanMs) + ", " + q + "p50Ms" + q + ": " + F3(r.P50Ms) + ", " + q + "p90Ms" + q + ": " + F3(r.P90Ms) + ", " + q + "p99Ms" + q + ": " + F3(r.P99Ms)
+                        + ", " + q + "fps" + q + ": " + F3(r.Fps) + ", " + q + "slowFrames50ms" + q + ": " + r.Slow50.ToString(CultureInfo.InvariantCulture)
+                        + ", " + q + "ticksGameDelta" + q + ": " + r.TicksDelta.ToString(CultureInfo.InvariantCulture) + ", " + q + "tps" + q + ": " + F3(r.Tps) + ", " + q + "msPerTick" + q + ": " + F3(r.MsPerTick) + "}" + (i + 1 < _results.Count ? "," : ""));
+                }
+                js.AppendLine("  ]");
+                js.AppendLine("}");
+                File.WriteAllText(txtPath, txt.ToString());
+                File.WriteAllText(Path.Combine(dir, "ab_benchmark_latest.txt"), txt.ToString());
+                File.WriteAllText(jsonPath, js.ToString());
+                File.WriteAllText(Path.Combine(dir, "ab_benchmark_latest.json"), js.ToString());
+            }
+        }
         public static void Shutdown()
         {
-            shuttingDown = true; AppDomain.CurrentDomain.AssemblyLoad -= AssemblyArrived;
+            shuttingDown = true;
+            try { SoftBypassBenchmark.Abort(); } catch { } // 测速中关机：先完整收尾（恢复加写报告）再走原关机路径
+            AppDomain.CurrentDomain.AssemblyLoad -= AssemblyArrived;
             Probe.CloseCollect();
-            foreach (ModuleState s in Modules) Release(s);
+            BuildOwnedPatchedMethodsIndex();
+            try { foreach (ModuleState s in Modules) Release(s); }
+            finally { _batchOwnedPatchedMethods = null; }
         }
 
         // ==================== 单模块归一化 IL 指纹引擎与热更新基线保护 ====================
@@ -6171,22 +7067,6 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             rules.Add(new TargetBaselineRule(id, tag, resolver, size, sha16));
         }
 
-        // R07 与 R27 共享同一组 12 个工作表与日志目标方法，统一由 helper 装配避免重复
-        private static void AddJobSchedulerBaselines(List<TargetBaselineRule> rules, string modId)
-        {
-            AddRule(rules, modId, modId + "(JobGiver_Work.TryIssue)", () => AccessTools.Method(typeof(JobGiver_Work), "TryIssueJobPackage", new[] { typeof(Pawn), typeof(JobIssueParams) }), 2318, "8ae3050bd9e67d82");
-            AddRule(rules, modId, modId + "(JobTrackerTickInterval)", () => AccessTools.Method(typeof(Pawn_JobTracker), "JobTrackerTickInterval", new[] { typeof(int) }), 565, "e5001b2971c84bf7");
-            AddRule(rules, modId, modId + "(Pawn_JobTracker.StopAll)", () => AccessTools.Method(typeof(Pawn_JobTracker), "StopAll", new[] { typeof(bool), typeof(bool) }), 44, "7bc44ea66d7dcbaf");
-            AddRule(rules, modId, modId + "(TryFindAndStartJob)", () => AccessTools.Method(typeof(Pawn_JobTracker), "TryFindAndStartJob", Type.EmptyTypes), 208, "c7e32758a13e5325");
-            AddRule(rules, modId, modId + "(TryTakeOrderedJob)", () => AccessTools.Method(typeof(Pawn_JobTracker), "TryTakeOrderedJob", new[] { typeof(Job), typeof(JobTag?), typeof(bool) }), 693, "052cc05ede1b86a3");
-            AddRule(rules, modId, modId + "(ThinkNode_JobGiver.TryIssue)", () => AccessTools.Method(typeof(ThinkNode_JobGiver), "TryIssueJobPackage", new[] { typeof(Pawn), typeof(JobIssueParams) }), 75, "c81d695416508662");
-            AddRule(rules, modId, modId + "(ThinkNode_Tagger.TryIssue)", () => AccessTools.Method(typeof(ThinkNode_Tagger), "TryIssueJobPackage", new[] { typeof(Pawn), typeof(JobIssueParams) }), 70, "ba485ca102042d88");
-            AddRule(rules, modId, modId + "(Log.Error)", () => AccessTools.Method(typeof(Log), "Error", new[] { typeof(string) }), 180, "6bd749e13c96b21c");
-            AddRule(rules, modId, modId + "(Log.ErrorOnce)", () => AccessTools.Method(typeof(Log), "ErrorOnce", new[] { typeof(string), typeof(int) }), 59, "9d0d1d6025b995d7");
-            AddRule(rules, modId, modId + "(Log.Message)", () => AccessTools.Method(typeof(Log), "Message", new[] { typeof(string) }), 71, "1d0671813116a677");
-            AddRule(rules, modId, modId + "(Log.Warning)", () => AccessTools.Method(typeof(Log), "Warning", new[] { typeof(string) }), 83, "466bd8c4bb11a793");
-            AddRule(rules, modId, modId + "(Log.WarningOnce)", () => AccessTools.Method(typeof(Log), "WarningOnce", new[] { typeof(string), typeof(int) }), 59, "e2f27c1c848c32bd");
-        }
 
         // 集中式单模块归一化 IL 基线保护表（覆盖 18 个已移除哈希校验的模块及 11 个原本无 IL 校验的短路/重写模块）
         private static TargetBaselineRule[] protectedTargetBaselines;
@@ -6226,8 +7106,6 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
             AddRule(r, "R06", "R06(SlotGroup.Notify_AddedCell)", () => AccessTools.Method(typeof(SlotGroup), "Notify_AddedCell", new[] { typeof(IntVec3) }), 53, "54aae02a5db2c417");
             AddRule(r, "R06", "R06(SlotGroup.Notify_LostCell)", () => AccessTools.Method(typeof(SlotGroup), "Notify_LostCell", new[] { typeof(IntVec3) }), 53, "032c5b70e07e30c8");
 
-            AddJobSchedulerBaselines(r, "R07");
-            AddJobSchedulerBaselines(r, "R27");
 
             AddRule(r, "R09", "R09(SkillsTickInterval)", () => AccessTools.Method(typeof(Pawn_SkillTracker), "SkillsTickInterval", new[] { typeof(int) }), 175, "8a6e2cf13bad59be");
             AddRule(r, "R09", "R09(SkillRecord.Interval)", () => AccessTools.Method(typeof(SkillRecord), "Interval", Type.EmptyTypes), 314, "541cbc550019295c");
@@ -6440,12 +7318,16 @@ new CoexistExemption("G2301,G494", new string[] { "RimWorld.GenLabel::ThingLabel
         //   行号漂移由 ModuleProbe.SelfCheck 的 SlotConsts 在**加载期**指名报错。
         //   S2SlotsReady 门：自检未过 ⇒ 计量轴静默停摆，守卫行为与计量启用前逐字一致
         
-        private const int Slot = 53;
+        private const int Slot = 51;
         [HarmonyPrefix]
-        private static bool Prefix(object __instance)
+        private static bool Prefix(object __instance, out bool __state)
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);      // 活性见证：置于 guard 判断**之前**
+            __state = false;
+            // T24 软旁路门控：未启用时零守卫、零深度账目影响，直接放行原体（宿主自管深度计数）。
+            if (State != null && !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            __state = true;
             if (__instance == null) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             bool allow = DepthGuard(__instance);
             if (meter) { if (allow) ModuleProbe.Hit(Slot); else ModuleProbe.Miss(Slot); }

@@ -98,7 +98,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=279（模块清单行号）；计数见 Prefix（本前缀无门控守卫，不适用回退路径）。
-        private const int Slot = 279;
+        private const int Slot = 277;
         public const string ContractId = "G2290.D9.1.genui-labelsize-cache.v1";
 
         private const int SideLimit = 4096;
@@ -222,6 +222,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            if (!Gate.CanUse(State)) { return true; }
             if (s == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
             try
             {
@@ -250,8 +251,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(string s, ref Vector2 __result)
+        private static void Postfix(string s, ref Vector2 __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (s == null) return;
             try
             {
@@ -273,6 +275,7 @@ namespace RimLean
 
         private static void PostfixClear()
         {
+            if (!Gate.CanUse(State)) return;
             try { Side.Clear(); Order.Clear(); }
             catch (Exception e) { Probe.ReportException(Slot, "G2290", e); guarded++; }
         }

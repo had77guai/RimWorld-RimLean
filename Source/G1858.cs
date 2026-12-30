@@ -148,7 +148,7 @@ namespace RimLean
             "[!] 目标冲突声明：本模块只碰上述**一个编译器生成的闭包谓词**，\n" +
             "  **不碰** `Verse.DirectXmlCrossRefLoader::ResolveAllWantedCrossReferences`\n" +
             "  （已由 N9 覆盖）、**不碰** `Verse.Log::Message`\n" +
-            "  （已由 R07/R27 覆盖）、**不碰** `ParseHelper::ParseAction`\n" +
+            "  （本模块不介入日志路径）、**不碰** `ParseHelper::ParseAction`\n" +
             "  （已由 G484 覆盖）。";
 
         // ── 1.7 实测指纹（毒丸对照只改这里）──────────────────────────────────
@@ -165,7 +165,7 @@ namespace RimLean
         private static PropertyInfo countProp;
         private static long hits, misses, rebuilds, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(221)；打点见Prefix（Entered=入口 / Fallback=guard假放行 / Hit=生效 / Miss=尝试未生效；异常catch不计）。
-        private const int Slot = 220;
+        private const int Slot = 218;
 
         public static void Bind(ModuleState state) { State = state; }
         public static void Clear()

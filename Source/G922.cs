@@ -58,7 +58,7 @@ namespace RimLean
     public static class G922
     {
         public static ModuleState State;
-        private const int Slot = 140;
+        private const int Slot = 138;
         public const string ContractId = "G922.A0.caneverexplode-memo.v1";
         public const string ContractDescription =
             "改什么：游戏每判断一次「这个炸弹会不会被这次伤害炸开」，都要先把随机数发生器\n"
@@ -255,11 +255,11 @@ namespace RimLean
         }
 
         /// 抓取**原体自己算出的**返回值存进缓存。本模块从不推算那个值。
-        private static void Postfix(CompExplosive __instance, bool __result)
+        private static void Postfix(CompExplosive __instance, bool __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
-                if (!Gate.CanUse(State)) return;
                 Thing parent = __instance == null ? null : __instance.parent;
                 if (parent == null) return;
                 object props = SafeProps(__instance);

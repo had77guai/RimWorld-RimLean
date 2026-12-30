@@ -162,7 +162,7 @@ namespace RimLean
         private static int verbCount;
         private static long calls, hits, builds, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(388)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 387;
+        private const int Slot = 385;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -227,8 +227,8 @@ namespace RimLean
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
             if (post == null || post.ReturnType != typeof(void)) return "G6935 anchor fail: Postfix signature.";
             ParameterInfo[] ops = post.GetParameters();
-            if (ops.Length != 3 || ops[0].ParameterType != typeof(Verb) ||
-                ops[1].ParameterType != typeof(MethodBase) || ops[2].ParameterType != typeof(float))
+            if (ops.Length != 4 || ops[0].ParameterType != typeof(Verb) ||
+                ops[1].ParameterType != typeof(MethodBase) || ops[2].ParameterType != typeof(float) || ops[3].ParameterType != typeof(bool))
                 return "G6935 anchor fail: Postfix not (Verb, MethodBase, float __result).";
 
             if (AccessTools.Method(typeof(Verb), SyntheticMember, new Type[0]) != null)
@@ -248,8 +248,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            if (State == null) { if (meter) ModuleProbe.Fallback(Slot); return true; }
-            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             calls++;
             try
             {
@@ -280,10 +279,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Verb __instance, MethodBase __originalMethod, float __result)
+        private static void Postfix(Verb __instance, MethodBase __originalMethod, float __result, bool __runOriginal)
         {
-            if (State == null) return;
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 int f = Frame();

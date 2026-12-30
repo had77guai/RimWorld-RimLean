@@ -79,7 +79,7 @@ namespace RimLean
     public static class G2179
     {
         public static ModuleState State;
-        private const int Slot = 251;
+        private const int Slot = 249;
         public const string ContractId = "G2179.D4.1.updater-roomlookup-removal.v1";
 
         public const string ContractDescription =

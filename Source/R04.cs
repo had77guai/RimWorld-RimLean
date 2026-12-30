@@ -323,7 +323,10 @@ namespace RimLean
                 h = (h ^ (job.persistentDanger.IsSet(index) ? 1UL : 2UL)) * 1099511628211UL;
                 h = (h ^ (job.fogged.IsSet(index) ? 1UL : 2UL)) * 1099511628211UL;
                 h = (h ^ (job.player.IsSet(index) ? 1UL : 2UL)) * 1099511628211UL;
-                h = (h ^ (job.avoidGrid.Length != 0 && job.avoidGrid[index] != 0 ? 1UL : 2UL)) * 1099511628211UL;
+                // avoidGrid 是避障权重 byte 网格（宿主按值乘 8 计cost）：须混完整字节值与长度，
+                // 只混非零会让 45 与 255 同戳、误命中旧代价。Length==0 时字节项恒 0（保持原短路保护）。
+                h = (h ^ (uint)job.avoidGrid.Length) * 1099511628211UL;
+                h = (h ^ (job.avoidGrid.Length != 0 ? (ulong)job.avoidGrid[index] : 0UL)) * 1099511628211UL;
                 h = (h ^ (job.lordGrid.Length != 0 && job.lordGrid.IsSet(index) ? 1UL : 2UL)) * 1099511628211UL;
                 h = (h ^ (job.allowedGrid.Length != 0 && !job.allowedGrid.IsSet(index) ? 1UL : 2UL)) * 1099511628211UL;
                 h = (h ^ (uint)jobSig) * 1099511628211UL;
@@ -422,13 +425,13 @@ namespace RimLean
             return true;
         }
         [HarmonyPostfix]
-        private static unsafe void ExecutePostfix(PathGridJob __instance, int index, CellState __state)
+        private static unsafe void ExecutePostfix(PathGridJob __instance, int index, CellState __state, bool __runOriginal)
         {
             // ★ B3-B：独立「每调用点」。`__state.Store == false` ⇔ 前缀未登记
             //   （未认证 / 已命中作答 / 前缀早退）⇒ 本后缀无回填 ⇒ Fallback。
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            if (!__state.Store || State == null) { if (meter) ModuleProbe.Fallback(Slot); return; }
+            if (!__runOriginal || State == null || !State.Active || !__state.Store) { if (meter) ModuleProbe.Fallback(Slot); return; }
             try
             {
                 NativeArray<int> grid = __instance.grid;

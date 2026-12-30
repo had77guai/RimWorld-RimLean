@@ -134,7 +134,7 @@ namespace RimLean
         private static long calls, skips, passes, clears, faults;
         private static long dnjCalls, dnjSkips, dnjPasses;
         // ★ RimLean 特敏探针：Slot=manifest行号（60）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 59;
+        private const int Slot = 57;
 
         private sealed class RefEq : IEqualityComparer<Pawn>
         {

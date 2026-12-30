@@ -104,7 +104,7 @@ namespace RimLean
         private static FieldInfo drawablesField;
 
         private static long calls, skipped, faults;
-        private const int Slot = 145;
+        private const int Slot = 143;
 
         public static void Bind(ModuleState state) { State = state; }
 

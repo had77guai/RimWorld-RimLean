@@ -71,7 +71,7 @@ namespace RimLean
     public static class G8381
     {
         public static ModuleState State;
-        private const int Slot = 781;
+        private const int Slot = 779;
         public const string ContractId = "G8381.D9.1.asreadonly-view-frame-memo.v1";
 
         // 安全阀：仅当前宿主 sha16=11d7c9faf52be229 实测形态逐字成立时启用只读视图记忆；

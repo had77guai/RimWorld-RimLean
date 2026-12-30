@@ -75,7 +75,7 @@ namespace RimLean
         private static long stores;
         private static long fallbacks;
         // ★ RimLean 特敏探针：Slot=892（manifest行号），真实分支打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 892;
+        private const int Slot = 890;
 
         // 两槽环形缓存：A = 最近一次入库，B = 上一次。全部 ThreadStatic，每线程独立、无锁。
         [ThreadStatic] private static string[] keyA;
@@ -160,8 +160,9 @@ namespace RimLean
         }
 
         private static void Postfix(string vertexSource, string fragmentSource, string vertexName, string fragmentName,
-            List<string> __result)
+            List<string> __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) { servedFromCache = false; return; }
             try
             {
                 if (servedFromCache) { servedFromCache = false; return; }

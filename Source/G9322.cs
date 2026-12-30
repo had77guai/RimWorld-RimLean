@@ -25,7 +25,7 @@ namespace RimLean
     public static class G9322
     {
         public static ModuleState State;
-        private const int Slot = 632;
+        private const int Slot = 630;
 
         public const string ContractId = "G9322.Waylith.layout-binding-span.v1";
 

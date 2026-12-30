@@ -62,7 +62,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（582）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 581;
+        private const int Slot = 579;
         public const string ContractId = "G9112.SceneGrabTargets.get-or-create-target-slot.v1";
         public const string ContractDescription =
             "承载 SceneGrabTargets::GetOrCreateTarget(SceneGrabPoint)@0x06000EB3（当前版本为实例方法 / codeSize=84 / 34 条指令）。\n"
@@ -210,12 +210,13 @@ namespace RimLean
             MethodInfo post = typeof(G9112).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
             if (post == null || post.ReturnType != typeof(void)) return "G9112 Postfix 方法签名异常";
             ParameterInfo[] qq = post.GetParameters();
-            if (qq.Length != 4
+            if (qq.Length != 5
                 || qq[0].ParameterType != typeof(SceneGrabTargets)
                 || qq[1].ParameterType != typeof(SceneGrabPoint)
                 || qq[2].ParameterType != typeof(RenderTexture)
-                || qq[3].ParameterType != typeof(bool))
-                return "G9112 Postfix 形参形态异常（要求 __instance, __0, __result, __state）";
+                || qq[3].ParameterType != typeof(bool)
+                || qq[4].ParameterType != typeof(bool) || qq[4].Name != "__runOriginal")
+                return "G9112 Postfix 形参形态异常（要求 __instance, __0, __result, __state, __runOriginal）";
             return null;
         }
 
@@ -270,8 +271,9 @@ namespace RimLean
 
         // 只读 __result 写自己的槽，不碰宿主状态；异常一律吞掉并记数。
         private static void Postfix(SceneGrabTargets __instance, SceneGrabPoint __0,
-                                    RenderTexture __result, bool __state)
+                                    RenderTexture __result, bool __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!__state || __result == null) return;
             try
             {

@@ -132,7 +132,7 @@ namespace RimLean
         public static void Bind(ModuleState state) { State = state; }
 
         // ★ RimLean 特敏探针：Slot=manifest行号(485)，打点见 CachedRecacheRequested（Transpiler 织入的自身每调用方法）：Entered=入口 / Hit=同代龄缓存命中 / Miss=node 空与未命中或代龄过期重算；其内无 Gate 守卫⇒Fallback 不适用；Invoke 异常 catch 不计。BumpGeneration 仅失效簿记不打点。锁结构与缓存逻辑一字未动。
-        private const int Slot = 484;
+        private const int Slot = 482;
 
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }
 

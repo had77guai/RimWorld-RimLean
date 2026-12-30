@@ -94,7 +94,7 @@ namespace RimLean
         private static FieldInfo handlesField;   // overlayHandles
 
         private static long calls, skipped, faults;
-        private const int Slot = 147;
+        private const int Slot = 145;
 
         public static void Bind(ModuleState state) { State = state; }
 

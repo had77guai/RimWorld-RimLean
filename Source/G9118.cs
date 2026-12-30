@@ -88,7 +88,7 @@ namespace RimLean
     public static class G9118
     {
         public static ModuleState State;
-        private const int Slot = 582;
+        private const int Slot = 580;
         // ★ RimLean 探针：Slot=manifest行号583；计数形态（Entered 入口 / guard 不通过记 Fallback / Hit 生效 / Miss 未生效，catch 不计）。
 
         public const string ContractId = "G9118.VC-RH-MAPGEN_SCATTER_CELL_SEARCH.edge-cell-pool.v1";

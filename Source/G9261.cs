@@ -13,7 +13,7 @@ namespace RimLean
     public static class G9261
     {
         public static ModuleState State;
-        private const int Slot = 796;
+        private const int Slot = 794;
         public const string ContractId = "G9261.CompLowPowerInSpace.InspectString.v1";
         public const string ContractDescription =
             "承载 ExactKey Assembly-CSharp::RimWorld.CompLowPowerInSpace::CompInspectStringExtra@0x06007AB6；命中后直接返回按 Off/lowPowerMode 三态预计算的终串，消除每次检视的 3 次翻译、3 次隐式转换、CapitalizeFirst 与拼串构建；键含电源状态、低功率标志、当前语言对象与 DevMode，任一翻转即重算；PowerTrader 为 null 时回落原版；异常一律回落原版执行；仅检视时按需触发，不入存档。";

@@ -119,8 +119,9 @@ namespace RimLean
             + "改什么：游戏加载模组补丁时，`<li.name>` 这种改名补丁原本是这样搬运内容的——\n"
             + "  先新建一个空元素 → 把旧节点的内部内容**转成一段字符串** → 再把这段字符串\n"
             + "  **解析回**新元素。等于「导出成文字、再从文字读回来」，每个命中的节点白跑两趟。\n"
-            + "本模块把这一步换成游戏自己在同一族补丁里已经在用的做法：直接把旧节点\n"
-            + "深拷贝一份挂进新元素。元素名、插入位置、删除旧节点、返回值全部一字不改。\n"
+            + "本模块把这一步换成直接深拷贝的做法：把旧节点的子节点逐个深拷贝挂进新元素，\n"
+            + "不带旧元素名，也不带旧节点的 Attributes（与原版只搬 InnerXml 子节点完全一致）。\n"
+            + "元素名、插入位置、删除旧节点、返回值全部一字不改。\n"
             + "\n"
             + "覆盖成本：所列的「InnerXml 字符串往返实现改名，每目标节点两轮\n"
             + "序列化/重解析」即此 4 条指令，已消除。\n"
@@ -133,10 +134,8 @@ namespace RimLean
             + "  本模块逐字不动它，也不声称覆盖它（该条另行登记为「尚未处理」）。\n"
             + "\n"
             + "为什么安全（三条都可在 IL 上核对，不是「应该没事」）\n"
-            + "  ① 栈平衡：被替换的 4 条净 0；新序列 ldloc.4 / ldloc.3 / get_OwnerDocument /\n"
-            + "     ldloc.3 / ldc.i4.1 / ImportNode / AppendChild / pop 同样净 0。\n"
-            + "     ⚠ set_InnerXml 返回 void 而 AppendChild 返回 XmlNode，故**必须**补 pop，\n"
-            + "     否则会多压一个返回值——这是本改写唯一容易写错的地方，已在 Validate 里断言 pop 存在。\n"
+            + "  ① 栈平衡：被替换的 4 条净 0；新序列 ldloc.4 / ldloc.3 / call CopyChildren 同样净 0\n"
+            + "     （push、push、call void，helper 内部逐个 ImportNode 子节点并 AppendChild）。\n"
             + "  ② 等价性：两侧产出的都是「新元素的子节点 = 旧节点子节点的一份副本」。\n"
             + "     字符串往返与 DOM 深拷贝的差别只在这份副本是怎么造出来的；内容集合相同。\n"
             + "  ③ **这不是本模块自创的搬运方式**：vanilla 同一族的 PatchOperationAdd / Insert /\n"
@@ -282,9 +281,7 @@ namespace RimLean
                 return "G1882锚点：落入待替换区间的分支数=" + into + "，1.7 实测应为" + BranchesIntoSeq;
 
             // helper 解析失败即不自证（fail-closed，绝不猜方法）
-            if (HelperOwnerDocument() == null) return "G1882无法解析 System.Xml.XmlNode::get_OwnerDocument";
-            if (HelperImportNode() == null) return "G1882无法解析 System.Xml.XmlDocument::ImportNode";
-            if (HelperAppendChild() == null) return "G1882无法解析 System.Xml.XmlNode::AppendChild";
+            if (CopyChildrenTarget() == null) return "G1882无法解析本模块 CopyChildren 子节点搬运 helper";
 
             return null;
         }
@@ -350,10 +347,8 @@ namespace RimLean
                     return body;
                 }
 
-                MethodInfo mOwnerDoc = HelperOwnerDocument();
-                MethodInfo mImport = HelperImportNode();
-                MethodInfo mAppend = HelperAppendChild();
-                if (mOwnerDoc == null || mImport == null || mAppend == null)
+                MethodInfo mCopy = CopyChildrenTarget();
+                if (mCopy == null)
                 {
                     faults++;
                     Gate.Block(State, "G1882.helper解析失败");
@@ -403,16 +398,13 @@ namespace RimLean
                     return body;
                 }
 
+                // 只搬子节点：逐个 ImportNode(child, true) 追加进新元素，不搬旧名与旧 Attributes
+                //（对齐宿主 set_InnerXml 只替换子节点语义）。三条净 0：push、push、call void。
                 var repl = new List<CodeInstruction>
                 {
                     new CodeInstruction(OpCodes.Ldloc_S, LocalNewElem),   // newElem
-                    new CodeInstruction(OpCodes.Ldloc_S, LocalNode),      // node
-                    new CodeInstruction(OpCodes.Callvirt, mOwnerDoc),      // doc
-                    new CodeInstruction(OpCodes.Ldloc_S, LocalNode),      // node
-                    new CodeInstruction(OpCodes.Ldc_I4_1),                
-                    new CodeInstruction(OpCodes.Callvirt, mImport),       // doc.ImportNode(node, true)
-                    new CodeInstruction(OpCodes.Callvirt, mAppend),       // newElem.AppendChild(copy)
-                    new CodeInstruction(OpCodes.Pop)                      // AppendChild 返回 XmlNode，须丢弃
+                    new CodeInstruction(OpCodes.Ldloc_S, LocalNode),      // oldNode
+                    new CodeInstruction(OpCodes.Call, mCopy)              // CopyChildren(newElem, oldNode)
                 };
                 body.RemoveRange(bi, RoundTripSeq);
                 body.InsertRange(bi, repl);
@@ -428,22 +420,23 @@ namespace RimLean
             }
         }
 
-        // ── helper 解析（跨程序集成员一律按「方法名 + 声明类型全名 + 参数量」匹配，
-        //    ⛔ 绝不用 MetadataToken 相等：定义侧 MethodDef 与引用侧 MemberRef 恒不相等）──
-        private static MethodInfo HelperOwnerDocument()
+        // ── 子节点搬运 helper（对齐宿主 set_InnerXml：只搬子节点，不搬旧名/旧 Attributes）──
+        // 宿主原体：newElem.InnerXml = oldNode.InnerXml —— 新元素的子节点成为旧节点子节点
+        // 的副本，旧节点的元素名停留在旧节点上（随后被 RemoveChild），旧 Attributes 不转移。
+        // 逐个 ImportNode(child, true) 按原序 AppendChild 与该语义逐项一致；文本、注释、
+        // CDATA、元素子节点均深拷贝，子节点自身的 Attributes 随深拷贝保留（同 InnerXml 重解析）。
+        private static void CopyChildren(XmlNode newElem, XmlNode oldNode)
         {
-            return AccessTools.Method(typeof(XmlNode), "get_OwnerDocument");
+            XmlDocument doc = newElem.OwnerDocument;
+            if (doc == null) doc = oldNode.OwnerDocument;
+            if (doc == null) return;
+            foreach (XmlNode child in oldNode.ChildNodes)
+                newElem.AppendChild(doc.ImportNode(child, true));
         }
 
-        private static MethodInfo HelperImportNode()
+        private static MethodInfo CopyChildrenTarget()
         {
-            return AccessTools.Method(typeof(XmlDocument), "ImportNode",
-                new Type[] { typeof(XmlNode), typeof(bool) });
-        }
-
-        private static MethodInfo HelperAppendChild()
-        {
-            return AccessTools.Method(typeof(XmlNode), "AppendChild", new Type[] { typeof(XmlNode) });
+            return AccessTools.Method(typeof(G1882), nameof(CopyChildren));
         }
 
         private static bool IsCILCallNamed(CodeInstruction ci, string name, string typeName, int argc)

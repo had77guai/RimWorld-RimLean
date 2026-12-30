@@ -71,7 +71,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（723）；打点见 Prefix（Entered=入口 / Fallback=守卫假放行原版 / Hit=缓存命中交串 / Miss=放行原版含影子抽检；异常 catch 路不计）。
-        private const int Slot = 722;
+        private const int Slot = 720;
 
         public const string ContractId = "G9274.CompApparelVerbOwnerCharged.CompTipStringExtraMemo.v1";
 
@@ -350,9 +350,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(CompApparelVerbOwner_Charged __instance, string __result, Capture __state)
+        private static void Postfix(CompApparelVerbOwner_Charged __instance, string __result, Capture __state, bool __runOriginal)
         {
-            if (State == null || !State.Active || selfDisabled) return;
+            if (!__runOriginal || !Gate.CanUse(State) || selfDisabled) return;
             if (__state == null || __state.comp == null) return;
             try
             {

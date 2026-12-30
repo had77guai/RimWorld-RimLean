@@ -151,7 +151,7 @@ namespace RimLean
         private static long calls, hits, misses, faults, issued;
 
         // ★ 模块探针：Slot=清单行号(361)，打点见 Prefix（CheckForJobOverride 同 tick 去重前缀，Probe.S2SlotsReady 门控）。
-        private const int Slot = 360;
+        private const int Slot = 358;
 
         public static void Bind(ModuleState state) { State = state; }
 

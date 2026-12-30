@@ -123,7 +123,7 @@ namespace RimLean
         // 私有字段（≥2，CS0169 规避；由 Stats/Clear/Transpiler/helper 引用）。
         private static long rewrites, nops, faults, checks;
         // 探针打点：Slot=455（manifest 行号），打点见三个助手方法（Probe.S2SlotsReady 门控；无 guard⇒fallback 不适用）。
-        private const int Slot = 455;
+        private const int Slot = 453;
 
         public static void Bind(ModuleState state) { State = state; }
 

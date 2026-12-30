@@ -67,7 +67,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号（738）；打点见本模块的补丁与替代方法（Entered=入口 / Fallback=guard 放行原版 / Hit=生效 / Miss=尝试未命中；异常路径不计）。
-        private const int Slot = 737;
+        private const int Slot = 735;
 
         public const string ContractId = "G9148.Dialog_ConfirmModUpload.asset-pack-option.v1";
 

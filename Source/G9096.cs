@@ -13,7 +13,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(579)，四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 578;
+        private const int Slot = 576;
 
         public const string ContractId = "G9096.VC-RH-SIMPLE_CURVE_DRAWER_GUI.hover-guard-prefix.v1";
 

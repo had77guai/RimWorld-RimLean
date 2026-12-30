@@ -55,7 +55,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针槽位：模块清单第 812 行；打点位置见本模块补丁（Entered=入口 / Fallback=放行原版 / Hit=生效 / Miss=未生效；异常路径不计）。
-        private const int Slot = 811;
+        private const int Slot = 809;
         public const string ContractId = "G9017.ProfilerUI.FrameMs.text-cache.v1";
         public const string ContractDescription =
             "承载 Verse.ProfilerUI.Window_FrameProfiler::FrameMs(float)@0x06003F2E（cs=30；Gate 归一化指纹 e62e37cf871a4541）\n"
@@ -201,8 +201,9 @@ namespace RimLean
             return true;
         }
 
-        private static void Postfix(float ms, ref string __result)
+        private static void Postfix(float ms, ref string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!pendingStore) return;
             pendingStore = false;
             try

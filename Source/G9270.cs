@@ -63,7 +63,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=manifest 行号（679），四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 678;
+        private const int Slot = 676;
 
         public const string ContractId = "G9270.ObeliskActivityWorker.GetSummaryCache.v1";
 
@@ -401,9 +401,9 @@ if (State == null || !State.Active || selfDisabled) { if (meter) ModuleProbe.Fal
             }
         }
 
-        private static void Postfix(ObeliskActivityWorker __instance, ThingWithComps thing, StringBuilder sb, Capture __state)
+        private static void Postfix(ObeliskActivityWorker __instance, ThingWithComps thing, StringBuilder sb, Capture __state, bool __runOriginal)
         {
-            if (State == null || !State.Active || selfDisabled) return;
+            if (!__runOriginal || !Gate.CanUse(State) || selfDisabled) return;
             if (__state == null || sb == null || __state.thing == null) return;
             try
             {

@@ -78,7 +78,7 @@ namespace RimLean
     public static class G9113
     {
         public static ModuleState State;
-        private const int Slot = 734;
+        private const int Slot = 732;
         // ★ RimLean 特敏探针：Slot=manifest行号735，母版形态（Entered入口/guard假Fallback/Hit生效/Miss未生效，catch不计）。
 
         public const string ContractId = "G9113.VCW4.scene-grab-barrier-buffer-reuse.v1";

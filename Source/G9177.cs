@@ -49,7 +49,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 750;
+        private const int Slot = 748;
         public const string ContractId = "G9177.Need.draw-on-gui.labelcap-cache.v1";
         public const string ContractDescription =
             "覆盖 Assembly-CSharp::RimWorld.Need::DrawOnGUI(Rect,int,float,bool,bool,Nullable<Rect>,bool)@0x0600866B 中 Widget.Label 实参对 Need.LabelCap 的每帧重复求值：" +

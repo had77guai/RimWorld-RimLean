@@ -55,7 +55,7 @@ namespace RimLean
         private static long rewrites;
         private static long guardedFallbacks;
         // ★ 探针槽位：Slot=模块清单行号(712)，实际分支位于转译织入的常驻谓词 NotImpassable（不存在未命中/回退形态）。
-        private const int Slot = 711;
+        private const int Slot = 709;
 
         private static void Resolve()
         {

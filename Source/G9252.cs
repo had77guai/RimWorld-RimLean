@@ -42,7 +42,7 @@ namespace RimLean
     public static class G9252
     {
         public static ModuleState State;
-        private const int Slot = 609;
+        private const int Slot = 607;
 
         public const string ContractId = "G9252.ActivitySummary.base-segment-memo.v1";
 

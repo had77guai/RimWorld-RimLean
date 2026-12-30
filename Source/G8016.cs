@@ -72,7 +72,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8016.D5.1.multimap-temp-stagger.v1";
         // ★ RimLean 特敏探针：Slot=manifest行号（777）；打点见 PhaseFor（Transpiler织入替换助手）（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 776;
+        private const int Slot = 774;
 
         // 安全阀：只把全局相位常量替换为按图错相的同值域相位；每图仍每 120 tick 均化一次，
         // 不改房间集合/温度算法；漂移即 Block，异常一律原样 IL / 回退相位 7，catch 绝不 return false。

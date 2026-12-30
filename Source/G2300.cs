@@ -80,7 +80,7 @@
 
 //     由于该比较**没有副作用**（读 int、读 ID，不写任何字段），顺序不影响结果，只影响耗时。
 //   · Prefix 只建集合、不改任何字段、不跳原体 ⇒ 极性风险为零。
-//   · 集合建不起来（字段取不到/抛异常）⇒ IsRequested 一律返回 **true**（＝「当作已请求」＝跳过移除），
+//   · 未激活时 s_ids 保持 null，IsRequested 回退直扫原请求列表（原版线性查找语义）；仅实例/字段/列表本身不可用时返回 **true**（＝跳过移除），
 //     这是**保守侧**退化：窗口可能多留一个 Layout 事件，但绝不会把「正在请求中」的悬停/消息/tip 窗口误删。
 //   · 不影响任何存档字段、不影响窗口 ID 分配、不影响绘制顺序。
 //
@@ -144,8 +144,8 @@ namespace RimLean
             "  ⇒ 替换块里那 5 条取键指令**直接复用原指令对象**，不重新解析任何成员。\n" +
             "行为差异面：可观察行为逐条等价 —— 存在性查询与线性全扫的判定结果完全相同 ⇒ 移除集合相同。\n" +
             "  差异只在比较顺序，而该比较无副作用（只读 int 与 ID），故顺序不影响结果。\n" +
-            "  Prefix 只建集合、不改字段、不跳原体；集合建不起来时 IsRequested 一律返回 true（当作已请求\n" +
-            "  ⇒ 跳过移除）—— 保守侧退化：窗口可能多留一个 Layout 事件，但绝不会误删正在请求中的窗口。\n" +
+            "  Prefix 只建集合、不改字段、不跳原体；未激活时 s_ids 保持 null，IsRequested 回退直扫原请求列表（原版语义）；\n" +
+            "  仅实例/字段/列表本身不可用时才返回 true（当作已请求 ⇒ 跳过移除）—— 保守侧退化，不会误删正在请求中的窗口。\n" +
             "⚠ 覆盖条目：即时窗口匹配相关条目 —— ⚠ **部分承载，条目记「尚未完全覆盖」**。\n" +
             "  该条目的详细说明点名 6 条路径，本模块只消第 ⑥ 条的**双层匹配那一半**：\n" +
             "   ① Letter 悬停窗固定 ID 2768333 全信件共用 —— **未消**（ID 策略属行为面）；\n" +
@@ -168,7 +168,7 @@ namespace RimLean
             "R4 生效性判定：门槛是集合规模（requests×windows > 0 即生效），与节奏常量无关；\n" +
             "  IL[69-71] 证实 requests 由信件/消息/tip 三链每帧填充；windows ≥ 2 时必省一整轮扫描。\n" +
             "  requests 为空时全 false，与原版「空列表 ⇒ found 恒 false ⇒ 全部移除」判定一致，不是新行为。\n" +
-            "补丁目标：Verse.WindowStack::UpdateImmediateWindowsList()（prefix + transpiler）。";
+            "补丁目标：Verse.WindowStack::UpdateImmediateWindowsList()（prefix + transpiler + finalizer）。";
 
         private static Type wsType;
         private static MethodInfo mUi;
@@ -177,15 +177,24 @@ namespace RimLean
         private static MethodInfo miIsRequested;
         private static bool resolved;
 
-        /// <summary>当帧 immediateWindowsRequests 的 ID 集合；null = 建不起来 ⇒ 一律按「已请求」处理。</summary>
-        private static HashSet<int> s_ids;
+        /// <summary>当帧 immediateWindowsRequests 的 ID 集合；null = 未激活/建不起来 ⇒ IsRequested 回退直扫原列表。</summary>
+        [ThreadStatic] private static HashSet<int> s_ids;
+        /// <summary>当前帧的 WindowStack 实例；供 IsRequested 在 s_ids 为 null 时回退直扫原请求列表。</summary>
+        [ThreadStatic] private static object s_curInstance;
+
+        private struct ScopeState
+        {
+            public HashSet<int> PrevIds;
+            public object PrevInstance;
+            public bool Entered;
+        }
         /// <summary>主线程复用的整型集合缓冲，避免每帧分配新 HashSet。</summary>
         private static readonly HashSet<int> s_poolSet = new HashSet<int>();
         /// <summary>重入深度：非主线程或嵌套调用一律走局部集合，避免清空外层正在使用的共享缓冲。</summary>
         [ThreadStatic] private static int reentryDepth;
         private static long built, calls, guarded;
         // ★ RimLean 特敏探针：Slot=manifest行号(281)，打点见 Prefix（Probe.S2SlotsReady 门控；Transpiler 安装期改写经既有 Report 计数，IsRequested 在转译体內逐窗调用不计槽防扇出重复计）。
-        private const int Slot = 280;
+        private const int Slot = 278;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -218,7 +227,7 @@ namespace RimLean
         {
             Resolve();
             if (mUi == null || miIsRequested == null) return;
-            harmony.Patch(mUi, prefix: P(nameof(Prefix)), transpiler: P(nameof(Transpiler)));
+            harmony.Patch(mUi, prefix: P(nameof(Prefix)), transpiler: P(nameof(Transpiler)), finalizer: P(nameof(Finalizer)));
         }
 
         private static HarmonyMethod P(string name)
@@ -230,23 +239,38 @@ namespace RimLean
         /// <summary>转译后的代码调用它：判断该窗口 ID 是否出现在本帧的 immediateWindowsRequests 里。</summary>
         private static bool IsRequested(int id)
         {
-            // ⚠ fail-closed：集合不可用 ⇒ 一律当「已请求」⇒ 跳过移除（原版是保守地不误删窗口）。
             var set = s_ids;
-            if (set == null) return true;
-            return set.Contains(id);
+            if (set != null) return set.Contains(id);
+            // 未激活（软旁路）回退：s_ids 为 null 时直扫原请求列表（原版线性查找语义）。
+            object inst = s_curInstance;
+            if (inst == null || fRequests == null) return true;
+            object raw;
+            try { raw = fRequests.GetValue(inst); }
+            catch (Exception) { return true; }
+            var typed = raw as List<int>;
+            if (typed != null) return typed.Contains(id);
+            var list = raw as System.Collections.IList;
+            if (list == null) return true;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (Convert.ToInt32(list[i]) == id) return true;
+            }
+            return false;
         }
 
-        /// <summary>每次原体进入时把实例的请求 ID 收成哈希集合（O(requests) 一次，替掉 O(windows×requests)）。</summary>
-        private static void Prefix(object __instance)
+        /// <summary>每次原体进入时把实例的请求 ID 收成哈希集合（O(requests) 一次，替掉 O(windows×requests)）；状态经 __state 交 Finalizer 在原体后还原。</summary>
+        private static void Prefix(object __instance, out ScopeState __state)
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            HashSet<int> prev = s_ids;
+            __state = new ScopeState { PrevIds = s_ids, PrevInstance = s_curInstance, Entered = true };
             bool pooled = Gate.MainThread && reentryDepth == 0;
             reentryDepth++;
+            s_curInstance = __instance;
+            s_ids = null;
             try
             {
-                s_ids = null;
+                if (State != null && !State.Active) return;
                 if (__instance == null || fRequests == null) { guarded++; if (meter) ModuleProbe.Miss(Slot); return; }
                 object raw = fRequests.GetValue(__instance);
                 var typed = raw as List<int>;
@@ -268,7 +292,19 @@ namespace RimLean
                 built++; if (meter) ModuleProbe.Hit(Slot);
             }
             catch (Exception e) { Probe.ReportException(Slot, "G2300", e); s_ids = null; guarded++; }
-            finally { reentryDepth--; s_ids = prev; }
+        }
+
+        [HarmonyFinalizer]
+        private static Exception Finalizer(Exception __exception, ScopeState __state)
+        {
+            if (__state.Entered)
+            {
+                reentryDepth--;
+                s_ids = __state.PrevIds;
+                s_curInstance = __state.PrevInstance;
+                if (Gate.MainThread && reentryDepth == 0) s_poolSet.Clear();
+            }
+            return __exception;
         }
 
         /// <summary>
@@ -411,8 +447,14 @@ namespace RimLean
             if (fRequests == null) return "G2300原 WindowStack.immediateWindowsRequests 字段缺失";
             if (fRequests.IsStatic) return "G2300原 WindowStack.immediateWindowsRequests 是静态（1.7 实测为实例字段）";
             MethodInfo mPre = typeof(G2300).GetMethod("Prefix", BindingFlags.Static | BindingFlags.NonPublic);
-            if (mPre == null || mPre.GetParameters().Length != 1 || mPre.GetParameters()[0].Name != "__instance")
-                return "G2300前缀签名自检失败：必须接收 __instance 参数";
+            if (mPre == null || mPre.GetParameters().Length != 2 || mPre.GetParameters()[0].Name != "__instance"
+                || mPre.GetParameters()[1].Name != "__state" || !mPre.GetParameters()[1].ParameterType.IsByRef)
+                return "G2300前缀签名自检失败：必须接收 __instance 与 out __state 参数";
+            MethodInfo mFin = typeof(G2300).GetMethod("Finalizer", BindingFlags.Static | BindingFlags.NonPublic);
+            if (mFin == null || mFin.ReturnType != typeof(Exception) || mFin.GetParameters().Length != 2
+                || mFin.GetParameters()[0].Name != "__exception" || mFin.GetParameters()[0].ParameterType != typeof(Exception)
+                || mFin.GetParameters()[1].Name != "__state" || mFin.GetParameters()[1].ParameterType != typeof(ScopeState))
+                return "G2300最终器签名自检失败：必须返回 Exception 并接收 __exception/__state 参数";
 
             BuildOpTable();
             if (OpTable == null || OpTable.Count < 200)

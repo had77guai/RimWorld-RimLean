@@ -127,7 +127,7 @@ namespace RimLean
         // 私有字段（≥2，CS0169 规避；由 Stats/Clear 引用）。
         private static long hits, misses, faults, guards;
         // ★ RimLean 探针：Slot=manifest 行号(465)，四个计数分支见 MemoizePrefix。
-        private const int Slot = 465;
+        private const int Slot = 463;
 
         // 在 cacheLock 内调用：取（或新建）该 tracker 的内层表。弱表本身线程安全，但内层 Dictionary 不是，
         // 故本方法只允许在锁内使用；lock 同时串行化「取表+读写」，避免两线程各建一张表互相覆盖。
@@ -199,8 +199,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void MemoizePostfix(object __instance, int __0, float __result, int __state)
+        private static void MemoizePostfix(object __instance, int __0, float __result, int __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state != 0) return;                   // 命中跳过原体路径：无需重复写缓存
             if (State == null || !State.Active || State.Blocked) return;
             try

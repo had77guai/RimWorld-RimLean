@@ -71,7 +71,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（727）；打点见 MaterializePooled（Transpiler织入的每调用助手；Entered=入口 / Fallback=守卫假走原ToList等价新建 / Hit=池化物化；无Miss分支、异常重抛不计）。Postfix归还为非决策清理，未打点。
-        private const int Slot = 726;
+        private const int Slot = 724;
 
         public const string ContractId = "G9284.GenStep_BaseRuins.GenerateRuins.pooled-rect-list.v1";
         public const string ContractDescription =

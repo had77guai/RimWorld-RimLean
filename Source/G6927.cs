@@ -130,7 +130,7 @@ namespace RimLean
         private static int lastFrame = -1;
         private static long calls, hits, builds, faults;
         // ★ RimLean 探针：Slot=383（manifest 行号），真实分支打点见 Prefix。
-        private const int Slot = 383;
+        private const int Slot = 381;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -192,13 +192,13 @@ namespace RimLean
                 pps[1].ParameterType != typeof(LocalTargetInfo) ||
                 pps[2].ParameterType != typeof(bool).MakeByRefType())
                 return "G6927 anchor fail: Prefix not (Pawn, LocalTargetInfo, ref bool).";
-            // Postfix signature (Pawn __instance, LocalTargetInfo targ, bool __result)
+            // Postfix signature (Pawn __instance, LocalTargetInfo targ, bool __result, bool __runOriginal)
             MethodInfo post = typeof(G6927).GetMethod("Postfix",
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
             if (post == null || post.ReturnType != typeof(void)) return "G6927 anchor fail: Postfix signature.";
             ParameterInfo[] qps = post.GetParameters();
-            if (qps.Length != 3 || qps[0].ParameterType != typeof(Pawn) ||
-                qps[1].ParameterType != typeof(LocalTargetInfo) || qps[2].ParameterType != typeof(bool))
+            if (qps.Length != 4 || qps[0].ParameterType != typeof(Pawn) ||
+                qps[1].ParameterType != typeof(LocalTargetInfo) || qps[2].ParameterType != typeof(bool) || qps[3].ParameterType != typeof(bool))
                 return "G6927 anchor fail: Postfix not (Pawn, LocalTargetInfo, bool).";
 
             if (AccessTools.Method(typeof(Pawn), SyntheticMember, new Type[0]) != null)
@@ -219,8 +219,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            if (State == null) { if (meter) ModuleProbe.Fallback(Slot); return true; }
-            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             calls++;
             try
             {
@@ -255,10 +254,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn __instance, LocalTargetInfo targ, bool __result)
+        private static void Postfix(Pawn __instance, LocalTargetInfo targ, bool __result, bool __runOriginal)
         {
-            if (State == null) return;
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (__instance == null) return;

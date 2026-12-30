@@ -21,7 +21,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（790）；打点见本模块补丁决策/替身方法（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 789;
+        private const int Slot = 787;
         public const string ContractId = "G9145.VC-RH-DEV_UI_STRING_FORMAT.debuginspector-sb-reuse.v1";
         public const string ContractDescription =
             "把 EditWindow_DebugInspector::CurrentDebugString 每次调用新建的 StringBuilder 换成线程内复用缓冲" +

@@ -56,7 +56,7 @@ namespace RimLean
     public static class G9238
     {
         public static ModuleState State;
-        private const int Slot = 765;
+        private const int Slot = 763;
 
         public const string ContractId = "G9238.VC-RH-ALERT_LABEL_EXPLANATION_BUILD.containment-explain-memo.v1";
 
@@ -235,8 +235,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Alert_InsufficientContainmentStrength __instance, string __state, ref TaggedString __result)
+        private static void Postfix(Alert_InsufficientContainmentStrength __instance, string __state, ref TaggedString __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state == null || __instance == null) return;
             try
             {
@@ -352,11 +353,12 @@ namespace RimLean
             if (post == null || !post.IsStatic || post.ReturnType != typeof(void))
                 return "G9238 Postfix 方法缺失或签名异常";
             ParameterInfo[] qps = post.GetParameters();
-            if (qps.Length != 3
+            if (qps.Length != 4
                 || qps[0].ParameterType != typeof(Alert_InsufficientContainmentStrength) || qps[0].Name != "__instance"
                 || qps[1].ParameterType != typeof(string) || qps[1].Name != "__state"
-                || qps[2].ParameterType != typeof(TaggedString).MakeByRefType() || qps[2].Name != "__result")
-                return "G9238 Postfix 形参异常：须 (Alert_InsufficientContainmentStrength __instance, string __state, ref TaggedString __result)";
+                || qps[2].ParameterType != typeof(TaggedString).MakeByRefType() || qps[2].Name != "__result"
+                || qps[3].ParameterType != typeof(bool) || qps[3].Name != "__runOriginal")
+                return "G9238 Postfix 形参异常：须 (Alert_InsufficientContainmentStrength __instance, string __state, ref TaggedString __result, bool __runOriginal)";
 
             // ── 负对照：伪造方法名必须解析不到 ──
             if (AccessTools.Method(typeof(Alert_InsufficientContainmentStrength), "GetExplanation_G9238_FABRICATED", Type.EmptyTypes, null) != null)

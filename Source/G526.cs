@@ -166,7 +166,7 @@ namespace RimLean
         private static readonly string[] memo = new string[2];
         private static object memoLang;   // 语言戳：LanguageDatabase.activeLanguage 实例引用（见 CurrentLanguageStamp）
         // ★ RimLean 特敏探针：Slot=manifest行号(123)，打点见 Prefix(观测)（Probe.S2SlotsReady 门控）。
-        private const int Slot = 122;
+        private const int Slot = 120;
         private static int hits, stores;
 
         // 槽位常量

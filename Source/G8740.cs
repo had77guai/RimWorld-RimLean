@@ -48,7 +48,7 @@ namespace RimLean
         private static Func<Material, LinkDirections, Material> atlasLookup;
         private static long meshHits, meshStores, metaHits, metaStores, atlasCalls, faults, bypassed;
         // ★ RimLean 探针：Slot=清单行号(497)，在三处 Prefix 的真实分支记录。
-        private const int Slot = 496;
+        private const int Slot = 494;
 
         public static void Bind(ModuleState state) { State = state; }
 

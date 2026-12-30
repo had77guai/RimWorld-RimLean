@@ -147,7 +147,7 @@ namespace RimLean
         private static string targetsFault;
 
         // ★ RimLean 槽位探针：Slot=模块清单行号(407)，四个计数分支（进入/命中/未命中/回退）见各补丁方法。
-        private const int Slot = 406;
+        private const int Slot = 404;
         public static void Bind(ModuleState state) { State = state; }
 
         // ── 摘要结构 ─────────────────────────────────────────────────────────
@@ -558,6 +558,7 @@ namespace RimLean
         [HarmonyPostfix]
         private static void PostfixRegisterInCell(ThingGrid __instance, object[] __args)
         {
+            if (!Gate.CanUse(State)) return;
             try { Invalidate(__instance, __args); }
             catch (Exception e)
             {
@@ -570,6 +571,7 @@ namespace RimLean
         [HarmonyPostfix]
         private static void PostfixDeregisterInCell(ThingGrid __instance, object[] __args)
         {
+            if (!Gate.CanUse(State)) return;
             try { Invalidate(__instance, __args); }
             catch (Exception e)
             {

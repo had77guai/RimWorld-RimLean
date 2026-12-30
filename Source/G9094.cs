@@ -28,7 +28,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(849)，四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 848;
+        private const int Slot = 846;
         public const string ContractId = "G9094.VC-RH-RAM_TABLE_SYNC_FORMAT.footer-format-cache.v1";
         public const string ContractDescription =
             "承载  ExactKey：Assembly-CSharp::Verse.ProfilerUI.ProfilerRamTable::WriteFooter。" +

@@ -127,8 +127,8 @@ namespace RimLean
         private static long hits;
         private static long fallbacks;
         private static long passthroughs;
-        // ★ RimLean 特敏探针：Slot=模块清单行号(855)，四槽真实分支见 Prefix。
-        private const int Slot = 854;
+        // ★ RimLean 特敏探针：Slot=模块清单行号(852)，四槽真实分支见 Prefix。（T21 2B 订正：常量 852 为真值，旧注 855 陈旧）
+        private const int Slot = 852;
 
         private static readonly object cacheLock = new object();
         private static Dictionary<CacheKey, bool> cache = new Dictionary<CacheKey, bool>(64);
@@ -420,6 +420,12 @@ namespace RimLean
                  + " passthroughs=" + passthroughs
                  + " cache-keys=" + keys
                  + " " + shape;
+        }
+
+        // T21 2B：细行与 Report 同口径——Report 本体串 + 槽四计数（补 EmitDetail 反射 Diagnostics 恒无细行疤；不改 Prefix 打点）。
+        public static string Diagnostics()
+        {
+            return Report() + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
         }
     }
 }

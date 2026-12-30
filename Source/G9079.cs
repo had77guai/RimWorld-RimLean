@@ -81,7 +81,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 模块探针：Slot=manifest行号（836）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 835;
+        private const int Slot = 833;
 
         public const string ContractId =
             "G9079.VC-RH-PROFILER_FLAMECHART_TEXT_FORMAT.collapsed-tooltip-memo.v1";
@@ -259,8 +259,9 @@ namespace RimLean
         // =================================================================
         [HarmonyPostfix]
         private static void Postfix(object __1,
-            ref string ___tooltipText, int __state)
+            ref string ___tooltipText, int __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state != 0) return;
             if (__1 == null || getCount == null || getTotal == null) return;
             try

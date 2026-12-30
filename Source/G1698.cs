@@ -142,7 +142,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(207)，织入替换体ResolveSlot运行时经TryBuildSnapshot查Gate，四槽落点见ResolveSlot/TryBuildSnapshot。
-        private const int Slot = 206;
+        private const int Slot = 204;
 
         // ── 1.7.9784 实测指纹 ───────────────────────────────────────────────────────
         private const int VanillaInstrs = 30;

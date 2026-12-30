@@ -29,7 +29,7 @@ namespace RimLean
     public static class G9220
     {
         public static ModuleState State;
-        private const int Slot = 506;
+        private const int Slot = 504;
         public const string ContractId = "G9220.D12.3.lookint-closed-dispatch-cache.v1";
 
         public const string ContractDescription =

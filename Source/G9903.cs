@@ -14,7 +14,7 @@ namespace RimLean
     public static class G9903
     {
         public static ModuleState State;
-        private const int Slot = 522;
+        private const int Slot = 520;
         public const string ContractId = "G9903.D13.5.hediff-label-framememo.v1";
         public const string ContractDescription =
             "消除目标成本:Hediff.Label/LabelCap/LabelInBrackets 每帧重复求值执行括号拼接+取阶段。\n" +

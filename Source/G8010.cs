@@ -74,7 +74,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8010.D6.2.explosion-cells-dedup-noquadratic.v1";
         // ★ RimLean 特敏探针：Slot=manifest行号（444）；打点见 HookContains（Transpiler织入替换助手）（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 443;
+        private const int Slot = 441;
 
         
         // 任一锚点漂移或 State.Blocked ⇒ 不改方法体（NOP 降级）或 Gate Block；异常一律 fail-open 返回原始 IL，绝不半途写坏方法体。

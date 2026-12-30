@@ -39,7 +39,7 @@ namespace RimLean
     public static class G9253
     {
         public static ModuleState State;
-        private const int Slot = 610;
+        private const int Slot = 608;
 
         public const string ContractId = "G9253.Demand.biosignature-inspect-memo.v1";
 

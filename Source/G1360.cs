@@ -137,7 +137,7 @@ namespace RimLean
     public static class G1360
     {
         public static ModuleState State;
-        private const int Slot = 169;
+        private const int Slot = 167;
         public const string ContractId = "G1360.D8.7.plantfallcolors-fallcolor-memoize.v1";
 
         public const string ContractDescription =
@@ -324,6 +324,7 @@ namespace RimLean
         /// </summary>
         public static bool Prefix(ref float __result, float latitude, int dayOfYear)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -351,8 +352,9 @@ namespace RimLean
         }
 
         /// <summary>在 miss 路径上把原版算出的值记进对应纬度与日期槽位，供后续同键命中。</summary>
-        public static void Postfix(float __result, float latitude, int dayOfYear)
+        public static void Postfix(float __result, float latitude, int dayOfYear, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 for (int i = 0; i < cacheCount; i++)

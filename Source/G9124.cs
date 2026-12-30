@@ -13,7 +13,7 @@ namespace RimLean
     public static class G9124
     {
         public static ModuleState State;
-        private const int Slot = 662;
+        private const int Slot = 660;
         // ★ RimLean 探针：Slot=清单第663行，计数约定（Entered 入口 / guard 记 Fallback / Hit 生效 / Miss 未生效，catch 不计）。
         public const string ContractId = "G9124.ExactOrder.UI_BackgroundMain.BackgroundOnGUI.v1";
         

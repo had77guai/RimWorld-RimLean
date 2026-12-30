@@ -77,7 +77,7 @@
         {
             public static ModuleState State;
             // ★ 探针槽位：Slot=模块清单行号。
-            private const int Slot = 185;
+            private const int Slot = 183;
             public const string ContractId = "G1543.D11.4.caravan-canreach-dedup.v1";
 
             public const string ContractDescription =

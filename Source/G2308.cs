@@ -94,7 +94,7 @@ namespace RimLean
 
         private static long served, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(286)，打点见 Prefix（Probe.S2SlotsReady 门控；守卫分流照原 IL 极性：Gate/refs 未就绪=Fallback，其余守卫不满足与首次出现=Miss，跳体=Hit）。
-        private const int Slot = 285;
+        private const int Slot = 283;
         private static string targetsFault;
         public static MethodBase Target;
 
@@ -289,6 +289,8 @@ namespace RimLean
 
         public static string Validate()
         {
+            return "G2308安全停用：实机9.8万次进TipRegion仅6次命中约0.006%且反射热路径净负，停用不挂载";
+#pragma warning disable CS0162
             if (Gate.ContractPolicyVersion < 4) return "G2308要求合同政策v4";
             if (Gate.HostGeneration != HostGen.V17)
                 return "G2308宿主代际=" + Gate.HostGenerationName + "，本模块锚点只在 1.7 实测过";
@@ -345,6 +347,7 @@ namespace RimLean
                      + "，要求 48/33（1.7 实测：真分支跳 48 跳过 newobj+Add）";
 
             return null;
+#pragma warning restore CS0162
         }
 
         // ── IL 工具 ──────────────────────────────────────────────────────

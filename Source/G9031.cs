@@ -47,7 +47,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（573）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 572;
+        private const int Slot = 570;
         public const string ContractId = "G9031.CoreSimAI.opportunistic-weapon-negative-cache.v1";
         public const string ContractDescription =
             "改什么：RimWorld.JobGiver_PickUpOpportunisticWeapon::TryGiveJob(Pawn)（677B/233 INSNS/newobj=4）"
@@ -196,8 +196,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(JobGiver_PickUpOpportunisticWeapon __instance, Pawn pawn, Job __result)
+        private static void Postfix(JobGiver_PickUpOpportunisticWeapon __instance, Pawn pawn, Job __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             bool wasSkipped = skippedThisCall;
             skippedThisCall = false;
             if (wasSkipped) return;

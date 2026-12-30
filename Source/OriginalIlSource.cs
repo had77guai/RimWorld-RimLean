@@ -164,10 +164,13 @@ namespace RimLean
             if (entry == null) return "pe_unavailable";
             if (entry.ParseFailed) return "parse_failed";
 
-            if (entry.IlByToken.TryGetValue(token, out byte[] cachedIl))
+            lock (CacheSync)
             {
-                il = cachedIl;
-                return null;
+                if (entry.IlByToken.TryGetValue(token, out byte[] cachedIl))
+                {
+                    il = cachedIl;
+                    return null;
+                }
             }
             if (!entry.MethodRvaByToken.TryGetValue(token, out int rva))
             {

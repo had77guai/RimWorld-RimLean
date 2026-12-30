@@ -165,7 +165,7 @@ namespace RimLean
             return false;
         }
 
-        private const int Slot = 413;
+        private const int Slot = 411;
         public static void Bind(ModuleState state) { State = state; }
 
         private sealed class CellSummary
@@ -763,12 +763,14 @@ namespace RimLean
         [HarmonyPostfix]
         private static void PostfixRegisterInCell(ThingGrid __instance, object[] __args)
         {
+            if (!Gate.CanUse(State)) return;
             try { Invalidate(__instance, __args); } catch (Exception e) { Probe.ReportException(Slot, "G7015", e); }
         }
 
         [HarmonyPostfix]
         private static void PostfixDeregisterInCell(ThingGrid __instance, object[] __args)
         {
+            if (!Gate.CanUse(State)) return;
             try { Invalidate(__instance, __args); } catch (Exception e) { Probe.ReportException(Slot, "G7015", e); }
         }
 

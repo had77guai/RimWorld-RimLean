@@ -47,7 +47,7 @@ namespace RimLean
     public static class G2209
     {
         public static ModuleState State;
-        private const int Slot = 257;
+        private const int Slot = 255;
         public const string ContractId = "G2209.D9.5.ui-uitomapposition-framecache.v1";
 
         public const string ContractDescription =
@@ -223,8 +223,9 @@ namespace RimLean
         // ── 后缀：只把原体算出的值写进缓存；不写 __result、不碰任何宿主状态 ──────
         [HarmonyPostfix]
         [HarmonyPriority(Priority.Last)]
-        private static void Postfix(Vector2 screenLoc, Vector3 __result)
+        private static void Postfix(Vector2 screenLoc, Vector3 __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (!pendingStore) return;          // 命中跳体的调用：原体没跑，别覆盖

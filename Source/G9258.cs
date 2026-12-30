@@ -58,7 +58,7 @@ namespace RimLean
     public static class G9258
     {
         public static ModuleState State;
-        private const int Slot = 677;
+        private const int Slot = 675;
         public const string ContractId = "G9258.CompFloorEtching.InspectStringMemo.v1";
 
         public const string ContractDescription =

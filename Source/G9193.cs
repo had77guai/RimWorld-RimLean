@@ -40,7 +40,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(759)，四槽打点见CachedGetField（Transpiler 注入的运行时被调体）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 758;
+        private const int Slot = 756;
 
         public const string ContractId = "G9193.S2P030.xml-field-lookup-cache.v1";
         public const string ContractDescription =

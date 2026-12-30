@@ -63,7 +63,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=模块清单行号（733）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 732;
+        private const int Slot = 730;
         public const string ContractId = "G9102.Thing.spawned-merge-maps-read.v1";
         public const string ContractDescription =
             "承载 Verse.Thing::get_Spawned@0x06002A57（实测 codeSize=117 / 39 条指令 / 实例 getter）。\n"

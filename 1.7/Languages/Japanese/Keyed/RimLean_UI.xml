@@ -55,7 +55,7 @@
   <RimLean.UI.Action.AllOff.Label>すべて無効化</RimLean.UI.Action.AllOff.Label>
   <RimLean.UI.Action.AllOff.Tip>すべてのモジュールの有効リストをクリアします（緊急停止ビットは変更しません）；すべてのモジュールは直ちにアンロードされ、バニラの計算に戻ります。</RimLean.UI.Action.AllOff.Tip>
   <RimLean.UI.Action.ReleaseKill.Label>緊急停止解除</RimLean.UI.Action.ReleaseKill.Label>
-  <RimLean.UI.Action.ReleaseKill.Tip>緊急停止ビットをクリアし、センチネルファイルを削除して、モジュールが元の有効リストに従って再びマウントできるようにします。緊急停止が有効なときのみクリックできます。</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.Action.ReleaseKill.Tip>キルスイッチのビットをクリアして設定を書き込みます（センチネルファイルがない場合のみ）。センチネルファイルがある場合は手動で削除してください。ゲームを再起動した後に有効になります。実行中に読み込まれたモジュールがホットアンロードされることはありません。キルスイッチが有効なときのみクリックできます。</RimLean.UI.Action.ReleaseKill.Tip>
   <RimLean.UI.DebugForce.Exit.Label>開発者強制モード終了</RimLean.UI.DebugForce.Exit.Label>
   <RimLean.UI.DebugForce.Enter.Label>開発者強制モード（保護なし）</RimLean.UI.DebugForce.Enter.Label>
   <RimLean.UI.DebugForce.Exit.Tip>開発者強制モードを直ちに終了し、元の競合／アンカールールに従って降格とアンロードを復元します。</RimLean.UI.DebugForce.Exit.Tip>
@@ -85,7 +85,6 @@
   <RimLean.UI.Tip.R06>A0、既定でオフ：元の同期フルリソース台帳と元の 204 ティック走査；構造／公開辞書の変更時は元の走査；オフにする前に対帳。8 マップ、各マップ 256 グループ／32768 ストレージスロット／65536 オブジェクト出現／4096 Def。</RimLean.UI.Tip.R06>
   <RimLean.UI.Tip.R22>A0、既定でオフ：元の植え付けコルーチンの型位置インデックスで、元の順序／コールバック／乱数を保持；各型 8 つのリスト、各リスト最大 65536 項目；無効化時に位置表をクリアします。</RimLean.UI.Tip.R22>
   <RimLean.UI.Tip.R12>A0、既定でオフ：元のコンポーネントクエリの完全な RuntimeType 二項ペアのみ；8192 組＋最近使用スロット、Def／コンポーネントのフィールドとループは都度読み取り、未知の Type は元の経路。</RimLean.UI.Tip.R12>
-  <RimLean.UI.Tip.R07>A2、既定でオフ：短期の通常失敗の待機は専用のクリーンアップスイープが担当、最大 29 ゲームティック；アイドル徘徊 Job を少なく生成でき、通常の選択／ランダム経路が変わる可能性があります；元のハードイベントは継続し、オフにすると元の走査に戻ります。</RimLean.UI.Tip.R07>
   <RimLean.UI.Tip.R15>A0、既定でオフ：元の GC 通知が示す同一バッチのメモリ安定分のみをクリーンアップし、保留集合は変更しません；64〜65536 項目のプライベートバッファ、既定順のバックエンド、派生参照は無効化時に解放。</RimLean.UI.Tip.R15>
   <RimLean.UI.Tip.R09>A0、既定でオフ：書き換えポイントをスキルトラッカー内の 1 か所の集中呼び出しへ移動し、その中の唯一の箇所のみ変更；trait／真夜中／レベルアップの降格は引き続きバニラを使用。遺伝子互換ゲート：外部パッチがスキル減衰を変更しているのを検出した場合（例：その種の遺伝子 mod が導入されている）、本モジュールは全体を譲り、元のチェーンに戻します。</RimLean.UI.Tip.R09>
   <RimLean.UI.Tip.R03>A0、既定でオフ：尋路メインループ入口で、エンジンの当フレームの権威あるダーティセル集合（8 つの読み取り専用プレフィックス；ダーティセルは直接読み取りからのみ発生し、通知ポイントは計測と構造変更の検出に縮小）を直接読み取るように変更；差分は収集するだけで公開せず、バニラの全量パスはそのまま実行。8 マップ；ダーティセルが 4096 を超えるかマップの 1/8 を超えると表全体が無効化；表全体のスナップショットはなし。</RimLean.UI.Tip.R03>
@@ -125,13 +124,8 @@
   <RimLean.UI.Letter.ReadyTitle>RimLean：正確な順序ランタイムの準備ができました</RimLean.UI.Letter.ReadyTitle>
   <RimLean.UI.Letter.ReadyBody>既定ではバランスプリセットが使用されます。入力または実行の契約が失敗した場合、元の計算に戻ります。理由は Mod 設定で確認できます。HUD と細かい計測は既定でオフです。</RimLean.UI.Letter.ReadyBody>
   <RimLean.UI.Notice.GuidedWriteFailed>オンボーディング状態の書き込みに失敗しました：{0}</RimLean.UI.Notice.GuidedWriteFailed>
-  <RimLean.UI.Dialog.PresetWarnAll>注意：選択したのは「すべて有効（ガードレール付き）」です。既定の階層に加えて、実験的な項目や高負荷モジュールの有効化も試みます；競合仲裁、IL 検証、例外時の自動フォールバック保護は引き続きすべて有効です。</RimLean.UI.Dialog.PresetWarnAll>
-  <RimLean.UI.Dialog.PresetConfirmHead>プリセット「{0}」は合計 {1} 個のモジュールを要求しました（有効予定 {2} 個）。
-そのうち {3} 個は、等価／安全フォールバック最適化モジュールの実行契約がまだ承認されていません。</RimLean.UI.Dialog.PresetConfirmHead>
-  <RimLean.UI.Dialog.PresetConfirmAsk>これらの契約を一度に承認して、このプリセットをすぐに適用しますか？</RimLean.UI.Dialog.PresetConfirmAsk>
   <RimLean.UI.Notice.PresetAppliedWithConsent>{0}：承認済みで {1} を要求しました。有効予定 {2}（このフレームで適用後に実際の状態を読み戻します）。</RimLean.UI.Notice.PresetAppliedWithConsent>
   <RimLean.UI.Notice.PresetCancelled>プリセット「{0}」はキャンセルされました。現在の設定は変更されません。</RimLean.UI.Notice.PresetCancelled>
-  <RimLean.UI.Dialog.PresetConfirmTitle>RimLean：正確な順序 - プリセット有効化の確認</RimLean.UI.Dialog.PresetConfirmTitle>
   <RimLean.UI.Notice.PresetApplied>{0}：{1} を要求しました。有効予定 {2}（このフレームで適用後に実際の状態を読み戻します）。</RimLean.UI.Notice.PresetApplied>
   <RimLean.UI.Dialog.DebugForceConfirm>警告：今回のゲームプロセスに限り「開発者強制モード」を有効にしますか？
 
@@ -143,19 +137,18 @@
   <RimLean.UI.Dialog.DebugForceConfirmTitle>RimLean：正確な順序 - 開発者強制モードの確認</RimLean.UI.Dialog.DebugForceConfirmTitle>
   <RimLean.UI.Notice.DebugForceExited>開発者強制モードを終了しました；ソフトコンフリクト／アンカーモジュールはこのフレームで再び降格・アンロードされます。</RimLean.UI.Notice.DebugForceExited>
   <RimLean.UI.Notice.SettingsSaved>設定を保存しました；モジュール状態はこのフレームの Update で更新されます。</RimLean.UI.Notice.SettingsSaved>
-  <RimLean.UI.Notice.SettingsSaveFailed>設定の保存に失敗しました。元の値に戻しました：{0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.SettingsSaveFailed>設定の保存に失敗しました。ディスク上の状態は更新されていない可能性があります（メモリ上の値は復元済み）：{0}</RimLean.UI.Notice.SettingsSaveFailed>
   <RimLean.UI.Notice.ProbeBlockedByKill>緊急停止の作動中は高感度プローブの収集を開始できません：先に「緊急停止解除」を行ってください。</RimLean.UI.Notice.ProbeBlockedByKill>
   <RimLean.UI.Notice.ProbeOn>収集を開始しました：グローバル必須項目の JSONL 書き込みを開始します。パスは診断出力の jsonl= を参照してください。</RimLean.UI.Notice.ProbeOn>
   <RimLean.UI.Notice.ProbeOff>収集を終了しました：毎フレーム残るのは 1 回の静的 bool 分岐のみで、ファイル書き込みはありません。</RimLean.UI.Notice.ProbeOff>
-  <RimLean.UI.Notice.ProbeSaveFailed>収集スイッチの保存に失敗しました。元の値に戻しました：{0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.ProbeSaveFailed>プローブ切り替えの保存に失敗しました。ディスク上の状態は更新されていない可能性があります（メモリ上の値は復元済み）：{0}</RimLean.UI.Notice.ProbeSaveFailed>
   <RimLean.UI.Notice.AllOffDone>すべてのモジュールの有効リストをクリアしました：すべてのモジュールをアンロードし、バニラの計算に戻りました（緊急停止ビットは変更していません。必要に応じて再度有効化できます）。</RimLean.UI.Notice.AllOffDone>
   <RimLean.UI.Kill.NotTriggered>緊急停止：未作動</RimLean.UI.Kill.NotTriggered>
-  <RimLean.UI.Kill.Active>緊急停止：有効（すべてのモジュールはアンインストール済み）</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.Active>キルスイッチ：有効（再起動後に解除。実行中のホットアンロードは行われません）</RimLean.UI.Kill.Active>
   <RimLean.UI.Kill.IncludesBit>· ビットあり</RimLean.UI.Kill.IncludesBit>
   <RimLean.UI.Kill.IncludesSentinel>· センチネルファイルあり</RimLean.UI.Kill.IncludesSentinel>
   <RimLean.UI.Notice.KillNotActive>緊急停止は作動していないため、解除する必要はありません。</RimLean.UI.Notice.KillNotActive>
-  <RimLean.UI.Notice.KillReleased>緊急停止を解除しました（ビットはクリア済み{0}）；モジュールはこのフレームで元の有効リストに従って再マウントされます。</RimLean.UI.Notice.KillReleased>
-  <RimLean.UI.Notice.KillReleasedSentinelRemoved>、センチネルファイルを削除しました</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleased>キルスイッチのビットをクリアして保存しました。ゲームを再起動すると有効になります（実行中に読み込まれたモジュールはホットアンロードされません）。</RimLean.UI.Notice.KillReleased>
   <RimLean.UI.Notice.KillReleaseFailed>緊急停止の解除に失敗：{0}</RimLean.UI.Notice.KillReleaseFailed>
   <RimLean.UI.Notice.KillReleaseFailedSentinel>（センチネルファイルがまだ存在する場合は、手動で {0} を削除してください）</RimLean.UI.Notice.KillReleaseFailedSentinel>
   <RimLean.UI.Notice.ConfigExported>設定をエクスポートしました：{0}</RimLean.UI.Notice.ConfigExported>
@@ -178,4 +171,83 @@
   <RimLean.UI.Notice.LogsCleared>本 mod のログファイル {0} 件をクリアしました（失敗 {1} 件）；ディレクトリ内のその他のファイルには触れていません。</RimLean.UI.Notice.LogsCleared>
   <RimLean.UI.Notice.LogsOpenFailed>ログディレクトリを開けませんでした：{0}</RimLean.UI.Notice.LogsOpenFailed>
   <RimLean.UI.Notice.LogsOpened>ログディレクトリを開きました：{0}</RimLean.UI.Notice.LogsOpened>
+  <RimLean.UI.Dialog.BatchConsentTitle>新規モジュールの有効化確認（保留中 {0} 件）</RimLean.UI.Dialog.BatchConsentTitle>
+  <RimLean.UI.Dialog.BatchConsentAlreadyApproved>リクエストされたモジュールのうち {0} 件は既に承認済みで、再確認なしに有効化されます。</RimLean.UI.Dialog.BatchConsentAlreadyApproved>
+  <RimLean.UI.Dialog.BatchConsentExplain>赤色のモジュールは有効化後、通常版とは異なる動作になります（遅延の可能性（例：R01、G2184）、通常版の不具合修正（VBF01、VBF02）など）。決定前に各詳細をご確認ください。弱等価モジュールは専用グループに表示され、赤色グループには含まれません。すべてのモジュールはいつでも設定でオフにでき、通常版の計算に即座に戻ります。設定のインポートでもこの確認は省略されません。</RimLean.UI.Dialog.BatchConsentExplain>
+  <RimLean.UI.Dialog.BatchConsentGroupStrict>厳密に等価な最適化</RimLean.UI.Dialog.BatchConsentGroupStrict>
+  <RimLean.UI.Dialog.BatchConsentGroupWeak>弱い等価性——詳細をご確認ください</RimLean.UI.Dialog.BatchConsentGroupWeak>
+  <RimLean.UI.Dialog.BatchConsentGroupVisible>通常版とは異なる動作になります</RimLean.UI.Dialog.BatchConsentGroupVisible>
+  <RimLean.UI.Dialog.BatchConsentRowDifferent>通常版と異なります</RimLean.UI.Dialog.BatchConsentRowDifferent>
+  <RimLean.UI.Button.BatchApproveAll>すべて承認して有効化</RimLean.UI.Button.BatchApproveAll>
+  <RimLean.UI.Button.BatchStrictOnly>厳密に等価な項目のみ有効化</RimLean.UI.Button.BatchStrictOnly>
+  <RimLean.UI.Button.BatchCancel>キャンセル</RimLean.UI.Button.BatchCancel>
+  <RimLean.UI.Notice.BatchKillBlocked>緊急停止が有効なため、有効化リクエストは処理されませんでした。</RimLean.UI.Notice.BatchKillBlocked>
+  <RimLean.UI.Dialog.BatchDetailTitle>モジュールの詳細</RimLean.UI.Dialog.BatchDetailTitle>
+  <RimLean.UI.Dialog.BatchNoCatalog>このモジュールにはカタログ情報がありません。</RimLean.UI.Dialog.BatchNoCatalog>
+  <RimLean.UI.Button.ReauditButton>今すぐ再検証</RimLean.UI.Button.ReauditButton>
+  <RimLean.UI.Dialog.ReauditDone>再検証が完了しました。ブロックされたモジュール：{0} -&gt; {1}。</RimLean.UI.Dialog.ReauditDone>
+  <RimLean.UI.Notice.BatchImportCancelled>インポートをキャンセルしました。現在の設定は変更されていません。</RimLean.UI.Notice.BatchImportCancelled>
+  <RimLean.UI.Coexist.ToggleLabel>スマート共存判定（既定でオン）</RimLean.UI.Coexist.ToggleLabel>
+  <RimLean.UI.Coexist.ToggleTooltip>オンにすると、サードパーティのパッチと本Modの最適化モジュールの互換性が自動的に評価され、必要に応じて許可、ブロック、譲歩が行われます。オフにすると従来の動作に戻ります。</RimLean.UI.Coexist.ToggleTooltip>
+  <RimLean.UI.Detail.CodeLabel>判定カテゴリ：{0}</RimLean.UI.Detail.CodeLabel>
+  <RimLean.UI.Detail.CoexistBlock>共存ブロック</RimLean.UI.Detail.CoexistBlock>
+  <RimLean.UI.Detail.CoexistYield>共存譲歩</RimLean.UI.Detail.CoexistYield>
+  <RimLean.UI.Detail.WaitingConsent>有効化確認待ち</RimLean.UI.Detail.WaitingConsent>
+  <RimLean.UI.ManualCleanup.Present>手動クリーニング系Mod（{0}）が検出されました。本Modとは自動的に重ねてクリーニングしません。そのクリーニング機能を使いたい場合は、手動で操作してから再起動してください。</RimLean.UI.ManualCleanup.Present>
+  <RimLean.UI.Notice.CoexistOff>スマート共存判定はオフです。共存判定は従来の動作に戻ります。</RimLean.UI.Notice.CoexistOff>
+  <RimLean.UI.Notice.CoexistOn>スマート共存判定はオンです。</RimLean.UI.Notice.CoexistOn>
+  <RimLean.UI.Notice.CoexistSaveFailed>共存切り替えの保存に失敗しました。ディスク上の状態は更新されていない可能性があります（メモリ上の値は復元済み）：{0}</RimLean.UI.Notice.CoexistSaveFailed>
+  <RimLean.UI.Status.CoexistBlock>【共存ブロック】</RimLean.UI.Status.CoexistBlock>
+  <RimLean.UI.Status.CoexistYield>【共存譲歩】</RimLean.UI.Status.CoexistYield>
+  <RimLean.UI.Preset.SummaryLine>{0}：要求 {1}｜実際に有効 {2}｜ブロック {3}{4}</RimLean.UI.Preset.SummaryLine>
+  <RimLean.UI.Preset.ReasonYieldTarget>同じ対象を {0} に譲歩（{1}）</RimLean.UI.Preset.ReasonYieldTarget>
+  <RimLean.UI.Preset.ReasonClosureUnconverged>依存関係／競合の閉包が反復上限内に収束しませんでした</RimLean.UI.Preset.ReasonClosureUnconverged>
+  <RimLean.UI.Preset.ReasonDepBlocked>依存モジュールがハードゲートにより除外されました</RimLean.UI.Preset.ReasonDepBlocked>
+  <RimLean.UI.Preset.ReasonYield>同一対象の譲歩</RimLean.UI.Preset.ReasonYield>
+  <RimLean.UI.Preset.ReasonNotSelected>未選択</RimLean.UI.Preset.ReasonNotSelected>
+  <RimLean.UI.Preset.ReasonWaitingConsent>有効化確認待ち（契約 {0}）</RimLean.UI.Preset.ReasonWaitingConsent>
+  <RimLean.UI.Preset.MismatchCounts>T0予測={0} T1実測={1}</RimLean.UI.Preset.MismatchCounts>
+  <RimLean.UI.Preset.ExportFailed>結果ファイルのエクスポートに失敗しました：{0}</RimLean.UI.Preset.ExportFailed>
+  <RimLean.UI.N13.LetterTitle>RimLean：GPU演算が使用されていません</RimLean.UI.N13.LetterTitle>
+  <RimLean.UI.N13.LetterBody>このマシンのグラフィックスカードはハードウェアレベルでGPUテクスチャパイプラインをサポートしていますが、今回の起動時のゲームプロセスの読み取り値は次のとおりです：
+  公式読み取り Verse.UnityData.ComputeShadersSupported = {0}
+  SystemInfo.supportsComputeShaders            = {1}
+  グラフィックス={2}｜VRAM={3}MB｜ベンダーID={4}｜統合グラフィックス判定={5}
+  このプロセスのコマンドラインに -disable-compute-shaders が含まれています = {6}
+
+公式の条件は4つすべて同時に成立することです。ハードウェアサポート、5000MB超のVRAM、統合グラフィックスではないこと、コマンドラインでそのパラメータが指定されていないこと。このマシンでは最初の3つを満たしていますが、4つ目は {6} でした。そのため公式の読み取り値はFalseとなり、テクスチャのベイクはレンダーターゲットからテクスチャを読み戻すCPU分岐を通ります。
+
+【このモジュールは変更方法を指示しません】そのパラメータは、ランチャーがコマンドラインを組み立てる際に付加されます。削除できるかどうか、どこから削除できるかは、起動方法とゲームバージョンに依存します。本モジュールは検証しておらず、そのように断定する権限もありません。
+ご自身で確認したい場合は、RimWorldのルートディレクトリにある起動スクリプト（Steamショートカットのリンク先欄や、ゲームルートにあるversion.dll / winmm.dllなどのshim）を確認するか、パラメータあり／なしの起動ログを比較してください。
+
+【効果の測定範囲について、正直にお伝えします】今回の公式ログではGPU Readback from RenderTexture to Texture2Dが8回で合計770.929ミリ秒でした。これはその1分岐自体の時間であり、総ロード時間ではありません。パラメータを削除した場合に総ロード時間がどれだけ減るかはエンドツーエンドで実測しておらず、本モジュールは速度向上を約束せず、起動設定の変更も代行しません。変更するかどうかはご判断ください。変更しなければゲームはそのまま維持され、本モジュールが再度お知らせすることはありません。</RimLean.UI.N13.LetterBody>
+  <RimLean.UI.N13.VerdictEnabled>GPUテクスチャパイプラインは有効です。本モジュールにすることはありません</RimLean.UI.N13.VerdictEnabled>
+  <RimLean.UI.N13.VerdictMismatch>原因不明：再現した計算式と公式読み取り値が一致しません</RimLean.UI.N13.VerdictMismatch>
+  <RimLean.UI.N13.VerdictRecoverable>回復可能な無駄：ハードウェアは要件を満たしていますが起動パラメータで無効化されています</RimLean.UI.N13.VerdictRecoverable>
+  <RimLean.UI.N13.VerdictParamNoHardware>パラメータで無効化されており、ハードウェアが公式の基準に達していないため、パラメータを取り除いても回復しません</RimLean.UI.N13.VerdictParamNoHardware>
+  <RimLean.UI.N13.VerdictHardwareBelow>ハードウェアが公式の基準に達していません（サポート={0} VRAM={1}MB 統合={2}）。パラメータの問題ではありません</RimLean.UI.N13.VerdictHardwareBelow>
+  <RimLean.UI.N13.VerdictDetectFailed>検出に失敗しました：{0}</RimLean.UI.N13.VerdictDetectFailed>
+  <RimLean.UI.N13.ValidatePolicy>N13にはG0契約ポリシーv2が必要です</RimLean.UI.N13.ValidatePolicy>
+  <RimLean.UI.N13.ValidateHost>N13向けゲームバイナリのバージョンは認証されていません</RimLean.UI.N13.ValidateHost>
+  <RimLean.UI.N13.Report>N13 フレーム={0}｜検出={1}｜通知={2}｜遅延通知={3}｜障害={4}｜スロット[入力={5} ヒット={6} ミス={7} フォールバック={8}]</RimLean.UI.N13.Report>
+  <RimLean.UI.N13.Diagnostics>N13 判定={0}｜公式ComputeShadersSupported={1}｜ハードウェアサポート={2}｜VRAM={3}MB｜ベンダーID={4}｜統合={5}｜パラメータあり={6}｜計算式一致={7}｜回復可能な無駄={8}｜通知済み={9}｜永続化失敗={10}｜通知保留={11}｜フレーム={12}｜検出={13}｜通知={14}｜遅延={15}｜障害={16}｜マウントされたパッチ=0</RimLean.UI.N13.Diagnostics>
+  <RimLean.UI.Notice.ConsentWriteBackoff>前回の保存に失敗したため、バックオフ期間中は確認ウィンドウが再び開きません。しばらくしてから再試行してください。</RimLean.UI.Notice.ConsentWriteBackoff>
+  <RimLean.UI.Notice.ConsentWriteError>同意の書き込みが復旧していません。ディスクの状態が更新されていない可能性があります（{0}）。繰り返し確認せず、後で再試行するかゲームを再起動してください。</RimLean.UI.Notice.ConsentWriteError>
+  <RimLean.UI.Notice.ConsentLastRemoved>前回の一括確認で実際に除外されたのは{0}件です。</RimLean.UI.Notice.ConsentLastRemoved>
+  <RimLean.UI.Notice.ConsentOpenFailed>確認ウィンドウを開けませんでした：{0}</RimLean.UI.Notice.ConsentOpenFailed>
+  <RimLean.UI.Notice.KillSentinelManualRemove>キルスイッチのセンチネルがまだ存在します。{0} を手動で削除してからゲームを再起動してください。このページが自動で削除することはなく、実行中に読み込まれたモジュールがホットアンロードされることもありません。</RimLean.UI.Notice.KillSentinelManualRemove>
+  <RimLean.UI.Dialog.ReauditIncomplete>再検証が完全に完了しませんでした：{0}</RimLean.UI.Dialog.ReauditIncomplete>
+  <RimLean.UI.Notice.BootFailed>起動時の初期化に失敗しました。一部のモジュールがマウントされていません。ログ内のRimLeanエラーを確認し、原因を修正してからゲームを再起動してください。</RimLean.UI.Notice.BootFailed>
+  <RimLean.UI.Notice.PresetAppliedStrictRemoved>{0}：保存しました。実際に除外したのは{1}件、有効化したのは{2}件です。</RimLean.UI.Notice.PresetAppliedStrictRemoved>
+  <RimLean.UI.Notice.ImportAppliedStrictRemoved>インポートを保存しました。実際に除外したのは{0}件、有効化したのは{1}件です。</RimLean.UI.Notice.ImportAppliedStrictRemoved>
+  <RimLean.UI.Risk.Low>低</RimLean.UI.Risk.Low>
+  <RimLean.UI.Risk.Mid>中</RimLean.UI.Risk.Mid>
+  <RimLean.UI.Risk.Caution>注意</RimLean.UI.Risk.Caution>
+  <RimLean.UI.Risk.Experiment>実験</RimLean.UI.Risk.Experiment>
+  <RimLean.UI.BenchmarkAB>A/Bベンチマーク（約85秒）</RimLean.UI.BenchmarkAB>
+  <RimLean.UI.BenchmarkCategories>カテゴリ別ベンチマーク（約115秒）</RimLean.UI.BenchmarkCategories>
+  <RimLean.UI.BenchmarkStop>ベンチマークを停止</RimLean.UI.BenchmarkStop>
+  <RimLean.UI.BenchmarkRunning>ベンチマーク実行中：{0}</RimLean.UI.BenchmarkRunning>
+  <RimLean.UI.BenchmarkUnavailable>ベンチマークを利用できません：ゲームが実行されていません。</RimLean.UI.BenchmarkUnavailable>
+  <RimLean.UI.PureReset>ピュアリセット（厳密等価推奨、プローブOFF）</RimLean.UI.PureReset>
 </LanguageData>

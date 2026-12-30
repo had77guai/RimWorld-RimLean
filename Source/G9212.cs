@@ -101,7 +101,7 @@ namespace RimLean
         private static long blocked;
         private static long rewrites;
         // ★ 探针槽位：Slot=模块清单行号(711)，实际分支位于转译织入的静态谓词 StaticPredicate（不存在未命中形态）。
-        private const int Slot = 710;
+        private const int Slot = 708;
 
         private static OpCode[] oneByteOps;
         private static OpCode[] twoByteOps;

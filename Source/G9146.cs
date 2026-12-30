@@ -32,7 +32,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（665）；打点见本模块补丁决策/替身方法（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 664;
+        private const int Slot = 662;
         public const string ContractId = "G9146.Dialog_BeginRitual.DrawFinalOutcomeInfo.memo.v1";
         public const string ContractDescription =
             "挂 RimWorld.Dialog_BeginRitual::DrawFinalOutcomeInfo(Rect,ref float,ref float)：Transpiler 精确替换 4 处调用点" +

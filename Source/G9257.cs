@@ -48,7 +48,7 @@ namespace RimLean
     public static class G9257
     {
         public static ModuleState State;
-        private const int Slot = 795;
+        private const int Slot = 793;
         public const string ContractId = "G9257.CompFacilityInUse.InspectStringMemo.v1";
 
         public const string ContractDescription =

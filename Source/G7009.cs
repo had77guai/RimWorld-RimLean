@@ -88,7 +88,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(416)，打点见 ResolveDef（Transpiler 替换体；ResolveDef 内无 Gate 守卫 ⇒ Fallback 不适用；Probe.S2SlotsReady 门控）。
-        private const int Slot = 415;
+        private const int Slot = 413;
         public const string ContractId = "G7009.D1.5.00051.deepresource-thingdefat-shorthash-memo.v1";
 
         public const string ContractDescription =

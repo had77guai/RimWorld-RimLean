@@ -155,7 +155,7 @@ namespace RimLean
             new ConditionalWeakTable<BiomeDef, List<PawnKindDef>>();
         private static long calls, builds, hits, faults;
 
-        private const int Slot = 427;
+        private const int Slot = 425;
         public static void Bind(ModuleState state) { State = state; }
 
         public static MethodBase[] Targets()

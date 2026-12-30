@@ -118,7 +118,7 @@ namespace RimLean
 
         private static int hits, misses, faults, flushes, mergeHits, mergeMisses;
         // ★ 探针槽位：Slot=126，在 PrefixPP/PrefixMerge 内打点（由 Probe.S2SlotsReady 门控）。
-        private const int Slot = 126;
+        private const int Slot = 124;
 
         public static void Bind(ModuleState state) { State = state; }
 

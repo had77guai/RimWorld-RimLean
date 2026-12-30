@@ -24,7 +24,7 @@ namespace RimLean
     public static class VBF02
     {
         public static ModuleState State;
-        private const int Slot = 904;
+        private const int Slot = 902;
         public const string ContractId = "VBF02.GS.updateboundingboxes-dup-guard-column.v1";
         public const string ContractDescription =
             "改什么：舰船占用矩形分解的内层逐列校验循环中，重复占用守卫固定检查列 i+1，" +
@@ -37,6 +37,9 @@ namespace RimLean
 
         private static MethodInfo targetMethod;
         private static long faults, rewrites, hits, fallbacks;
+        // 故障原因拆分（与 faults 总计一一对应：每次 faults++ 必同点递增其一）：
+        private static long diagCopyFault, diagNullInput, diagLocalsShort, diagSlot8Type,
+            diagLoopVarMissing, diagDuplicateSite, diagSiteNotFound, diagCatchFault;
 
         private const int TargetCodeSize = 368;
         private const int TargetInsns = 172;
@@ -112,16 +115,16 @@ namespace RimLean
             if (meter) ModuleProbe.Entered(Slot);
             List<CodeInstruction> src;
             try { src = IL.Copy(instructions); }
-            catch (Exception e) { faults++; Probe.ReportException(Slot, "VBF02", e); if (meter) ModuleProbe.Fallback(Slot); return instructions; }
+            catch (Exception e) { faults++; diagCopyFault++; fallbacks++; Probe.ReportException(Slot, "VBF02", e); if (meter) ModuleProbe.Fallback(Slot); return instructions; }
             List<CodeInstruction> backup = IL.Copy(src);
             try
             {
                 MethodInfo t = ResolveTarget();
-                if (t == null || generator == null) { faults++; if (meter) ModuleProbe.Fallback(Slot); return backup; }
+                if (t == null || generator == null) { faults++; diagNullInput++; fallbacks++; if (meter) ModuleProbe.Fallback(Slot); return backup; }
 
                 System.Reflection.MethodBody body = t.GetMethodBody();
-                if (body == null || body.LocalVariables.Count < 9) { faults++; if (meter) ModuleProbe.Miss(Slot); return backup; }
-                if (body.LocalVariables[8].LocalType != typeof(int)) { faults++; if (meter) ModuleProbe.Miss(Slot); return backup; }
+                if (body == null || body.LocalVariables.Count < 9) { faults++; diagLocalsShort++; fallbacks++; if (meter) ModuleProbe.Miss(Slot); return backup; }
+                if (body.LocalVariables[8].LocalType != typeof(int)) { faults++; diagSlot8Type++; fallbacks++; if (meter) ModuleProbe.Miss(Slot); return backup; }
 
                 // 从既有指令中复用循环变量 l 的 LocalBuilder（局部槽位 8）
                 LocalBuilder lLoc = null;
@@ -130,7 +133,7 @@ namespace RimLean
                     if (src[i].opcode == OpCodes.Ldloc_S && src[i].operand is LocalBuilder lb && lb.LocalIndex == 8)
                     { lLoc = lb; break; }
                 }
-                if (lLoc == null) { faults++; if (meter) ModuleProbe.Miss(Slot); return backup; }
+                if (lLoc == null) { faults++; diagLoopVarMissing++; fallbacks++; if (meter) ModuleProbe.Miss(Slot); return backup; }
 
                 // 找出缺陷形状站点：第二守卫格子构造的 X 坐标 = ldloc.1 + 常量 1
                 int defectConst = -1;
@@ -156,10 +159,10 @@ namespace RimLean
                     if (src[ctor - 7].opcode != OpCodes.Ldloc_1) continue;
                     if (src[ctor - 6].opcode != OpCodes.Ldc_I4_1) continue;
 
-                    if (defectConst >= 0) { faults++; if (meter) ModuleProbe.Miss(Slot); return backup; }
+                    if (defectConst >= 0) { faults++; diagDuplicateSite++; fallbacks++; if (meter) ModuleProbe.Miss(Slot); return backup; }
                     defectConst = ctor - 6;
                 }
-                if (defectConst < 0) { faults++; if (meter) ModuleProbe.Miss(Slot); return backup; }
+                if (defectConst < 0) { faults++; diagSiteNotFound++; fallbacks++; if (meter) ModuleProbe.Miss(Slot); return backup; }
 
                 CodeInstruction loadL = new CodeInstruction(OpCodes.Ldloc_S, lLoc);
                 IL.MoveMeta(src[defectConst], loadL);
@@ -172,7 +175,7 @@ namespace RimLean
             }
             catch (Exception e)
             {
-                faults++;
+                faults++; diagCatchFault++; fallbacks++;
                 Probe.ReportException(Slot, "VBF02", e);
                 if (meter) ModuleProbe.Fallback(Slot);
                 return backup;
@@ -182,6 +185,8 @@ namespace RimLean
         public static void Clear()
         {
             faults = rewrites = hits = fallbacks = 0;
+            diagCopyFault = diagNullInput = diagLocalsShort = diagSlot8Type = 0;
+            diagLoopVarMissing = diagDuplicateSite = diagSiteNotFound = diagCatchFault = 0;
             targetMethod = null;
         }
 
@@ -193,7 +198,10 @@ namespace RimLean
         public static string Diagnostics()
         {
             return "VBF02 守卫列号修复命中=" + hits + "｜回退原生=" + fallbacks +
-                   "｜故障=" + faults + "｜转译次数=" + rewrites;
+                   "｜故障=" + faults + "｜转译次数=" + rewrites +
+                   "｜故障原因(拷贝失败/空输入/局部不足/槽8类型漂移/循环变量缺失/重复站点/站点未找到/转译异常)=" +
+                   diagCopyFault + "/" + diagNullInput + "/" + diagLocalsShort + "/" + diagSlot8Type + "/" +
+                   diagLoopVarMissing + "/" + diagDuplicateSite + "/" + diagSiteNotFound + "/" + diagCatchFault;
         }
 
         public static string Stats()

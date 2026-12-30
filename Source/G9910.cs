@@ -23,7 +23,7 @@ namespace RimLean
     public static class G9910
     {
         public static ModuleState State;
-        private const int Slot = 900;
+        private const int Slot = 898;
         public const string ContractId = "G9910.B3BT-T01-007.psychic-ritual-empty-cooldowns-skip.v1";
         public const string ContractDescription =
             "改什么：GameComponent_PsychicRitualManager.GameComponentTick 在 ModsConfig.AnomalyActive 为真时，每 tick 无条件执行 ritualCooldowns.Where(...).ToList()，即使冷却表为空也持续分配闭包/迭代器/List；且 availableRitualDefs 每次被重赋为新的空表。\n" +

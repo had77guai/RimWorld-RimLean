@@ -81,7 +81,7 @@ namespace RimLean
         private static long hits;
         private static long guardedFallbacks;
         // ★ 性能探针：Slot=模块清单行号(602)，四态计数（进入/命中/未命中/回落）见 Prefix。
-        private const int Slot = 601;
+        private const int Slot = 599;
         private static OpCode[] oneByteOps;
         private static OpCode[] twoByteOps;
 

@@ -52,7 +52,7 @@ namespace RimLean
             "State 非 Active / Blocked / 字段缺失 / 任一异常一律 fail-open 不裁剪、不改宿主数据。";
 
         private const int CAP = 512;
-        private const int Slot = 536;
+        private const int Slot = 534;
         private const string FieldName = "dragTimeStamps";
         private const int CodeSizeCameraUpdate = 989;
         private const int CodeSizeWorldCameraUpdate = 912;

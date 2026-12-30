@@ -116,7 +116,7 @@ namespace RimLean
     public static class G2431
     {
         public static ModuleState State;
-        private const int Slot = 336;
+        private const int Slot = 334;
         public const string ContractId = "G2431.D9.5.floatmenu-preoptionchosen-deadfanout.v1";
 
         // ⚠ 用 const（不是带初值的静态字段）：带初值的静态字段会生成 .cctor，

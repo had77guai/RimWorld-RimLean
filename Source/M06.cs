@@ -207,9 +207,9 @@ namespace RimLean
         }
         private static M06Core.Cache CreateCache(WorldGrid grid) { return new M06Core.Cache(); }
         [HarmonyPostfix]
-        private static void Postfix(float __result, Capture __state)
+        private static void Postfix(float __result, Capture __state, bool __runOriginal)
         {
-            if (__state.Cache == null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || __state.Cache == null || !Gate.CanUse(State)) return;
             var key = __state.Key;
             if (__state.Stamp) key.Vee = Vee.PostfixBits();
             __state.Cache.Store(key, __result);
@@ -257,8 +257,8 @@ namespace RimLean
                 pp[2].ParameterType != typeof(float).MakeByRefType() || !pp[3].ParameterType.IsByRef)
                 return "M06 Prefix 形参漂移（要求 PlanetTile,Twelfth,ref float,out Capture）";
             MethodInfo postfix = typeof(M06).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
-            if (postfix == null || postfix.GetParameters().Length != 2 || postfix.GetParameters()[0].ParameterType != typeof(float))
-                return "M06 Postfix 缺失或形参漂移（要求 float,Capture）";
+            if (postfix == null || postfix.GetParameters().Length != 3 || postfix.GetParameters()[0].ParameterType != typeof(float) || postfix.GetParameters()[2].ParameterType != typeof(bool))
+                return "M06 Postfix 缺失或形参漂移（要求 float,Capture,bool）";
             return null;
         }
         public static string Report()

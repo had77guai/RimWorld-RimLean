@@ -62,7 +62,7 @@ namespace RimLean
     public static class G9046
     {
         public static ModuleState State;
-        private const int Slot = 820;
+        private const int Slot = 818;
         public const string ContractId = "G9046.VC-RH-FLAMECHART_HITTEST_SCAN.ordinal-index-cache.v1";
         public const string ContractDescription =
             "承载  ExactKey: Assembly-CSharp::Verse.ProfilerUI.ProfilerFlamechartWidget::TryGetFrameEntryIndexByOrdinal(int,ref int)@0x06003D5B（1.7 实测 59 字节 / 32 指令 / 实例方法）。\n" +
@@ -354,9 +354,9 @@ namespace RimLean
         // =================================================================
         // Postfix：原版跑完后把它的真实输出记进当前版本窗
         // =================================================================
-        private static void Postfix(object __instance, int __0, ref int __1, bool __result)
+        private static void Postfix(object __instance, int __0, ref int __1, bool __result, bool __runOriginal)
         {
-            if (State == null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || State == null || !Gate.CanUse(State)) return;
             if (__instance == null) return;
             try
             {

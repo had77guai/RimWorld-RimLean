@@ -356,13 +356,13 @@ namespace RimLean
         }
 
         private static void CanReachPostfix(bool __result, IntVec3 start, LocalTargetInfo dest,
-            PathEndMode peMode, TraverseParms traverseParams, bool __state)
+            PathEndMode peMode, TraverseParms traverseParams, bool __state, bool __runOriginal)
         {
             // ★ B3-B：独立「每调用点」。`__state == true` ⇔ 前缀已命中并已作答，
             //   本后缀不再登记（那不是回退，是同一次命中的收尾）⇒ Fallback。
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            if (__state) { if (meter) ModuleProbe.Fallback(Slot); return; }
+            if (!__runOriginal || __state) { if (meter) ModuleProbe.Fallback(Slot); return; }
             if (!Gate.CanUse(State) || !windowOpen) { if (meter) ModuleProbe.Fallback(Slot); return; }
             if (CrossMapPresent) { if (meter) ModuleProbe.Fallback(Slot); return; }
             try

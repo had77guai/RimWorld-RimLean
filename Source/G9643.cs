@@ -56,7 +56,7 @@ namespace RimLean
         private static bool resolved, resolveFailed;
         private static long calls, hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=516（manifest行号），真实分支打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 516;
+        private const int Slot = 514;
 
         public static void Bind(ModuleState state) { State = state; }
 

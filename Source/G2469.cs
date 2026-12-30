@@ -150,7 +150,7 @@ namespace RimLean
         /// <summary>与全部既有模块同形：ModuleProbe 的 ManifestRow 用 nameof(G2469.Bind) 锚它。</summary>
         public static void Bind(ModuleState state) { State = state; }
         // 槽位=清单行号（320）；决策方法入口打点（Entered=入口 / Fallback=守卫不通过放行原版 / Hit=生效 / Miss=尝试未生效；异常 catch 不计 Fallback）。
-        private const int Slot = 319;
+        private const int Slot = 317;
 
         // ── 缓存：Room -> 该 room 自己的 tmpRegions 列表**引用** ──
         // ⚠ 静态成员一律不给初值 ⇒ 不生成 .cctor（工程约定，见 G2423 / G2424）。
@@ -282,9 +282,9 @@ namespace RimLean
         /// ⚠ 命中跳过时 __result 与缓存是**同一个引用** ⇒ 直接返回，不重复写表。
         /// </summary>
         [HarmonyPostfix]
-        private static void PostfixGetRegions(Room __instance, List<Region> __result)
+        private static void PostfixGetRegions(Room __instance, List<Region> __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__result == null) return;

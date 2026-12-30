@@ -185,7 +185,7 @@ namespace RimLean
         private static long calls, narrowed, fellBack, emptyHit, faults;
 
         // ★ RimLean 专用探针：Slot=模块清单行号（310）；计数点见 Transpiler 运行时替换体 NarrowedCandidates（Entered=入口 / Fallback=守卫条件不成立退回原组清单 / Hit=收窄生效或收窄后为空 / Miss=收窄条件不成立退回原组清单；异常捕获退回不计）。
-        private const int Slot = 309;
+        private const int Slot = 307;
         private static int lastTransHits;
         // ── 锚点计数（可观测，供自检/审查直接读数，不靠"Validate 返回 null"倒推）──
         public static int LastAnchorHits, LastNegAnchorHits, LastVerifiedHits, LastNegVerifiedHits;

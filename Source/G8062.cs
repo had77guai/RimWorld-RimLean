@@ -111,7 +111,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 性能探针槽位：Slot=manifest 行号（461），检测点在改写后调用的助手 IsNonEmptyByCount（真实每调用路径）。
-        private const int Slot = 461;
+        private const int Slot = 459;
         public const string ContractId = "G8062.D6.2.explosion-tick-any-probe-count.v1";
 
         

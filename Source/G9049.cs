@@ -63,7 +63,7 @@ namespace RimLean
         public static ModuleState State;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（823）；打点见 Prefix（Probe.S2SlotsReady 门控；Entered=入口 / Fallback=guard假放行 / Hit=生效 / Miss=尝试未生效；异常catch不计）。
-        private const int Slot = 822;
+        private const int Slot = 820;
 
         public const string ContractId = "G9049.VC-RH-HISTOGRAM_RING_SCAN_REFRESH.gcmark-count-hoist.v1";
 

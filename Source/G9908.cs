@@ -20,7 +20,7 @@ namespace RimLean
     public static class G9908
     {
         public static ModuleState State;
-        private const int Slot = 898;
+        private const int Slot = 896;
         public const string ContractId = "G9908.D11.2.quest-notify-state-cse.v1";
         public const string ContractDescription =
             "改什么：Quest.Notify_SignalReceived 的 signalListenMode 分支 OngoingOrNotYetAccepted 写成 State == Ongoing || State == NotYetAccepted，连续两次调用 State getter。\n" +

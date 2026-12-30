@@ -76,7 +76,7 @@ namespace RimLean
     public static class G8208
     {
         public static ModuleState State;
-        private const int Slot = 488;
+        private const int Slot = 486;
         public const string ContractId = "G8208.D11.2.questmanagertick-removeall-null-compact.v1";
         public const string ContractDescription =
             "安全阀：仅当 QuestManagerTick codeSize=177/实例 void/RimWorld.QuestManager/Assembly-CSharp.dll/" +

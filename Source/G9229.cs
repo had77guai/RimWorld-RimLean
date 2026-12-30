@@ -13,7 +13,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 模块探针：Slot=manifest行号(882)，四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 881;
+        private const int Slot = 879;
         public const string ContractId = "G9229.ModMetaDataInternal.InitVersionedData.v1";
         public const string ContractDescription =
             "承载 Verse.ModMetaData+ModMetaDataInternal::InitVersionedData@0x0600F3D9 (300B/123指令/9局部/无EH): " +

@@ -42,7 +42,7 @@ namespace RimLean
     public static class G9303
     {
         public static ModuleState State;
-        private const int Slot = 884;
+        private const int Slot = 882;
 
         public const string ContractId = "G9303.Waylith.stencil-state-equals-direct.v1";
 

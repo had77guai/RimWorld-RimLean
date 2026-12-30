@@ -139,7 +139,7 @@ namespace RimLean
     public static class G8211
     {
         public static ModuleState State;
-        private const int Slot = 489;
+        private const int Slot = 487;
         public const string ContractId = "G8211.D11.1.population-intent-tick-memo.v1";
 
         public static string ContractDescription =

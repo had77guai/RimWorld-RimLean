@@ -74,7 +74,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8020.D9.3.dynamic-alert-stagger.v1";
-        private const int Slot = 447;
+        private const int Slot = 445;
 
         
         // Validate 形态/codeSize/签名/IL 字节锚/门控唯一性/负对照任一漂移 ⇒ 非 null ⇒ Gate Block；

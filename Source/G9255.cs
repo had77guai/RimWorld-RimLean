@@ -95,7 +95,7 @@ namespace RimLean
     public static class G9255
     {
         public static ModuleState State;
-        private const int Slot = 719;
+        private const int Slot = 717;
         public const string ContractId = "G9255.VC-RH-COMP_ACTIVITY_INSPECT_STRING.deathrest-inspect-memo.v1";
         public const string ContractDescription =
             "改什么：死亡休息绑定建筑的检视串每次调用都在重查绑定者名字、查译文并逐段拼时间与百分比。\n"
@@ -433,8 +433,9 @@ namespace RimLean
             return Mathf.RoundToInt((float)ticks / 3600000f) * 4 + 3;
         }
 
-        private static void Postfix(CompDeathrestBindable __instance, string __result)
+        private static void Postfix(CompDeathrestBindable __instance, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (pendingShadow != null)
             {
                 string expected = pendingShadow;

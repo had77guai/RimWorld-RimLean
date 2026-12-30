@@ -92,7 +92,7 @@ namespace RimLean
     public static class G9120
     {
         public static ModuleState State;
-        private const int Slot = 660;
+        private const int Slot = 658;
         // ★ 运行读数探针：Slot=manifest 行号 661；读数形态：Entered 入口 / guard 未通过记 Fallback / Hit 生效 / Miss 未生效，异常不计。
 
         public const string ContractId = "G9120.VC-RH-STATIC_TEXTURE_ATLAS_BAKE.dummy-texture-linq.v1";

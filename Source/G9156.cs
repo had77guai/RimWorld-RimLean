@@ -42,7 +42,7 @@ namespace RimLean
     public static class G9156
     {
         public static ModuleState State;
-        private const int Slot = 591;
+        private const int Slot = 589;
 
         public const string ContractId = "G9156.GizmoSetFuelLevel.refueltip-cwtcache.v1";
 
@@ -247,8 +247,9 @@ namespace RimLean
             return new CacheEntry();
         }
 
-        private static void Postfix(ref string __result)
+        private static void Postfix(ref string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (!shadowHas) return;
             shadowHas = false;
             string predicted = shadowPredicted;

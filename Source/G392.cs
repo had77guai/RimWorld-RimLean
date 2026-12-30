@@ -104,7 +104,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ 探针槽位：Slot=manifest 行号(97)；计数点见 Postfix(Toil.Clear)：Entered=入口 / Fallback=Gate 未启用不写 / Hit=actor 置空(released++) / Miss=实例为空或 actor 本已 null(sawNull++)；异常不计。
-        private const int Slot = 96;
+        private const int Slot = 94;
 
         // ── Targets ───────────────────────────────────────────────────────────
         public static MethodBase[] Targets()

@@ -73,7 +73,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 模块探针：Slot 为 manifest 行号(799)，四个计数槽的埋点见 Prefix（由 Probe.S2SlotsReady 门控）。
-        private const int Slot = 798;
+        private const int Slot = 796;
 
         public const string ContractId = "G9268.CompTempControl.CompInspectStringExtraCache.v1";
 
@@ -424,9 +424,9 @@ if (State == null || !State.Active || selfDisabled) { if (meter) ModuleProbe.Fal
             }
         }
 
-        private static void Postfix(CompTempControl __instance, string __result, Capture __state)
+        private static void Postfix(CompTempControl __instance, string __result, Capture __state, bool __runOriginal)
         {
-            if (State == null || !State.Active || selfDisabled) return;
+            if (!__runOriginal || !Gate.CanUse(State) || selfDisabled) return;
             if (__state == null || __instance == null || __result == null) return;
             try
             {

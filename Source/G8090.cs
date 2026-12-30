@@ -138,7 +138,7 @@ namespace RimLean
         private static long rewrites, nops, faults, calls, skipped, written;
 
         // ★ RimLean 性能探针：Slot=544，打点见 SetSeverityIfChanged（Probe.S2SlotsReady 门控）。
-        private const int Slot = 544;
+        private const int Slot = 542;
         public static void Bind(ModuleState state) { State = state; }
 
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }

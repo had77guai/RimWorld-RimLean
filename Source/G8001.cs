@@ -104,7 +104,7 @@ namespace RimLean
         private static int memoFrame = -1;
         private static long hits, misses, faults, evictions;
         // ★ RimLean 特敏探针：Slot=manifest行号(437)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 436;
+        private const int Slot = 434;
         private const int TargetCodeSize = 174;
         private const int MaxMemoPairs = 4096;
 
@@ -230,8 +230,9 @@ namespace RimLean
 
         [HarmonyPostfix]
         private static void Postfix(Faction __instance, Faction other, bool allowNull,
-                                    ref FactionRelation __result, int __state, Exception __exception)
+                                    ref FactionRelation __result, int __state, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state != 0 || __exception != null) return;
             try
             {

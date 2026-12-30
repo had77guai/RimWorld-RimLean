@@ -64,7 +64,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（789）；打点见本模块补丁决策/替身方法（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 788;
+        private const int Slot = 786;
         public const string ContractId = "G9144.DevUI.DialogDevNoiseWorld.DoWindowListing.v1";
         public const string ContractDescription =
             "承载  ExactKey Assembly-CSharp::LudeonTK.Dialog_DevNoiseWorld::DoWindowListing@0x060001F2（实例、无参、void，protected override）。" +

@@ -69,7 +69,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 747;
+        private const int Slot = 745;
 
         public const string ContractId = "G9173.MainTabWindow_Architect.window-contents.v1";
 

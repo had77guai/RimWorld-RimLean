@@ -50,7 +50,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（572）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 571;
+        private const int Slot = 569;
         public const string ContractId = "G9030.CoreSimAI.apparel-optimize-negative-cache.v1";
         public const string ContractDescription =
             "改什么：RimWorld.JobGiver_OptimizeApparel::TryGiveJob(Pawn)（1326B/428 INSNS/105 calls）"
@@ -217,8 +217,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(JobGiver_OptimizeApparel __instance, Pawn pawn, Job __result)
+        private static void Postfix(JobGiver_OptimizeApparel __instance, Pawn pawn, Job __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             bool wasSkipped = skippedThisCall;
             skippedThisCall = false;
             if (wasSkipped) return;

@@ -68,7 +68,7 @@ namespace RimLean
 
         private static long rewrites, nops, filtered, fallbacks, faults;
         // ★ RimLean 特敏探针：Slot=510（manifest行号），真实分支打点见 FilterInBounds（Probe.S2SlotsReady 门控）。
-        private const int Slot = 510;
+        private const int Slot = 508;
 
         public static void Bind(ModuleState state) { State = state; }
 

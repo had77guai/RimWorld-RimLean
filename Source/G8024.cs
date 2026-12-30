@@ -58,7 +58,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8024.D13.hashinterval-tick-memo.v1";
-        private const int Slot = 518;
+        private const int Slot = 516;
 
         // 安全阀：仅在全部锚点逐字成立时启用记忆门；任一漂移/Blocked/异常 ⇒ return true 放行原版。
         public static string ContractDescription =
@@ -198,6 +198,7 @@ namespace RimLean
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             curValid = false;
+            if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             try
             {
                 if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; } // 降级门：一律放行
@@ -228,8 +229,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void IsHashIntervalPostfix(ref bool __result)
+        private static void IsHashIntervalPostfix(ref bool __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (!curValid) return; // 命中或降级路径不写缓存

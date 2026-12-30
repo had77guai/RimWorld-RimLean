@@ -68,7 +68,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（851）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 850;
+        private const int Slot = 848;
 
         public const string ContractId = "G9108.VC-RH-VRAM_TABLE_SYNC_EXPORT.write-footer-memo.v1";
 

@@ -92,7 +92,7 @@ adaptationTicksLeft 字典每 tick 整表 Clear+AddRange 复制进静态 tmpAdap
         [ThreadStatic] private static List<DamageDef> KeyBuffer;
         private static long calls, hits, faults;
         // ★ 诊断槽位：Slot=379（manifest 行号），实际分支打点在 DecayInPlace 记录。
-        private const int Slot = 379;
+        private const int Slot = 377;
 
         public static void Bind(ModuleState state) { State = state; }
 

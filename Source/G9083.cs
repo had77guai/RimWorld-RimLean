@@ -80,7 +80,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（840）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 839;
+        private const int Slot = 837;
 
         public const string ContractId = "G9083.VC-RH-PROFILER_SETTINGS_DRAWER.drawtargets-text-reuse.v1";
 

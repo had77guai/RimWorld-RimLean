@@ -103,7 +103,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8022.D6.2.recttrigger-things-of-def-live-list-cache.v1";
-        private const int Slot = 690;
+        private const int Slot = 688;
 
         public const string ContractDescription =
             "安全阀：仅在 1.7 实测形态（ExplosionAffectCell codeSize=804 / 实例 void 5 参 / " +

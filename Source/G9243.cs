@@ -37,7 +37,7 @@ namespace RimLean
     public static class G9243
     {
         public static ModuleState State;
-        private const int Slot = 793;
+        private const int Slot = 791;
         public const string ContractId = "G9243.VC-RH-BUILDING_ZONE_INSPECT_STRING.art-inspect-memo.v1";
         public const string ContractDescription =
             "承载  ExactKey：Assembly-CSharp::RimWorld.Building_Art::GetInspectString@0x0600A8A4。\n" +
@@ -248,8 +248,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(ref string __result)
+        private static void Postfix(ref string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!shadowPending) return;
             shadowPending = false;
             shadowChecks++;

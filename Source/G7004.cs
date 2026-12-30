@@ -53,7 +53,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 探针槽位：Slot=manifest 行号(410)，四槽计数点见 PrefMeshDirty/PrefDesignationAt/PrefGetFirstMineable（Probe.S2SlotsReady 门控）。
-        private const int Slot = 409;
+        private const int Slot = 407;
 
         public const string ContractId = "G7004.D1.5.00041.fog-unfog-batch-coalesce.v1";
 
@@ -125,9 +125,12 @@ namespace RimLean
         {
             public readonly Dictionary<IntVec3, int> Mineable = new Dictionary<IntVec3, int>();
             public readonly Dictionary<IntVec3, Designation> MineDesig = new Dictionary<IntVec3, Designation>();
-            // ⚠ 注意：初值必须 false。读档走 DesignationManager.ExposeData→IndexDesignation，
-            //   不经过 AddDesignation 补丁 ⇒ 镜像为空；只有经 EnsureMirror 从宿主 AllDesignations 重建成功后才置 true。
-            public bool Trusted = false;
+            // TB-137 独立双标志：初值必须 false。读档走 DesignationManager.ExposeData→IndexDesignation，
+            //   不经过 AddDesignation 补丁 ⇒ 指派镜像为空；ThingGrid 注册面在读档/迟到创建时同样可能未被钩子完整覆盖
+            //   ⇒ 可挖计数不可直接信。两面各自经 EnsureMirror 全量重建成功后才分别置真；
+            //   任一未真 ⇒ 对应前缀一律放行原体（fail-open），绝不吐假 null/假指派。
+            public bool DesigTrusted = false;
+            public bool MineableTrusted = false;
         }
 
         private sealed class PendingItem
@@ -286,6 +289,13 @@ namespace RimLean
                 return "G7004 anchor fail: MapDrawer 的 Map 型字段形态漂移（要求唯一且名为 map）。";
             if (!MapFieldShapeOk(typeof(DesignationManager)))
                 return "G7004 anchor fail: DesignationManager 的 Map 型字段形态漂移（要求唯一且名为 map）。";
+            // TB-137 重建面形状：Map.thingGrid 与 ThingGrid.ThingsAt 签名漂移即 Block（不装 ⇒ 原版原样）。
+            FieldInfo tgField = AccessTools.Field(typeof(Map), "thingGrid");
+            if (tgField == null || tgField.FieldType != typeof(ThingGrid))
+                return "G7004 anchor fail: Map.thingGrid 字段形态漂移（TB-137 重建面），Block.";
+            MethodInfo thingsAt = AccessTools.Method(typeof(ThingGrid), "ThingsAt", new Type[] { typeof(IntVec3) });
+            if (thingsAt == null || thingsAt.ReturnType != typeof(IEnumerable<Thing>))
+                return "G7004 anchor fail: ThingGrid.ThingsAt 形态漂移（TB-137 重建面），Block.";
             if (AccessTools.Method(typeof(MapDrawer), SyntheticMember, Type.EmptyTypes) != null)
                 return "G7004 anchor fail: 合成成员命中，探针自检失败。";
             return null;
@@ -299,39 +309,97 @@ namespace RimLean
             return st;
         }
 
-        // ⚠ 注意：镜像懒重建。读档后（或任何未捕获的宿主变更后）首次查询时，
-            //   从宿主权威集合 DesignationManager.AllDesignations 过滤 Mine 指派重建 MineDesig（同格重复只留首个，
-            //   与 DesignationAt 返回集合首个匹配的语义一致）；遍历/读取任一环失败 ⇒ 返回 false，调用方放行原体，绝不吐假 null。
-            private static bool EnsureMirror(Map map, MapState st)
+        // TB-137 镜像懒重建（双面独立可信）：读档后（或任何未捕获的宿主变更后）首次查询时，
+        //   指派面从宿主权威集合 DesignationManager.AllDesignations 过滤 Mine 指派重建 MineDesig（同格重复只留首个，
+        //   与 DesignationAt 返回集合首个匹配的语义一致）；可挖面同步全扫 map.thingGrid 按格重建 Mineable 计数。
+        //   两面各自完整成功才置各自标志；任一环失败不置位，调用方按面放行原体，绝不吐假 null/假指派。
+        private static bool EnsureMirror(Map map, MapState st)
+        {
+            if (st == null || map == null) return false;
+            if (st.DesigTrusted && st.MineableTrusted) return true;
+            if (!st.DesigTrusted) RebuildMineDesignations(map, st);
+            if (!st.MineableTrusted) RebuildMineableCounts(map, st);
+            return st.DesigTrusted && st.MineableTrusted;
+        }
+
+        private static bool RebuildMineDesignations(Map map, MapState st)
+        {
+            try
             {
-                if (st == null || map == null) return false;
-                if (st.Trusted) return true;
-                try
+                DesignationManager dm = map.designationManager;
+                if (dm == null) return false;
+                List<Designation> all = dm.AllDesignations;
+                if (all == null) return false;
+                st.MineDesig.Clear();
+                for (int i = 0; i < all.Count; i++)
                 {
-                    DesignationManager dm = map.designationManager;
-                    if (dm == null) return false;
-                    List<Designation> all = dm.AllDesignations;
-                    if (all == null) return false;
-                    st.MineDesig.Clear();
-                    for (int i = 0; i < all.Count; i++)
-                    {
-                        Designation d = all[i];
-                        if (d == null) continue;
-                        DesignationDef def;
-                        try { def = d.def; } catch (Exception e) { Probe.ReportException(Slot, "G7004", e); continue; }
-                        if (!IsMine(def)) continue;
-                        IntVec3 c;
-                        try { c = d.target.Cell; } catch (Exception e) { Probe.ReportException(Slot, "G7004", e); continue; }
-                        if (!st.MineDesig.ContainsKey(c)) st.MineDesig[c] = d;
-                    }
-                    st.Trusted = true;
-                    return true;
+                    Designation d = all[i];
+                    if (d == null) continue;
+                    DesignationDef def;
+                    try { def = d.def; } catch (Exception e) { Probe.ReportException(Slot, "G7004", e); return false; }
+                    if (!IsMine(def)) continue;
+                    IntVec3 c;
+                    try { c = d.target.Cell; } catch (Exception e) { Probe.ReportException(Slot, "G7004", e); return false; }
+                    if (!st.MineDesig.ContainsKey(c)) st.MineDesig[c] = d;
                 }
-                catch (Exception)
-                {
-                    return false;
-                }
+                st.DesigTrusted = true;
+                return true;
             }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        // TB-137 可挖计数重建：全扫 map.thingGrid 每格物件，同一 Thing 只计一次（多格占位按占用矩形逐格计入，
+        //   与 Register 钩子 AddMineable 同口径）；先建临时表整表成功才替换并置标志，中途任一异常整面作废不置位。
+        // 谓词取超集：IsMineableThing（类型谓词或 def.mineable），宁多计放行原体，绝不漏计误回 null。
+        private static bool RebuildMineableCounts(Map map, MapState st)
+        {
+            try
+            {
+                ThingGrid grid = map.thingGrid;
+                if (grid == null) return false;
+                Dictionary<IntVec3, int> temp = new Dictionary<IntVec3, int>();
+                HashSet<Thing> seen = new HashSet<Thing>();
+                for (int x = 0; x < map.Size.x; x++)
+                {
+                    for (int z = 0; z < map.Size.z; z++)
+                    {
+                        IntVec3 cell = new IntVec3(x, 0, z);
+                        foreach (Thing th in grid.ThingsAt(cell))
+                        {
+                            if (th == null || !seen.Add(th)) continue;
+                            if (!IsMineableThing(th)) continue;
+                            CellRect rect = GenAdj.OccupiedRect(th);
+                            foreach (IntVec3 c in rect)
+                            {
+                                if (!GenGrid.InBounds(c, map)) continue;
+                                int n;
+                                temp.TryGetValue(c, out n);
+                                temp[c] = n + 1;
+                            }
+                        }
+                    }
+                }
+                st.Mineable.Clear();
+                foreach (KeyValuePair<IntVec3, int> kv in temp) st.Mineable[kv.Key] = kv.Value;
+                st.MineableTrusted = true;
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static bool IsMineableThing(Thing th)
+        {
+            if (th == null) return false;
+            if (th is Mineable) return true;
+            ThingDef def = th.def;
+            return def != null && def.mineable;
+        }
 
         private static bool IsMine(DesignationDef def)
         {
@@ -410,7 +478,8 @@ namespace RimLean
                 if (!IsMine(def)) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 Map map = MapOfManager(__instance);
                 MapState st = StateOf(map);
-                if (st == null || !EnsureMirror(map, st)) { if (meter) ModuleProbe.Miss(Slot); return true; }
+                EnsureMirror(map, st);
+                if (st == null || !st.DesigTrusted) { if (meter) ModuleProbe.Miss(Slot); return true; } // TB-137：指派面未完整重建前放行原体
                 Designation known;
                 if (st.MineDesig.TryGetValue((IntVec3)__args[0], out known))
                 {
@@ -446,7 +515,8 @@ namespace RimLean
                 if (__args == null || __args.Length < 1 || !(__args[0] is IntVec3)) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 Map map = __args.Length >= 2 ? __args[1] as Map : null;
                 MapState st = StateOf(map);
-                if (st == null || !EnsureMirror(map, st)) { if (meter) ModuleProbe.Miss(Slot); return true; }
+                EnsureMirror(map, st);
+                if (st == null || !st.MineableTrusted) { if (meter) ModuleProbe.Miss(Slot); return true; } // TB-137：可挖面未完整重建前一律放行原体，绝不凭空回 null
                 int n;
                 if (!st.Mineable.TryGetValue((IntVec3)__args[0], out n)) n = 0;
                 if (n <= 0)
@@ -470,6 +540,7 @@ namespace RimLean
         private static void PrefDeregister(object[] __args)
         {
             deregWasSpawned = false;
+            if (State == null || !Gate.CanUse(State)) return;
             if (__args == null || __args.Length < 1) return;
             Thing th = __args[0] as Thing;
             if (th == null) return;
@@ -514,6 +585,7 @@ namespace RimLean
 
         private static void PostAddDesignation(object[] __args)
         {
+            if (State == null || !Gate.CanUse(State)) return;
             try
             {
                 if (__args != null && __args.Length >= 1)
@@ -528,6 +600,7 @@ namespace RimLean
 
         private static void PostRemoveDesignation(object[] __args)
         {
+            if (State == null || !Gate.CanUse(State)) return;
             try
             {
                 if (__args != null && __args.Length >= 1)
@@ -555,8 +628,7 @@ namespace RimLean
             if (th == null) return;
             try
             {
-                ThingDef def = th.def;
-                if (def == null || !def.mineable) return;
+                if (!IsMineableThing(th)) return; // TB-137：与重建面同谓词（类型谓词或 def.mineable 超集），保 Trusted 计数可由钩子续维护
                 Map map = th.Map;
                 MapState st = StateOf(map);
                 if (st == null) return;

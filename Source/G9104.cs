@@ -63,7 +63,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=模块清单行号（659）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 658;
+        private const int Slot = 656;
         public const string ContractId = "G9104.TooltipUtility.shot-calculation-tip-cache.v1";
         public const string ContractDescription =
             "承载 Verse.TooltipUtility::ShotCalculationTipString(Thing)@0x06003243（实测 codeSize=473 / 154 条指令 / 静态方法 / 1 形参 target）。\n"

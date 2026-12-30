@@ -127,7 +127,7 @@ namespace RimLean
         private static int served, hits, misses, faults, blockedPath;
 
         // ★ 探针槽位：Slot=模块清单行号(368)，在双 Prefix（FindBestFuel/FindAllFuel 单次消费记忆前缀）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 367;
+        private const int Slot = 365;
 
         public static void Bind(ModuleState state) { State = state; }
 

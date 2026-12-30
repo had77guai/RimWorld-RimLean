@@ -53,7 +53,7 @@ namespace RimLean
     public static class G9313
     {
         public static ModuleState State;
-        private const int Slot = 682;
+        private const int Slot = 680;
 
         public const string ContractId = "G9313.Waylith.material-layout-extract.v1";
 

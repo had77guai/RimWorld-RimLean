@@ -216,7 +216,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针：Slot = 模块清单行号（587）；打点见 Prefix（Entered=入口 / Fallback=未启用回落原版 / Hit=命中跳过原方法 / Miss=尝试未命中走原版；异常 catch 路径不计）。
-        private const int Slot = 586;
+        private const int Slot = 584;
         public const string ContractId = "G9135.Caravan.inspect-string-memo.v1";
         public const string ContractDescription =
             "承载 RimWorld.Planet.Caravan::GetInspectString@0x0600E1DF（当前版本 codeSize=1405 / 472 条指令 / 实例方法 / 0 形参 / 返回 string）。\n"
@@ -703,8 +703,9 @@ if (m == null || m.Name != member) continue;
         }
 
         // 只读记账：不写 __result、不写宿主状态。
-        private static void Postfix(Caravan __instance, ref string __result)
+        private static void Postfix(Caravan __instance, ref string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!hasPending) return;
             hasPending = false;
             try

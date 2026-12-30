@@ -91,7 +91,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(614），四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 613;
+        private const int Slot = 611;
 
         public const string ContractId = "G9263.CompPsychicRitualSpot.inspect-string-memo.v1";
 
@@ -318,9 +318,9 @@ namespace RimLean
             MethodInfo post = typeof(G9263).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
             if (post == null || post.ReturnType != typeof(void)) return "G9263 Postfix 方法签名异常";
             ParameterInfo[] qq = post.GetParameters();
-            if (qq.Length != 3 || qq[0].ParameterType != typeof(CompPsychicRitualSpot) || qq[1].ParameterType != typeof(string).MakeByRefType()
-                || qq[2].ParameterType != typeof(PendingState))
-                return "G9263 Postfix 形参形态异常（要求 CompPsychicRitualSpot __instance, ref string __result, PendingState __state）";
+            if (qq.Length != 4 || qq[0].ParameterType != typeof(CompPsychicRitualSpot) || qq[1].ParameterType != typeof(string).MakeByRefType()
+                || qq[2].ParameterType != typeof(PendingState) || qq[3].ParameterType != typeof(bool) || qq[3].Name != "__runOriginal")
+                return "G9263 Postfix 形参形态异常（要求 CompPsychicRitualSpot __instance, ref string __result, PendingState __state, bool __runOriginal）";
             return null;
         }
 
@@ -741,8 +741,9 @@ if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
         }
 
         // 只读落账：不写 __result、不写宿主状态。
-        private static void Postfix(CompPsychicRitualSpot __instance, ref string __result, PendingState __state)
+        private static void Postfix(CompPsychicRitualSpot __instance, ref string __result, PendingState __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state == null || __instance == null) return;
             if (!ReferenceEquals(__state.Instance, __instance)) return;
             try

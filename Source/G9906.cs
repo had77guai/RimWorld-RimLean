@@ -19,7 +19,7 @@ namespace RimLean
     public static class G9906
     {
         public static ModuleState State;
-        private const int Slot = 896;
+        private const int Slot = 894;
         public const string ContractId = "G9906.D9.5.workgiver-tmpusedlabels-contains.v1";
         public const string ContractDescription =
             "改什么：GetWorkGiverOption 尾部用 tmpUsedLabels.Any(used => used == menuOption.Label) 判重，Any 枚举 HashSet 并分配闭包委托。\n" +

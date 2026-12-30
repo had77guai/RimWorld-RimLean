@@ -51,7 +51,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=模块清单行号（809）；打点位置见本模块替换函数决策路径（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 808;
+        private const int Slot = 806;
         public const string ContractId = "G9012.Rendering.WarnTypeMismatch.dedup.v1";
         public const string ContractDescription =
             "承载 Waylith::Waylith.Rendering.DrawPropertySpanLookup::WarnTypeMismatch(int,DrawPropertyType,DrawPropertyType)@0x060008A2 "

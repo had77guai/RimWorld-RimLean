@@ -20,7 +20,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（810）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 809;
+        private const int Slot = 807;
         public const string ContractId = "G9015.VC-RH-FRAME_PROFILER_WINDOW.alloc-tail-memo.v1";
         public const string ContractDescription =
             "承载  ExactKey: Assembly-CSharp::Verse.ProfilerUI.Window_FrameProfiler::AppendAllocTail(StringBuilder,long,int,int,int,int,long)@0x06003F30。\n" +
@@ -52,6 +52,7 @@ namespace RimLean
         [ThreadStatic] private static bool capturePending;
 
         private static long hits, misses, recorded, fallbacks;
+        private static long negCtlExceptions; // Validate 负对照专用计数：与 Probe 运行期异常槽彻底隔离（见 ReportResolveFailure）
 
         // 诊断去重：同一 (token, site, 异常类型) 只记首条（T11-A §5-B），防 Validate 循环里异常刷爆日志。
         private static readonly HashSet<string> resolveDiagSeen = new HashSet<string>(StringComparer.Ordinal);
@@ -240,6 +241,13 @@ namespace RimLean
                 string msg = "[RimLean] G9015 resolve-fail token=0x" + token.ToString("X8", CultureInfo.InvariantCulture) + " site=" + site + " ex=" + exType;
                 try { Log.Message(msg); } catch (Exception) { }
             }
+            if (site == "negctl182")
+            {
+                // ★ 预期负对照（无效 token 必然解析失败）：只记本模块负对照计数，绝不写 Probe 运行期异常槽；
+                //   否则 Validate 跑一次即把主行异常计数污染为 1（Prefix 未被调、calls=0 时尤为误导）。真实运行期异常（Prefix/Postfix catch）仍如实走 Probe。
+                negCtlExceptions++;
+                return;
+            }
             Probe.ReportException(Slot, "G9015", e);
         }
 
@@ -282,8 +290,9 @@ namespace RimLean
         // =====================================================================
         // Postfix：原方法跑完后把它的真实尾段文本记进缓存（不自行推算）
         // =====================================================================
-        private static void Postfix(StringBuilder __0, long __1, int __2, int __3, int __4, int __5, long __6, int __state)
+        private static void Postfix(StringBuilder __0, long __1, int __2, int __3, int __4, int __5, long __6, int __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state < 0 || !capturePending) return;
             capturePending = false;
             try
@@ -317,12 +326,13 @@ namespace RimLean
             kCulture = null;
             capturePending = false;
             hits = misses = recorded = fallbacks = 0;
+            negCtlExceptions = 0;
         }
 
         public static string Report()
         {
             return "G9015 命中=" + hits + "｜未命中=" + misses + "｜已登记=" + recorded +
-                   "｜故障回落=" + fallbacks + "｜缓存=" + (cacheValid ? cachedLen + "字符" : "空");
+                   "｜故障回落=" + fallbacks + "｜缓存=" + (cacheValid ? cachedLen + "字符" : "空") + "｜负对照异常=" + negCtlExceptions;
         }
     }
 }

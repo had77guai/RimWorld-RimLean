@@ -37,7 +37,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针：Slot=727（manifest 行号）；打点见 CachedTranslateCapitalize（Transpiler 注入的运行时替换体）（Entered=入口 / Fallback=guard 假放行原版 / Hit=生效 / Miss=尝试未生效；异常 catch 路径不计）。
-        private const int Slot = 727;
+        private const int Slot = 725;
         public const string ContractId = "G9302.DialogNamePawn.TranslateCapitalize.v1";
         public const string ContractDescription =
             "承载 ExactKey Assembly-CSharp::Verse.Dialog_NamePawn::.ctor(Pawn,NameFilter,NameFilter,Dictionary<NameFilter,List<string>>,string,string,string,string)@0x06003417 的构造期固定译文面（按当前程序集 IL 实读）：构造体内 9 个 Translator.Translate(string) 调用点后均跟 stloc.0、ldloc.s 0、TaggedString.CapitalizeFirst 三指令，涉及 10 个固定 key（Cancel、Accept、Mother、Father、RenamePerson、RenameAnimal、RenameMech、Randomize、Suggested、Gender）。转译器只把每处 Translate 的 call 操作数原地换成本模块助手 CachedTranslateCapitalize 并删后三指令，栈效果（进 string、出 TaggedString）与消费点一致；RenameAnimal 与 RenameMech 两路汇合于同一调用点，汇合标签留在替换点、助手按栈顶 key 分流。本模块完整覆盖上述 9 点：助手以五元指纹（activeLanguage 引用、defaultLanguage 引用、双语言 dataIsLoaded、Prefs.DevMode）守卫有界字典缓存终串（TaggedString），任一变整表重建；无活动语言时逐次回落原版（含原版日志面），模块未激活或入参空时同样回落原版。范围外不覆盖：体内另 2 处 GenText.CapitalizeFirst(string) 不在本目标面，pawn 动态描述（Formatted、父母关系、KindLabelIndefinite）不入缓存、原样构造。若与全局 Translate 记忆化模块同装，命中收益重叠但本助手未命中仍逐字走原链计算，语义独立。安全阀：Validate 自校准（五指令模式数须等于 Translate 调用总数且局部槽 0 类型为 TaggedString）不合即不挂载、零改动；转译器锚点或标签结构不合时整方法回原指令；助手任何异常回落 Translator.Translate(key).CapitalizeFirst 原链。残留风险：语言表在同引用实例上原地改写且 dataIsLoaded 不变时指纹查不出，与 G532 同一判据；宿主正常切换或重载语言走新实例引用，不受影响。";

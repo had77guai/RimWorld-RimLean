@@ -80,7 +80,7 @@ namespace RimLean
 
         private static long memoHits, memoMisses, faults;
         // ★ RimLean 特敏探针：Slot=manifest 0 基行号（290）；打点在本模块补丁决策方法自身内（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 290;
+        private const int Slot = 288;
 
         // ── 帧级记忆（单值，不需要字典：谓词与消息实例无关）──
         private static bool memoValid;      // 是否已有本帧条目

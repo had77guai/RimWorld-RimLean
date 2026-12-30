@@ -129,7 +129,7 @@ namespace RimLean
         }
 
         private static int hits, misses, faults, rebuilds;
-        private const int Slot = 102;
+        private const int Slot = 100;
         private static Dictionary<Enum, Enum[]> s_resultCache;
         private static Dictionary<Type, SingleBit[]> s_singleBitCache;
 

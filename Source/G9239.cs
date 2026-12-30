@@ -58,7 +58,7 @@ namespace RimLean
     public static class G9239
     {
         public static ModuleState State;
-        private const int Slot = 766;
+        private const int Slot = 764;
 
         public const string ContractId = "G9239.VC-RH-ALERT_LABEL_EXPLANATION_BUILD.meathunger-explain-memo.v1";
 
@@ -241,8 +241,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Alert_MeatHunger __instance, string __state, ref TaggedString __result)
+        private static void Postfix(Alert_MeatHunger __instance, string __state, ref TaggedString __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state == null || __instance == null) return;
             try
             {
@@ -376,11 +377,12 @@ namespace RimLean
             if (post == null || !post.IsStatic || post.ReturnType != typeof(void))
                 return "G9239 Postfix 方法缺失或签名异常";
             ParameterInfo[] qps = post.GetParameters();
-            if (qps.Length != 3
+            if (qps.Length != 4
                 || qps[0].ParameterType != typeof(Alert_MeatHunger) || qps[0].Name != "__instance"
                 || qps[1].ParameterType != typeof(string) || qps[1].Name != "__state"
-                || qps[2].ParameterType != typeof(TaggedString).MakeByRefType() || qps[2].Name != "__result")
-                return "G9239 Postfix 形参异常：须 (Alert_MeatHunger __instance, string __state, ref TaggedString __result)";
+                || qps[2].ParameterType != typeof(TaggedString).MakeByRefType() || qps[2].Name != "__result"
+                || qps[3].ParameterType != typeof(bool) || qps[3].Name != "__runOriginal")
+                return "G9239 Postfix 形参异常：须 (Alert_MeatHunger __instance, string __state, ref TaggedString __result, bool __runOriginal)";
 
             // ── 负对照：伪造方法名必须解析不到 ──
             if (AccessTools.Method(typeof(Alert_MeatHunger), "GetExplanation_G9239_FABRICATED", Type.EmptyTypes, null) != null)

@@ -45,7 +45,7 @@ namespace RimLean
     public static class G9247
     {
         public static ModuleState State;
-        private const int Slot = 675;
+        private const int Slot = 673;
         public const string ContractId = "G9247.VC-RH-BUILDING_ZONE_INSPECT_STRING.growthvat-memo.v1";
         public const string ContractDescription =
             "承载  ExactKey Assembly-CSharp::RimWorld.Building_GrowthVat::GetInspectString@0x0600ADC2。" +
@@ -330,9 +330,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Building_GrowthVat __instance, string __result, Pending __state)
+        private static void Postfix(Building_GrowthVat __instance, string __result, Pending __state, bool __runOriginal)
         {
-            if (State == null || !State.Active) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__instance == null) return;
             try
             {

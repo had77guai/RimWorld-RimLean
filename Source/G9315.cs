@@ -23,7 +23,7 @@ namespace RimLean
     //       Groups["array"].Success → LogError(插值串) 且 hasErrors |= 返回值；
     
     
-    //       resourceSlot 计数（原体算了但从不被读，无可观测副作用）；
+    //       resourceSlot 按确认纳入的非 Sampler 条目顺序递增（Sampler 传 -1），与宿主原体逐项一致；
     
     
     
@@ -47,7 +47,7 @@ namespace RimLean
     public static class G9315
     {
         public static ModuleState State;
-        private const int Slot = 890;
+        private const int Slot = 888;
 
         public const string ContractId = "G9315.Waylith.extract-texture-slots.v1";
 
@@ -160,6 +160,7 @@ namespace RimLean
 
             int slotBase = slots != null ? slots.Count : 0;
             bool errBase = hasErrors;
+            int resourceSlot = 0;
             try
             {
                 for (Match m = materialTextureRegex.Match(source); m.Success; m = m.NextMatch())
@@ -184,7 +185,9 @@ namespace RimLean
                         ? (MaterialTextureKind)2
                         : (type.StartsWith("texture", StringComparison.Ordinal) ? (MaterialTextureKind)1 : (MaterialTextureKind)0);
 
-                    int textureST = -1;
+                    // 与宿主原体同位取值：确认纳入的条目中 Sampler 传 -1，其余按序递增；
+                    // 此行之前已被布局过滤跳过的条目不计入序号。
+                    int textureST = kind == MaterialTextureKind.Sampler ? -1 : resourceSlot++;
                     string name = m.Groups[gName].Value;
                     string comment;
                     if (!textureComments.TryGetValue(name, out comment) || comment == null)

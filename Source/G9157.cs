@@ -21,7 +21,7 @@ namespace RimLean
     public static class G9157
     {
         public static ModuleState State;
-        private const int Slot = 667;
+        private const int Slot = 665;
         public const string ContractId = "G9157.Need.GetTipStringMemo.v1";
         public const string ContractDescription =
             "承载 ExactKey Assembly-CSharp::RimWorld.Need::GetTipString@0x06008667: 以 ConditionalWeakTable<Need, CachedTip> 按实例缓存已构建提示串并提前返回; 版本戳=(def 引用与描述串, pawn 引用, 与 GenText.ToStringPercent 浮点阶跃逐位一致的百分比显示桶, trait/gene/ideo/hediff 胜出来源引用及 ideo 名/hediff LabelCap 串, activeLanguage 引用, DevMode, 标题色), 任一变化即回落原生构建; string 不可变且调用方均为瞬时 UI 读取, 不入存档; 任意异常回落原生执行。";
@@ -365,8 +365,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(Need __instance, string __result, object __state)
+        private static void Postfix(Need __instance, string __result, object __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state == null || __result == null) return;
             try
             {

@@ -66,7 +66,7 @@ namespace RimLean
     public static class G912
     {
         public static ModuleState State;
-        private const int Slot = 139;
+        private const int Slot = 137;
         // ★ RimLean 探针：Slot=manifest行号140；计数形态（Entered 入口 / guard 不通过记 Fallback / Hit 生效 / Miss 未生效，catch 不计）。
         public const string ContractId = "G912.A0.cheap-category-before-flammable.v1";
         public const string ContractDescription =

@@ -132,7 +132,7 @@ namespace RimLean
         private static WidgetRow slot;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(649)，打点见 Reuse（Probe.S2SlotsReady 门控）。
-        private const int Slot = 648;
+        private const int Slot = 646;
         public static void Bind(ModuleState state) { State = state; }
 
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }

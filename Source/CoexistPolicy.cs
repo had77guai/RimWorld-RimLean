@@ -633,11 +633,15 @@ namespace RimLean
                 return Finish(BlockVerdict(CoexistCodes.BLOCK_UNCLASSIFIED, null, prof, p, trail.ToString(), false));
             }
 
-            // A1. 观测面
+            // A1. 观测面（P102-B-CP-01：早期放行前须证明纯观测；不满足则落入 B/D 门继续判定）
             if (isWatchOnly && HasFlag(flags, CoexistFlags.IgnoreWatchOnlyPassive))
             {
-                trail.Append("A1✓");
-                return Finish(AllowVerdict(CoexistCodes.ALLOW_WATCH_ONLY_IGNORED, prof, p, trail.ToString(), false));
+                if (IsProvenPureObserver(p, ch))
+                {
+                    trail.Append("A1✓");
+                    return Finish(AllowVerdict(CoexistCodes.ALLOW_WATCH_ONLY_IGNORED, prof, p, trail.ToString(), false));
+                }
+                trail.Append("A1✗");
             }
 
             // B1. 动态 / 自有发码程序集
@@ -1170,6 +1174,25 @@ namespace RimLean
         private static bool HasFlag(CoexistFlags flags, CoexistFlags bit)
         {
             return (flags & bit) != 0;
+        }
+
+        /// <summary>P102-B-CP-01：A1 早期放行专用纯观测证明（全部取现行画像字段，fail-closed）。
+        /// 任一维度不成立即返回 false，由调用方继续走 B/D 门，不在此处直接拦截。</summary>
+        private static bool IsProvenPureObserver(ForeignPatchProfile p, PatchChannel ch)
+        {
+            if (p == null || ch == PatchChannel.Transpiler || ch == PatchChannel.Unknown) return false;
+            // 分析完整且非动态/不透明（与 B1–B4 同口径）
+            if (p.Status != AnalysisStatus.Complete) return false;
+            if (p.IsDynamic || p.IsOwnGeneratedAssembly || p.IsItselfPatched) return false;
+            if (p.HasOpaqueCall || p.CalleeBudgetExceeded || p.HasUnresolvedTokens) return false;
+            if (p.CallsHarmonyOrReflection || p.HasUnattributedWrite) return false;
+            // 无写（含结果、ref/out、原版状态、自身状态、集合变更、未归属写）
+            if (HasAnyWrite(p) || p.WritesSaveIdentity || p.CapturesVanillaReference) return false;
+            if (p.CallsVanillaMutators || p.CallsRng) return false;
+            // 无跳原、无结果篡改、无异常改写
+            if (p.CanSkipOriginal || p.WritesResult || p.WritesRefOrOutArgs) return false;
+            if (p.HasCatchOrFilterOrFaultEh || p.HasBranchIntoHandler) return false;
+            return true;
         }
 
         /// <summary>HasAnyWrite 本地等价实现（DESIGN §4.5 末段；单一事实源归 ForeignPatchProfile，W4 应对齐同口径）。</summary>

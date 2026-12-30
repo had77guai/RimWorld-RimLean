@@ -56,7 +56,7 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
   <RimLean.UI.Action.AllOff.Label>全部关闭</RimLean.UI.Action.AllOff.Label>
   <RimLean.UI.Action.AllOff.Tip>把全部模块的启用表清空（不改动急停标记）；所有模块立即卸载并恢复原版计算。</RimLean.UI.Action.AllOff.Tip>
   <RimLean.UI.Action.ReleaseKill.Label>解除急停</RimLean.UI.Action.ReleaseKill.Label>
-  <RimLean.UI.Action.ReleaseKill.Tip>清除急停标记并删除哨兵文件，使模块恢复按原启用表挂载。仅在急停生效时可点。</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.Action.ReleaseKill.Tip>清除急停标记并写盘（仅限无哨兵文件时）；哨兵存在时请手动删除哨兵文件。重启游戏后生效；不承诺运行期热卸载已挂载模块。仅在急停生效时可点。</RimLean.UI.Action.ReleaseKill.Tip>
   <RimLean.UI.DebugForce.Exit.Label>退出开发者强制模式</RimLean.UI.DebugForce.Exit.Label>
   <RimLean.UI.DebugForce.Enter.Label>开发者强制模式（无保护）</RimLean.UI.DebugForce.Enter.Label>
   <RimLean.UI.DebugForce.Exit.Tip>立即退出开发者强制模式，并按原冲突/锚点规则恢复降级与卸载。</RimLean.UI.DebugForce.Exit.Tip>
@@ -86,7 +86,6 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
   <RimLean.UI.Tip.R06>A0默认关：原同步完整资源账，204 tick 原扫；结构/公开字典变化原扫；关闭前先对账。8 图，每图 256 组/32768 储格/65536 物件出现/4096 Def。</RimLean.UI.Tip.R06>
   <RimLean.UI.Tip.R22>A0默认关：原种植协程类型位置索引，原序/回调/随机保持；每类8个List、每List最多65536项；关闭清位置表。</RimLean.UI.Tip.R22>
   <RimLean.UI.Tip.R12>A0默认关：仅原组件查询的完整RuntimeType二元关系；8192对加最近槽，原Def/组件字段/循环现读，未知Type原路。</RimLean.UI.Tip.R12>
-  <RimLean.UI.Tip.R07>A2默认关：清扫只负责短期普通失败的等待，最多 29 游戏 tick；可少建闲逛 Job，普通选择与随机轨迹可能改变；原硬事件继续，关闭后恢复原扫描。</RimLean.UI.Tip.R07>
   <RimLean.UI.Tip.R15>A0默认关：只在原 GC 通知时做同批记忆的稳定清理，不改保留集合；64 至 65536 项的私有缓冲，默认顺序后端，关闭时释放派生引用。</RimLean.UI.Tip.R15>
   <RimLean.UI.Tip.R09>A0默认关：把改写点上移到技能追踪器的一次集中调用，只改道其中唯一一处；trait、午夜与升级降级仍走原版。基因兼容闸：探到有外部补丁在改技能衰减（如安装了该类基因），本模块整条让路、交还原链。</RimLean.UI.Tip.R09>
   <RimLean.UI.Tip.R03>A0默认关：改在寻路主循环入口直读引擎当帧权威脏格集（8个只读前缀，脏格只来自直读、通知点降为计量与结构变更探测），只采集不发布增量、原版全量照跑；8图，脏格超4096或超全图八分之一即整表作废，无整表快照。</RimLean.UI.Tip.R03>
@@ -126,13 +125,8 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
   <RimLean.UI.Letter.ReadyTitle>边缘性能已就绪</RimLean.UI.Letter.ReadyTitle>
   <RimLean.UI.Letter.ReadyBody>默认采用均衡预设。输入或执行合同失效时恢复原计算，原因可在Mod设置查看；HUD和细粒度计量默认关闭。</RimLean.UI.Letter.ReadyBody>
   <RimLean.UI.Notice.GuidedWriteFailed>引导状态写入失败：{0}</RimLean.UI.Notice.GuidedWriteFailed>
-  <RimLean.UI.Dialog.PresetWarnAll>说明：你选择的是「全部启用(带护栏)」，除默认档外也会尝试启用实验项及高开销模块；冲突仲裁、IL校验与异常自动回退保护依然全量生效。</RimLean.UI.Dialog.PresetWarnAll>
-  <RimLean.UI.Dialog.PresetConfirmHead>预设「{0}」共请求 {1} 个模块（预计生效 {2} 个）。
-其中有 {3} 个行为等价/安全兜底优化模块的运行合同尚未授权。</RimLean.UI.Dialog.PresetConfirmHead>
-  <RimLean.UI.Dialog.PresetConfirmAsk>是否一次性授权这些合同并立即应用该预设？</RimLean.UI.Dialog.PresetConfirmAsk>
   <RimLean.UI.Notice.PresetAppliedWithConsent>{0}：已授权并请求 {1}，预计生效 {2}（本帧应用后回读实际状态）。</RimLean.UI.Notice.PresetAppliedWithConsent>
   <RimLean.UI.Notice.PresetCancelled>已取消预设「{0}」，当前配置保持不变。</RimLean.UI.Notice.PresetCancelled>
-  <RimLean.UI.Dialog.PresetConfirmTitle>边缘性能：原序 - 预设启用确认</RimLean.UI.Dialog.PresetConfirmTitle>
   <RimLean.UI.Notice.PresetApplied>{0}：已请求 {1}，预计生效 {2}（本帧应用后回读实际状态）。</RimLean.UI.Notice.PresetApplied>
   <RimLean.UI.Dialog.DebugForceConfirm>警告：是否仅在本次游戏进程开启「开发者强制模式」？
 
@@ -144,19 +138,18 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
   <RimLean.UI.Dialog.DebugForceConfirmTitle>边缘性能：原序 - 开发者强制模式确认</RimLean.UI.Dialog.DebugForceConfirmTitle>
   <RimLean.UI.Notice.DebugForceExited>已退出开发者强制模式；软冲突/锚点模块将在本帧恢复降级并卸载。</RimLean.UI.Notice.DebugForceExited>
   <RimLean.UI.Notice.SettingsSaved>设置已保存；模块状态在本帧Update更新。</RimLean.UI.Notice.SettingsSaved>
-  <RimLean.UI.Notice.SettingsSaveFailed>保存设置失败，已恢复原值：{0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.SettingsSaveFailed>保存设置失败，盘面状态可能未更新（内存已恢复原值）：{0}</RimLean.UI.Notice.SettingsSaveFailed>
   <RimLean.UI.Notice.ProbeBlockedByKill>急停生效期间不允许开启特敏探针采集：请先「解除急停」。</RimLean.UI.Notice.ProbeBlockedByKill>
   <RimLean.UI.Notice.ProbeOn>采集已开启：全局必采项开始写 JSONL，路径见诊断输出的 jsonl=。</RimLean.UI.Notice.ProbeOn>
   <RimLean.UI.Notice.ProbeOff>采集已关闭：逐帧只剩一次静态 bool 分支，无文件写入。</RimLean.UI.Notice.ProbeOff>
-  <RimLean.UI.Notice.ProbeSaveFailed>保存采集开关失败，已恢复原值：{0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.ProbeSaveFailed>保存采集开关失败，盘面状态可能未更新（内存已恢复原值）：{0}</RimLean.UI.Notice.ProbeSaveFailed>
   <RimLean.UI.Notice.AllOffDone>已清空全部模块启用表：所有模块卸载、恢复原版计算（未改动急停标记，需要时可再开）。</RimLean.UI.Notice.AllOffDone>
   <RimLean.UI.Kill.NotTriggered>急停：未触发</RimLean.UI.Kill.NotTriggered>
-  <RimLean.UI.Kill.Active>急停：已生效（全部模块已卸载）</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.Active>急停：已生效（重启后才解除；运行期不热卸载）</RimLean.UI.Kill.Active>
   <RimLean.UI.Kill.IncludesBit>· 含急停标记</RimLean.UI.Kill.IncludesBit>
   <RimLean.UI.Kill.IncludesSentinel>· 含哨兵文件</RimLean.UI.Kill.IncludesSentinel>
   <RimLean.UI.Notice.KillNotActive>急停未触发，无需解除。</RimLean.UI.Notice.KillNotActive>
-  <RimLean.UI.Notice.KillReleased>急停已解除（标记已清除{0}）；模块将按原启用表在本帧重新挂载。</RimLean.UI.Notice.KillReleased>
-  <RimLean.UI.Notice.KillReleasedSentinelRemoved>，哨兵文件已删除</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleased>急停标记已清除并写盘；请重启游戏后生效（运行期已挂载模块不会热卸载）。</RimLean.UI.Notice.KillReleased>
   <RimLean.UI.Notice.KillReleaseFailed>解除急停失败：{0}</RimLean.UI.Notice.KillReleaseFailed>
   <RimLean.UI.Notice.KillReleaseFailedSentinel>（若哨兵文件仍在，请手动删除 {0}）</RimLean.UI.Notice.KillReleaseFailedSentinel>
   <RimLean.UI.Notice.ConfigExported>配置已导出：{0}</RimLean.UI.Notice.ConfigExported>
@@ -179,4 +172,83 @@ TPS 由 HUD 自测（每秒用游戏 tick 增量重算），不依赖 G1；关�
   <RimLean.UI.Notice.LogsCleared>已清空 {0} 个本模组日志文件（失败 {1} 个）；目录中其它文件未触碰。</RimLean.UI.Notice.LogsCleared>
   <RimLean.UI.Notice.LogsOpenFailed>无法打开日志目录：{0}</RimLean.UI.Notice.LogsOpenFailed>
   <RimLean.UI.Notice.LogsOpened>已打开日志目录：{0}</RimLean.UI.Notice.LogsOpened>
+  <RimLean.UI.Dialog.BatchConsentTitle>新模块启用确认（待确认 {0} 项）</RimLean.UI.Dialog.BatchConsentTitle>
+  <RimLean.UI.Dialog.BatchConsentAlreadyApproved>本次请求中有 {0} 个模块已获授权，将直接启用，不再重复确认。</RimLean.UI.Dialog.BatchConsentAlreadyApproved>
+  <RimLean.UI.Dialog.BatchConsentExplain>标红模块启用后行为将与原版不同，包括可能延迟（如 R01、G2184）与原版缺陷修复（VBF01、VBF02）。请逐条查看详情后再决定。弱等价模块单列一组，不属于标红组。所有模块随时可在设置中关闭，立即恢复原版计算。导入配置不会绕过本确认。</RimLean.UI.Dialog.BatchConsentExplain>
+  <RimLean.UI.Dialog.BatchConsentGroupStrict>严格等价优化</RimLean.UI.Dialog.BatchConsentGroupStrict>
+  <RimLean.UI.Dialog.BatchConsentGroupWeak>弱等价——请阅读详情</RimLean.UI.Dialog.BatchConsentGroupWeak>
+  <RimLean.UI.Dialog.BatchConsentGroupVisible>行为将与原版不同</RimLean.UI.Dialog.BatchConsentGroupVisible>
+  <RimLean.UI.Dialog.BatchConsentRowDifferent>与原版不同</RimLean.UI.Dialog.BatchConsentRowDifferent>
+  <RimLean.UI.Button.BatchApproveAll>全部确认启用</RimLean.UI.Button.BatchApproveAll>
+  <RimLean.UI.Button.BatchStrictOnly>仅启用严格等价项</RimLean.UI.Button.BatchStrictOnly>
+  <RimLean.UI.Button.BatchCancel>取消</RimLean.UI.Button.BatchCancel>
+  <RimLean.UI.Notice.BatchKillBlocked>急停生效中，未处理任何启用请求。</RimLean.UI.Notice.BatchKillBlocked>
+  <RimLean.UI.Dialog.BatchDetailTitle>模块详情</RimLean.UI.Dialog.BatchDetailTitle>
+  <RimLean.UI.Dialog.BatchNoCatalog>该模块暂无目录说明。</RimLean.UI.Dialog.BatchNoCatalog>
+  <RimLean.UI.Button.ReauditButton>重新校验</RimLean.UI.Button.ReauditButton>
+  <RimLean.UI.Dialog.ReauditDone>重新校验完成。已禁用模块：{0} -&gt; {1}。</RimLean.UI.Dialog.ReauditDone>
+  <RimLean.UI.Notice.BatchImportCancelled>已取消导入，当前配置保持不变。</RimLean.UI.Notice.BatchImportCancelled>
+  <RimLean.UI.Coexist.ToggleLabel>智能共存判定（默认开）</RimLean.UI.Coexist.ToggleLabel>
+  <RimLean.UI.Coexist.ToggleTooltip>开启后会自动评估第三方补丁与本模组优化模块的兼容性，按需放行、拦截或让路；关闭后回退到既有行为。</RimLean.UI.Coexist.ToggleTooltip>
+  <RimLean.UI.Detail.CodeLabel>判定类别：{0}</RimLean.UI.Detail.CodeLabel>
+  <RimLean.UI.Detail.CoexistBlock>共存拦截</RimLean.UI.Detail.CoexistBlock>
+  <RimLean.UI.Detail.CoexistYield>共存让渡</RimLean.UI.Detail.CoexistYield>
+  <RimLean.UI.Detail.WaitingConsent>等待启用确认</RimLean.UI.Detail.WaitingConsent>
+  <RimLean.UI.ManualCleanup.Present>检测到手动清理类 Mod（{0}）：它与本 Mod 不做自动叠加清理；如需其清理功能，请手动操作后重启。</RimLean.UI.ManualCleanup.Present>
+  <RimLean.UI.Notice.CoexistOff>智能共存判定已关闭：共存判定回退到既有行为。</RimLean.UI.Notice.CoexistOff>
+  <RimLean.UI.Notice.CoexistOn>智能共存判定已开启。</RimLean.UI.Notice.CoexistOn>
+  <RimLean.UI.Notice.CoexistSaveFailed>共存开关保存失败，盘面状态可能未更新（内存已恢复原值）：{0}</RimLean.UI.Notice.CoexistSaveFailed>
+  <RimLean.UI.Status.CoexistBlock>【共存拦截】</RimLean.UI.Status.CoexistBlock>
+  <RimLean.UI.Status.CoexistYield>【共存让渡】</RimLean.UI.Status.CoexistYield>
+  <RimLean.UI.Preset.SummaryLine>{0}：请求 {1}｜实生效 {2}｜拦截 {3}{4}</RimLean.UI.Preset.SummaryLine>
+  <RimLean.UI.Preset.ReasonYieldTarget>同靶让渡给 {0}（{1}）</RimLean.UI.Preset.ReasonYieldTarget>
+  <RimLean.UI.Preset.ReasonClosureUnconverged>依赖/冲突闭包在迭代上限内未收敛</RimLean.UI.Preset.ReasonClosureUnconverged>
+  <RimLean.UI.Preset.ReasonDepBlocked>依赖模块被硬门剔除</RimLean.UI.Preset.ReasonDepBlocked>
+  <RimLean.UI.Preset.ReasonYield>同靶让渡</RimLean.UI.Preset.ReasonYield>
+  <RimLean.UI.Preset.ReasonNotSelected>未入选</RimLean.UI.Preset.ReasonNotSelected>
+  <RimLean.UI.Preset.ReasonWaitingConsent>等待启用确认（合同 {0}）</RimLean.UI.Preset.ReasonWaitingConsent>
+  <RimLean.UI.Preset.MismatchCounts>T0预计={0} T1实测={1}</RimLean.UI.Preset.MismatchCounts>
+  <RimLean.UI.Preset.ExportFailed>结果文件导出失败：{0}</RimLean.UI.Preset.ExportFailed>
+  <RimLean.UI.N13.LetterTitle>边缘性能：GPU算力未被使用</RimLean.UI.N13.LetterTitle>
+  <RimLean.UI.N13.LetterBody>这台机器的显卡在硬件层面支持 GPU 纹理流水线，但本次启动的游戏进程读数为：
+  官方读数 Verse.UnityData.ComputeShadersSupported = {0}
+  SystemInfo.supportsComputeShaders            = {1}
+  显卡={2}｜显存={3}MB｜厂商ID={4}｜集显判定={5}
+  本进程命令行中存在 -disable-compute-shaders = {6}
+
+官方判据为四项同时成立：硬件支持、显存大于 5000MB、非集显、命令行未指定该参数。本机前三项均满足，第四项为 {6}，因此官方读数落在 False，纹理烘焙走的是「从渲染目标回读纹理」这条 CPU 分支。
+
+【本模块不告诉你该怎么改】该参数由启动器拼装命令行时带入，它能不能被移除、移除的入口在哪，取决于你的启动方式与游戏版本，本模块没有验证过，也无权断言。
+若你想自己确认，可在 RimWorld 根目录查启动脚本（Steam 快捷方式属性里的「目标」一栏、以及游戏根目录下的 version.dll / winmm.dll 等 shim），或对比加与不加该参数时的启动日志。
+
+【收益的计量范围，如实说明】本次官方日志中 8 次「GPU Readback from RenderTexture to Texture2D」合计 770.929 毫秒 —— 这是这一条分支自身的耗时，不是总加载时间。参数若被移除后总加载时间减少多少，端到端未实测，本模块不承诺任何提速数字，也不代劳修改任何启动配置。改与不改由您决定；不改则游戏保持原样，本模块此后不再提醒。</RimLean.UI.N13.LetterBody>
+  <RimLean.UI.N13.VerdictEnabled>GPU纹理流水线已启用，本模块无事可做</RimLean.UI.N13.VerdictEnabled>
+  <RimLean.UI.N13.VerdictMismatch>归因不明：复刻算式与官方读数对不上</RimLean.UI.N13.VerdictMismatch>
+  <RimLean.UI.N13.VerdictRecoverable>可恢复的浪费：硬件达标但被启动参数关掉</RimLean.UI.N13.VerdictRecoverable>
+  <RimLean.UI.N13.VerdictParamNoHardware>参数关掉且硬件未达官方门槛，去掉参数也不会恢复</RimLean.UI.N13.VerdictParamNoHardware>
+  <RimLean.UI.N13.VerdictHardwareBelow>硬件未达官方门槛（支持={0} 显存={1}MB 集显={2}），不是参数问题</RimLean.UI.N13.VerdictHardwareBelow>
+  <RimLean.UI.N13.VerdictDetectFailed>检测失败：{0}</RimLean.UI.N13.VerdictDetectFailed>
+  <RimLean.UI.N13.ValidatePolicy>N13要求G0合同政策v2</RimLean.UI.N13.ValidatePolicy>
+  <RimLean.UI.N13.ValidateHost>N13游戏二进制版本未认证</RimLean.UI.N13.ValidateHost>
+  <RimLean.UI.N13.Report>N13 帧={0}｜检测={1}｜发信={2}｜延迟发信={3}｜故障={4}｜槽[进入={5} 命中={6} 未命中={7} 回退={8}]</RimLean.UI.N13.Report>
+  <RimLean.UI.N13.Diagnostics>N13 裁决={0}｜官方ComputeShadersSupported={1}｜硬件支持={2}｜显存={3}MB｜厂商ID={4}｜集显判定={5}｜带参数={6}｜算式一致={7}｜可恢复浪费={8}｜已告知={9}｜持久化失败={10}｜待发信={11}｜帧={12}｜检测={13}｜发信={14}｜延迟发信={15}｜故障={16}｜挂载补丁=0</RimLean.UI.N13.Diagnostics>
+  <RimLean.UI.Notice.ConsentWriteBackoff>上次保存未成功，退避期内暂不弹出确认窗，请稍后重试。</RimLean.UI.Notice.ConsentWriteBackoff>
+  <RimLean.UI.Notice.ConsentWriteError>同意写入未恢复：盘面可能未更新（{0}）。请勿反复确认，稍后重试或重启游戏。</RimLean.UI.Notice.ConsentWriteError>
+  <RimLean.UI.Notice.ConsentLastRemoved>上次批量确认实际剔除 {0} 项。</RimLean.UI.Notice.ConsentLastRemoved>
+  <RimLean.UI.Notice.ConsentOpenFailed>确认窗打开失败：{0}</RimLean.UI.Notice.ConsentOpenFailed>
+  <RimLean.UI.Notice.KillSentinelManualRemove>急停哨兵仍在：请手动删除 {0} 后重启游戏；本页不会自动删除该文件，也不会在运行期热卸载已挂载模块。</RimLean.UI.Notice.KillSentinelManualRemove>
+  <RimLean.UI.Dialog.ReauditIncomplete>重新校验未完整完成：{0}</RimLean.UI.Dialog.ReauditIncomplete>
+  <RimLean.UI.Notice.BootFailed>启动初始化失败：部分模块未挂载。请查看日志中的 RimLean 错误，修复后重启游戏。</RimLean.UI.Notice.BootFailed>
+  <RimLean.UI.Notice.PresetAppliedStrictRemoved>{0}：已保存；实际剔除 {1} 项，启用 {2} 项。</RimLean.UI.Notice.PresetAppliedStrictRemoved>
+  <RimLean.UI.Notice.ImportAppliedStrictRemoved>导入已保存；实际剔除 {0} 项，启用 {1} 项。</RimLean.UI.Notice.ImportAppliedStrictRemoved>
+  <RimLean.UI.Risk.Low>低</RimLean.UI.Risk.Low>
+  <RimLean.UI.Risk.Mid>中</RimLean.UI.Risk.Mid>
+  <RimLean.UI.Risk.Caution>注意</RimLean.UI.Risk.Caution>
+  <RimLean.UI.Risk.Experiment>实验</RimLean.UI.Risk.Experiment>
+  <RimLean.UI.BenchmarkAB>A/B 测速（约 85 秒）</RimLean.UI.BenchmarkAB>
+  <RimLean.UI.BenchmarkCategories>分类测速（约 115 秒）</RimLean.UI.BenchmarkCategories>
+  <RimLean.UI.BenchmarkStop>停止测速</RimLean.UI.BenchmarkStop>
+  <RimLean.UI.BenchmarkRunning>测速运行中：{0}</RimLean.UI.BenchmarkRunning>
+  <RimLean.UI.BenchmarkUnavailable>测速不可用：游戏未在运行。</RimLean.UI.BenchmarkUnavailable>
+  <RimLean.UI.PureReset>纯净重置（严格等价推荐，关探针）</RimLean.UI.PureReset>
 </LanguageData>

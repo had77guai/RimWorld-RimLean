@@ -98,7 +98,7 @@ namespace RimLean
         // ★ S2-2·B3-A 计量轴。Slot = manifest 行号 46（R20），从 ModuleProbe.Manifest[] 顺序实数得出。
         //   ⚠ `Rent` / `Return` **不单独插桩**：它们只在 RentSlot / Finalizer 内部被调用，
         //   在里面打点会把同一次分配计两次（`Return` 更是从 Finalizer 内部调的）。
-        private const int Slot = 46;
+        private const int Slot = 45;
 
         // 借出主核私有单槽。返回 null 表示本次仍走原版 new 数组——这是本模块唯一的失败方向，
         // 且失败路径与原版完全同形（现场新建长度 1 的数组），不改语义。

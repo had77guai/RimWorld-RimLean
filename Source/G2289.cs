@@ -116,7 +116,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针槽位 Slot=278（模块清单第 278 行）；本前缀无门控守卫，不适用 fallback 计数。
-        private const int Slot = 278;
+        private const int Slot = 276;
         public const string ContractId = "G2289.D9.1.labelcacheheight-sidecache.v1";
 
         private const int SideLimit = 4096;
@@ -252,6 +252,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            if (!Gate.CanUse(State)) { return true; }
             if (renderLabel) { if (meter) ModuleProbe.Miss(Slot); paintPassthrough++; return true; }   // ⛔ 绝不在要画画的分支短路
             if (forceInvalidation) { if (meter) ModuleProbe.Miss(Slot); return true; }
             if (label == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
@@ -279,8 +280,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(ref Rect rect, string label, bool renderLabel, bool forceInvalidation)
+        private static void Postfix(ref Rect rect, string label, bool renderLabel, bool forceInvalidation, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (label == null) return;
             try
             {
@@ -302,6 +304,7 @@ namespace RimLean
 
         private static void PostfixClear()
         {
+            if (!Gate.CanUse(State)) return;
             try { Side.Clear(); Order.Clear(); }
             catch (Exception e) { Probe.ReportException(Slot, "G2289", e); guarded++; }
         }

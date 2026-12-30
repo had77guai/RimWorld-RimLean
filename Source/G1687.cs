@@ -198,7 +198,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ 槽位探针：Slot=manifest 行号(206)，四个槽位的真实分支见 Prefix。
-        private const int Slot = 205;
+        private const int Slot = 203;
 
         // ── Targets ────────────────────────────────────────────────────────────
         public static MethodBase[] Targets()

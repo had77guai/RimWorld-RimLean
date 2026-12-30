@@ -83,7 +83,7 @@ Validate 只做静态锚点校验（codeSize=...、签名、memories 字段、�
 
         private static long calls, hits, faults;
         // ★ RimLean 探针：Slot=manifest 行号(520)，四槽打点见替换方法 MemRemoveAt（Probe.S2SlotsReady 门控）。
-        private const int Slot = 520;
+        private const int Slot = 518;
 
         public static void Bind(ModuleState state) { State = state; }
 

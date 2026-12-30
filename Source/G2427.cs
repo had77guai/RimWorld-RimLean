@@ -102,7 +102,7 @@ namespace RimLean
     public static class G2427
     {
         public static ModuleState State;
-        private const int Slot = 334;
+        private const int Slot = 332;
         public const string ContractId = "G2427.D9.5.floatmenu-canreserveandreach-buildmemo.v1";
 
         public const string ContractDescription =

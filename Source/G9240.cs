@@ -52,7 +52,7 @@ namespace RimLean
     public static class G9240
     {
         public static ModuleState State;
-        private const int Slot = 555;
+        private const int Slot = 553;
 
         public const string ContractId = "G9240.RimWorld.Alert_NeedAnomalyProject.GetExplanation.memo.v1";
 
@@ -164,13 +164,15 @@ namespace RimLean
                 return "G9240 Prefix 第三参必须是 out PendingState __state（逐调用传递快照，禁静态 pending 单槽）";
             if (postfixMethod == null) return "G9240 Postfix 方法缺失";
             ParameterInfo[] qp = postfixMethod.GetParameters();
-            if (qp.Length != 3) return "G9240 Postfix 形参个数异常：期望 3（含 __state），实得 " + qp.Length;
+            if (qp.Length != 4) return "G9240 Postfix 形参个数异常：期望 4（含 __state 与 __runOriginal），实得 " + qp.Length;
             if (qp[0].Name != "__instance" || qp[0].ParameterType != typeof(Alert_NeedAnomalyProject))
                 return "G9240 Postfix 首参必须是 Alert_NeedAnomalyProject __instance";
             if (qp[1].Name != "__result" || qp[1].ParameterType != typeof(TaggedString))
                 return "G9240 Postfix 次参必须是 TaggedString __result";
             if (qp[2].Name != "__state" || qp[2].ParameterType != typeof(PendingState))
                 return "G9240 Postfix 第三参必须是 PendingState __state（与 Prefix 的 out 形参同型）";
+            if (qp[3].Name != "__runOriginal" || qp[3].ParameterType != typeof(bool))
+                return "G9240 Postfix 第四参必须是 bool __runOriginal（命中短路）";
             int codeSize;
             string sha;
             string err;
@@ -229,8 +231,9 @@ namespace RimLean
 
         // 只读 Postfix：只把原版刚算出的结果连同当时的键回填，从不改业务态、不写 __result。
         [HarmonyPostfix]
-        private static void Postfix(Alert_NeedAnomalyProject __instance, TaggedString __result, PendingState __state)
+        private static void Postfix(Alert_NeedAnomalyProject __instance, TaggedString __result, PendingState __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state == null) return;
             if (__instance == null) return;
             try

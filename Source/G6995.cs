@@ -160,7 +160,7 @@ namespace RimLean
         private static int resolved; // 0=untried 1=ok 2=failed
         private static string resolveDiagnostic = "";
         // ★ 模块计量探针：Slot=Manifest 行号(404)，四个计数槽的分支见各补丁方法。
-        private const int Slot = 403;
+        private const int Slot = 401;
         private static long hits, cacheHits, rebuilds, scanned, fallbacks, faults;
 
         private static readonly List<Building> EmptyBuildings = new List<Building>();

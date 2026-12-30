@@ -107,7 +107,7 @@ namespace RimLean
 
         private static long hits, misses, faults, fastRemoves, fallbackRemoves, guardHits;
         // ★ RimLean 探针：Slot=469（模块清单行号），各计数槽的真实分支见 RemoveFast（Transpiler 织入的替身方法）。
-        private const int Slot = 469;
+        private const int Slot = 467;
 
         public static void Bind(ModuleState state) { State = state; }
 

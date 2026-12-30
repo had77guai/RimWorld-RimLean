@@ -1,7 +1,7 @@
 
 
 
-// 复刻范围: 两分支(VersionsInRange 枚举 / GetDirectories 枚举)与尾部根目录两步逐项同序; 任一异常回落原版。
+// 复刻范围: 宿主两分支逐项同序(有定义版本走版本+default 循环并直接返回, 否则目录枚举+Common/根目录尾); 任一异常回落原版。
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,7 +19,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针槽号 763，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 762;
+        private const int Slot = 760;
         public const string ContractId = "G9227.ModContentPack.AllLoadFolders.v1";
         public const string ContractDescription =
             "Verse.ModContentPack::AllLoadFolders(string,ModLoadFolders)@0x06001974; " +
@@ -200,14 +200,15 @@ namespace RimLean
                 if (foldersForVersionField == null || versionsInRangeString == null)
                 { if (meter) ModuleProbe.Miss(Slot); return true; }
                 List<string> result = new List<string>();
+                // 宿主分支1: loadFolders != null 且 DefinedVersions 非空 -> 版本循环 + default 循环后直接返回, 绝不穿透目录枚举尾部。
                 if (loadFolders != null)
                 {
                     var fv = foldersForVersionField.GetValue(loadFolders)
                         as Dictionary<string, List<LoadFolder>>;
-                    if (fv == null) { if (meter) ModuleProbe.Miss(Slot); return true; } // 原版 DefinedVersions 在此 NRE, 交回落透传同等异常
+                    if (fv == null) { if (meter) ModuleProbe.Miss(Slot); return true; } // 宿主 DefinedVersions() 对 null 字典取 Keys 会 NRE, 回落原版透传同等异常
                     if (fv.Count > 0)
                     {
-                        // 收益点: 直枚举 Keys(消 ToList 中间表; Dictionary 枚举序即插入序, ToList 保序, 等价) + 按 Count 预分配
+                        // 收益点: 直枚举 Keys(消 DefinedVersions 的 ToList 中间表; 枚举期不改字典, 与 ToList 保序等价) + 按 Count 预分配
                         List<(Version, string)> filtered = new List<(Version, string)>(fv.Count);
                         foreach (string verStr in fv.Keys)
                         {
@@ -215,33 +216,37 @@ namespace RimLean
                             if (VersionControl.TryParseVersionString(verStr, out ver))
                                 filtered.Add((ver, verStr));
                         }
-                        // 注: 此处不加 folders==null 护栏——当前 FoldersForVersion 缺键返 null 且原版无条件 GetEnumerator,
-                        // 加护栏会把原版应抛的异常吞成静默跳过(语义不等价); 保持直枚举, 异常由 catch 回落原版同等抛出。
+                        // 版本循环与宿主同形: FoldersForVersion(版本键) 无 null 护栏(键来自 fv.Keys, 缺键为 null 时异常回落同等抛出)。
                         foreach ((Version, string) item in VersionsInRangeOf(filtered))
                         {
                             List<LoadFolder> folders = loadFolders.FoldersForVersion(item.Item2);
                             foreach (LoadFolder lf in folders)
                                 AddFolder(result, Path.Combine(rootDir, lf.folderName));
                         }
+                        // default 循环与宿主同形: 先判 null 再枚举("default" 键可缺席, 缺席时宿主跳过而非抛)。
+                        List<LoadFolder> defFolders = loadFolders.FoldersForVersion("default");
+                        if (defFolders != null)
+                        {
+                            foreach (LoadFolder lf in defFolders)
+                                AddFolder(result, Path.Combine(rootDir, lf.folderName));
+                        }
+                        __result = result;
+                        hits++;
+                        if (meter) ModuleProbe.Hit(Slot);
+                        return false;
                     }
-                    List<LoadFolder> defFolders = loadFolders.FoldersForVersion("default");
-                    foreach (LoadFolder lf in defFolders)
-                        AddFolder(result, Path.Combine(rootDir, lf.folderName));
                 }
-                else
+                // 宿主分支2(穿透尾): loadFolders == null 或 DefinedVersions 为空 -> 目录枚举 + CommonFolder 门 + 根目录, 与宿主尾部逐项同序。
+                DirectoryInfo[] dirInfos = new DirectoryInfo(rootDir).GetDirectories();
+                List<(Version, string)> dirs = new List<(Version, string)>(dirInfos.Length);
+                foreach (DirectoryInfo d in dirInfos)
                 {
-                    DirectoryInfo[] dirInfos = new DirectoryInfo(rootDir).GetDirectories();
-                    List<(Version, string)> dirs = new List<(Version, string)>(dirInfos.Length);
-                    foreach (DirectoryInfo d in dirInfos)
-                    {
-                        Version ver;
-                        if (VersionControl.TryParseVersionString(d.Name, out ver))
-                            dirs.Add((ver, d.FullName));
-                    }
-                    foreach ((Version, string) item in VersionsInRangeOf(dirs))
-                        AddFolder(result, item.Item2);
+                    Version ver;
+                    if (VersionControl.TryParseVersionString(d.Name, out ver))
+                        dirs.Add((ver, d.FullName));
                 }
-                // 尾部两步: CommonFolder 子路径经 Directory.Exists 门后 Add, 根目录无条件 Add
+                foreach ((Version, string) item in VersionsInRangeOf(dirs))
+                    AddFolder(result, item.Item2);
                 string common = Path.Combine(rootDir, ModContentPack.CommonFolderName);
                 if (Directory.Exists(common)) AddFolder(result, common);
                 AddFolder(result, rootDir);

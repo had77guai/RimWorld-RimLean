@@ -74,7 +74,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针槽位：模块清单第 813 行；打点位置见本模块补丁（Entered=入口 / Fallback=放行原版 / Hit=生效 / Miss=未生效；异常路径不计）。
-        private const int Slot = 812;
+        private const int Slot = 810;
 
         public const string ContractId = "G9018.A0.frame-profiler-alloc-jump-path-cache.v1";
         public const string ContractDescription =

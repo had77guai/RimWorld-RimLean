@@ -170,7 +170,7 @@ namespace RimLean
         private static readonly Dictionary<Key, string> Cache = new Dictionary<Key, string>(KeyCmp.Instance);
         private static long calls, hits, misses, faults;
         // Probe slot 538: sampled in Prefix (gated by Probe.S2SlotsReady).
-        private const int Slot = 537;
+        private const int Slot = 535;
 
         private sealed class Key
         {
@@ -298,8 +298,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn pawn, Pawn fromPOV, string __result, bool __state)
+        private static void Postfix(Pawn pawn, Pawn fromPOV, string __result, bool __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!__state) return;
             if (State == null) return;
             if (!Gate.CanUse(State)) return;

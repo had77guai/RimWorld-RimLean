@@ -156,7 +156,7 @@ namespace RimLean
         private static long rewrites, nops, faults, checkedThoughts, positives, negatives;
 
         // ★ RimLean 性能探针：Slot=478，打点见 Reduce（Probe.S2SlotsReady 门控）。
-        private const int Slot = 478;
+        private const int Slot = 476;
         public static void Bind(ModuleState state) { State = state; }
 
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }
@@ -259,6 +259,10 @@ namespace RimLean
             if (first == 0f) { if (meter) ModuleProbe.Miss(Slot); return null; }
 
             // 蓄水池循环：其后每个过滤元素（含零权重与归零负权重）都调一次 Rand.Range，结果 >= first 才替换。
+            // ★TB-230 改判留痕（2026-12-28 宿主复核）：GenCollection.TryRandomElementByWeight 枚举器分支
+            //   在定位首个正权元素后直接进入后续循环头先执行 MoveNext，首个正权元素不存在二次 Range；
+            //   单一正权元素时零次 Range。原审条目漏读循环头误判首元素被重处理；按其字面加二次 Range
+            //   会使 first 翻倍且多耗 1 次 Rand（破坏严格等价），故不加，本段与宿主行为逐项一致。
             while (idx < n)
             {
                 if (!included[idx]) { idx++; continue; }

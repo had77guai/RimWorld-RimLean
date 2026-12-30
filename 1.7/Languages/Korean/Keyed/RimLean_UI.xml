@@ -55,7 +55,7 @@
   <RimLean.UI.Action.AllOff.Label>모두 끄기</RimLean.UI.Action.AllOff.Label>
   <RimLean.UI.Action.AllOff.Tip>모든 모듈의 활성화 표를 비웁니다(비상 정지 비트는 제외); 모든 모듈을 즉시 언로드하고 원래 계산으로 복원합니다.</RimLean.UI.Action.AllOff.Tip>
   <RimLean.UI.Action.ReleaseKill.Label>비상정지 해제</RimLean.UI.Action.ReleaseKill.Label>
-  <RimLean.UI.Action.ReleaseKill.Tip>비상 정지 비트를 지우고 센티넬 파일을 삭제하여 모듈이 원래 활성화된 테이블에 따라 다시 마운트되도록 합니다. 비상 정지가 작동할 때만 클릭할 수 있습니다.</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.Action.ReleaseKill.Tip>킬 스위치 비트를 지우고 설정을 저장합니다(센티넬 파일이 없을 때만). 센티넬 파일이 있으면 직접 삭제하세요. 게임을 다시 시작한 후에 적용됩니다. 실행 중에 이미 로드된 모듈은 런타임에 핫 언로드되지 않습니다. 킬 스위치가 활성화된 경우에만 클릭할 수 있습니다.</RimLean.UI.Action.ReleaseKill.Tip>
   <RimLean.UI.DebugForce.Exit.Label>개발자 강제 모드 종료</RimLean.UI.DebugForce.Exit.Label>
   <RimLean.UI.DebugForce.Enter.Label>개발자 강제 모드(보호 없음)</RimLean.UI.DebugForce.Enter.Label>
   <RimLean.UI.DebugForce.Exit.Tip>즉시 개발자 강제 모드를 종료하고 원래 충돌/앵커 규칙에 따라 다운그레이드와 언로드를 복원합니다.</RimLean.UI.DebugForce.Exit.Tip>
@@ -84,7 +84,6 @@
   <RimLean.UI.Tip.R06>A0 기본 꺼짐: 원본 동기화 전체 리소스 원장, 204틱 원본 스캔; 구조/공개 딕셔너리 변경 시 원본 스캔; 끄기 전에 먼저 대조. 8개 맵, 맵마다 256개 그룹/32768개 저장 셀/65536개 오브젝트 출현/4096개 Def.</RimLean.UI.Tip.R06>
   <RimLean.UI.Tip.R22>A0 기본 꺼짐: 원본 재배 코루틴의 유형 위치 인덱스, 원본 순서/콜백/무작위 유지; 유형마다 8개 리스트, 리스트당 최대 65536개 항목; 끄면 위치 테이블을 비움.</RimLean.UI.Tip.R22>
   <RimLean.UI.Tip.R12>A0 기본 꺼짐: 원본 컴포넌트 쿼리의 전체 RuntimeType 이진 쌍만; 8192쌍 + 최근 슬롯, 원본 Def/컴포넌트 필드/루프는 즉시 읽기, 알 수 없는 Type은 원본 경로.</RimLean.UI.Tip.R12>
-  <RimLean.UI.Tip.R07>A2 기본 꺼짐: 단기 일반 실패 대기는 전담 정리 루틴이 처리, 최대 29 게임 틱; 유휴 배회 Job을 덜 생성할 수 있으며 일반 선택/무작위 경로가 바뀔 수 있음; 기존 하드 이벤트는 계속되고, 끄면 원본 스캔으로 복원.</RimLean.UI.Tip.R07>
   <RimLean.UI.Tip.R15>A0 기본 꺼짐: 원본 GC 통지가 알려 준 같은 배치의 메모리만 안정적으로 정리하며, 유지 집합은 변경하지 않음; 64~65536개 항목의 전용 버퍼, 기본 순서 백엔드, 끄면 파생 참조를 해제.</RimLean.UI.Tip.R15>
   <RimLean.UI.Tip.R09>A0 기본 꺼짐: 쓰기 지점을 스킬 추적기의 한 번의 집중 호출로 옮기며, 그중 유일한 한 곳만 수정; trait/자정/레벨업 다운그레이드는 여전히 원본 사용. 유전자 호환 게이트: 외부 패치가 스킬 감쇠를 수정하는 경우(예: 해당 유전자 모드 설치 시), 이 모듈 전체가 원래 체인에 양보.</RimLean.UI.Tip.R09>
   <RimLean.UI.Tip.R03>A0 기본 꺼짐: 경로 탐색 메인 루프 진입에서 엔진의 프레임 권위 더러운 셀 집합을 직접 읽음(8개 읽기 전용 접두사, 더러운 셀은 직접 읽기에서만 발생, 통지 지점은 계량 및 구조 변경 탐지로 축소), 증분만 수집하고 게시하지 않으며, 원본 전체 패스는 그대로 실행; 8개 맵, 더러운 셀이 4096을 넘거나 전체 맵의 1/8을 넘으면 전체 테이블 무효화, 전체 테이블 스냅샷 없음.</RimLean.UI.Tip.R03>
@@ -124,12 +123,8 @@
   <RimLean.UI.Letter.ReadyTitle>엣지 성능이 준비되었습니다</RimLean.UI.Letter.ReadyTitle>
   <RimLean.UI.Letter.ReadyBody>기본적으로 균형 프리셋을 사용합니다. 입력 또는 실행 계약이 실패하면 원래 계산으로 복원되며, 이유는 Mod 설정에서 확인할 수 있습니다; HUD와 세밀한 계량은 기본적으로 꺼져 있습니다.</RimLean.UI.Letter.ReadyBody>
   <RimLean.UI.Notice.GuidedWriteFailed>가이드 상태 쓰기 실패: {0}</RimLean.UI.Notice.GuidedWriteFailed>
-  <RimLean.UI.Dialog.PresetWarnAll>설명: 모두 활성화(가드레일 포함)를 선택하셨으며, 기본 설정 외에도 실험 항목 및 고비용 모듈을 활성화하려 시도합니다; 충돌 중재, IL 검증 및 예외 자동 폴백 보호는 여전히 전부 적용됩니다.</RimLean.UI.Dialog.PresetWarnAll>
-  <RimLean.UI.Dialog.PresetConfirmHead>프리셋 {0}이(가) 총 {1}개 모듈을 요청했습니다(예상 활성 {2}개). 그중 {3}개는 동작 등가/안전 폴백 최적화 모듈로, 실행 계약이 아직 승인되지 않았습니다.</RimLean.UI.Dialog.PresetConfirmHead>
-  <RimLean.UI.Dialog.PresetConfirmAsk>이 계약들을 한 번에 승인하고 즉시 이 설정을 적용하시겠습니까?</RimLean.UI.Dialog.PresetConfirmAsk>
   <RimLean.UI.Notice.PresetAppliedWithConsent>{0}: 권한이 부여되어 {1}을(를) 요청했습니다. 예상 활성 {2}개(이번 프레임 적용 후 실제 상태를 다시 읽습니다).</RimLean.UI.Notice.PresetAppliedWithConsent>
   <RimLean.UI.Notice.PresetCancelled>설정 '{0}'이(가) 취소되었으며, 현재 구성은 변경되지 않았습니다.</RimLean.UI.Notice.PresetCancelled>
-  <RimLean.UI.Dialog.PresetConfirmTitle>엣지 성능: 원래 순서 - 프리셋 사용 확인</RimLean.UI.Dialog.PresetConfirmTitle>
   <RimLean.UI.Notice.PresetApplied>{0}: {1}을(를) 요청했습니다. 예상 활성 {2}개(이번 프레임 적용 후 실제 상태를 다시 읽습니다).</RimLean.UI.Notice.PresetApplied>
   <RimLean.UI.Dialog.DebugForceConfirm>경고: 이번 게임 진행에서만 '개발자 강제 모드'를 켜시겠습니까?
 
@@ -141,19 +136,18 @@
   <RimLean.UI.Dialog.DebugForceConfirmTitle>엣지 성능: 원래 순서 - 개발자 강제 모드 확인</RimLean.UI.Dialog.DebugForceConfirmTitle>
   <RimLean.UI.Notice.DebugForceExited>개발자 강제 모드에서 종료되었습니다; 소프트 충돌/앵커 모듈은 이번 프레임에 다시 다운그레이드되어 언로드됩니다.</RimLean.UI.Notice.DebugForceExited>
   <RimLean.UI.Notice.SettingsSaved>설정이 저장되었습니다; 모듈 상태는 이번 프레임 Update에서 업데이트됩니다.</RimLean.UI.Notice.SettingsSaved>
-  <RimLean.UI.Notice.SettingsSaveFailed>설정 저장 실패, 원래 값으로 복원됨: {0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.SettingsSaveFailed>설정을 저장하지 못했습니다. 디스크 상태가 업데이트되지 않았을 수 있습니다(메모리 값은 복원됨): {0}</RimLean.UI.Notice.SettingsSaveFailed>
   <RimLean.UI.Notice.ProbeBlockedByKill>비상 정지가 유효한 동안에는 고감도 프로브 수집을 시작할 수 없습니다: 먼저 비상 정지 해제를 눌러 주세요.</RimLean.UI.Notice.ProbeBlockedByKill>
   <RimLean.UI.Notice.ProbeOn>수집이 시작됨: 전역 필수 항목이 JSONL 쓰기를 시작하며, 경로는 진단 출력의 jsonl=에서 확인할 수 있습니다.</RimLean.UI.Notice.ProbeOn>
   <RimLean.UI.Notice.ProbeOff>수집이 종료됨: 프레임별로 정적 bool 분기만 한 번 남았으며, 파일 쓰기 없음.</RimLean.UI.Notice.ProbeOff>
-  <RimLean.UI.Notice.ProbeSaveFailed>수집 스위치 저장 실패, 원래 값으로 복원됨: {0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.ProbeSaveFailed>프로브 토글을 저장하지 못했습니다. 디스크 상태가 업데이트되지 않았을 수 있습니다(메모리 값은 복원됨): {0}</RimLean.UI.Notice.ProbeSaveFailed>
   <RimLean.UI.Notice.AllOffDone>모든 모듈 활성화 표가 비워졌습니다: 모든 모듈이 제거되고, 원래 버전의 계산으로 복원되었습니다(긴급 정지 비트는 건드리지 않았으며, 필요할 경우 다시 켤 수 있습니다).</RimLean.UI.Notice.AllOffDone>
   <RimLean.UI.Kill.NotTriggered>비상 정지: 미발동</RimLean.UI.Kill.NotTriggered>
-  <RimLean.UI.Kill.Active>비상 정지: 이미 적용됨(모든 모듈 언로드됨)</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.Active>킬 스위치: 활성화됨(다시 시작한 후에만 해제; 런타임 중 핫 언로드 없음)</RimLean.UI.Kill.Active>
   <RimLean.UI.Kill.IncludesBit>· 비트 포함</RimLean.UI.Kill.IncludesBit>
   <RimLean.UI.Kill.IncludesSentinel>· 포함된 센티넬 파일</RimLean.UI.Kill.IncludesSentinel>
   <RimLean.UI.Notice.KillNotActive>비상 정지가 발동되지 않았습니다; 해제할 필요 없습니다.</RimLean.UI.Notice.KillNotActive>
-  <RimLean.UI.Notice.KillReleased>비상 정지가 해제되었습니다(비트 해제{0}); 모듈은 원래 활성화 목록에 따라 이번 프레임에 다시 장착됩니다.</RimLean.UI.Notice.KillReleased>
-  <RimLean.UI.Notice.KillReleasedSentinelRemoved>, 센티넬 파일 삭제됨</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleased>킬 스위치 비트를 지우고 저장했습니다. 게임을 다시 시작하면 적용됩니다(실행 중에 이미 로드된 모듈은 핫 언로드되지 않습니다).</RimLean.UI.Notice.KillReleased>
   <RimLean.UI.Notice.KillReleaseFailed>비상 정지 해제 실패: {0}</RimLean.UI.Notice.KillReleaseFailed>
   <RimLean.UI.Notice.KillReleaseFailedSentinel>(센티넬 파일이 여전히 있다면 {0}을(를) 수동으로 삭제하십시오)</RimLean.UI.Notice.KillReleaseFailedSentinel>
   <RimLean.UI.Notice.ConfigExported>구성이 내보내졌습니다: {0}</RimLean.UI.Notice.ConfigExported>
@@ -176,4 +170,83 @@
   <RimLean.UI.Notice.LogsCleared>본 mod 로그 파일 {0}개를 비웠습니다(실패 {1}개). 디렉토리의 다른 파일은 건드리지 않았습니다.</RimLean.UI.Notice.LogsCleared>
   <RimLean.UI.Notice.LogsOpenFailed>로그 디렉토리를 열 수 없습니다: {0}</RimLean.UI.Notice.LogsOpenFailed>
   <RimLean.UI.Notice.LogsOpened>로그 디렉토리가 열렸습니다: {0}</RimLean.UI.Notice.LogsOpened>
+  <RimLean.UI.Dialog.BatchConsentTitle>새 모듈 활성화 확인 (대기 중 {0}개)</RimLean.UI.Dialog.BatchConsentTitle>
+  <RimLean.UI.Dialog.BatchConsentAlreadyApproved>요청한 모듈 중 {0}개는 이미 승인되어 재확인 없이 활성화됩니다.</RimLean.UI.Dialog.BatchConsentAlreadyApproved>
+  <RimLean.UI.Dialog.BatchConsentExplain>빨간색 모듈은 활성화 후 바닐라와 다르게 동작합니다. 가능한 지연(예: R01, G2184), 바닐라 결함 수정(VBF01, VBF02) 등이 포함됩니다. 결정하기 전에 각 세부 정보를 확인하세요. 약한 동등성 모듈은 별도 그룹에 표시되며 빨간색 그룹에 포함되지 않습니다. 모든 모듈은 설정에서 언제든지 끌 수 있으며 즉시 바닐라 계산으로 복원됩니다. 설정을 가져와도 이 확인을 우회할 수는 없습니다.</RimLean.UI.Dialog.BatchConsentExplain>
+  <RimLean.UI.Dialog.BatchConsentGroupStrict>엄격히 동등한 최적화</RimLean.UI.Dialog.BatchConsentGroupStrict>
+  <RimLean.UI.Dialog.BatchConsentGroupWeak>약한 동등성 — 세부 정보를 읽어보세요</RimLean.UI.Dialog.BatchConsentGroupWeak>
+  <RimLean.UI.Dialog.BatchConsentGroupVisible>바닐라와 다르게 동작합니다</RimLean.UI.Dialog.BatchConsentGroupVisible>
+  <RimLean.UI.Dialog.BatchConsentRowDifferent>바닐라와 다름</RimLean.UI.Dialog.BatchConsentRowDifferent>
+  <RimLean.UI.Button.BatchApproveAll>모두 승인하고 활성화</RimLean.UI.Button.BatchApproveAll>
+  <RimLean.UI.Button.BatchStrictOnly>엄격 동등 항목만 활성화</RimLean.UI.Button.BatchStrictOnly>
+  <RimLean.UI.Button.BatchCancel>취소</RimLean.UI.Button.BatchCancel>
+  <RimLean.UI.Notice.BatchKillBlocked>비상 정지가 활성 상태라 활성화 요청이 처리되지 않았습니다.</RimLean.UI.Notice.BatchKillBlocked>
+  <RimLean.UI.Dialog.BatchDetailTitle>모듈 세부 정보</RimLean.UI.Dialog.BatchDetailTitle>
+  <RimLean.UI.Dialog.BatchNoCatalog>이 모듈에 대한 카탈로그 항목이 없습니다.</RimLean.UI.Dialog.BatchNoCatalog>
+  <RimLean.UI.Button.ReauditButton>지금 다시 검증</RimLean.UI.Button.ReauditButton>
+  <RimLean.UI.Dialog.ReauditDone>재검증이 완료되었습니다. 차단된 모듈: {0} -&gt; {1}.</RimLean.UI.Dialog.ReauditDone>
+  <RimLean.UI.Notice.BatchImportCancelled>가져오기가 취소되었습니다. 현재 설정은 변경되지 않았습니다.</RimLean.UI.Notice.BatchImportCancelled>
+  <RimLean.UI.Coexist.ToggleLabel>스마트 공존 판정(기본 켜짐)</RimLean.UI.Coexist.ToggleLabel>
+  <RimLean.UI.Coexist.ToggleTooltip>켜면 타사 패치와 본 모드의 최적화 모듈 간 호환성을 자동으로 평가하여 필요에 따라 허용, 차단 또는 양보합니다. 끄면 기존 동작으로 돌아갑니다.</RimLean.UI.Coexist.ToggleTooltip>
+  <RimLean.UI.Detail.CodeLabel>판정 범주: {0}</RimLean.UI.Detail.CodeLabel>
+  <RimLean.UI.Detail.CoexistBlock>공존 차단</RimLean.UI.Detail.CoexistBlock>
+  <RimLean.UI.Detail.CoexistYield>공존 양보</RimLean.UI.Detail.CoexistYield>
+  <RimLean.UI.Detail.WaitingConsent>활성화 확인 대기 중</RimLean.UI.Detail.WaitingConsent>
+  <RimLean.UI.ManualCleanup.Present>수동 정리 계열 모드({0})가 감지되었습니다. 본 모드와 자동으로 정리 기능을 겹치지 않습니다. 해당 정리 기능을 사용하려면 직접 조작한 뒤 다시 시작하세요.</RimLean.UI.ManualCleanup.Present>
+  <RimLean.UI.Notice.CoexistOff>스마트 공존 판정이 꺼졌습니다. 공존 판정은 기존 동작으로 돌아갑니다.</RimLean.UI.Notice.CoexistOff>
+  <RimLean.UI.Notice.CoexistOn>스마트 공존 판정이 켜졌습니다.</RimLean.UI.Notice.CoexistOn>
+  <RimLean.UI.Notice.CoexistSaveFailed>공존 토글을 저장하지 못했습니다. 디스크 상태가 업데이트되지 않았을 수 있습니다(메모리 값은 복원됨): {0}</RimLean.UI.Notice.CoexistSaveFailed>
+  <RimLean.UI.Status.CoexistBlock>【공존 차단】</RimLean.UI.Status.CoexistBlock>
+  <RimLean.UI.Status.CoexistYield>【공존 양보】</RimLean.UI.Status.CoexistYield>
+  <RimLean.UI.Preset.SummaryLine>{0}: 요청 {1}｜실제 활성 {2}｜차단 {3}{4}</RimLean.UI.Preset.SummaryLine>
+  <RimLean.UI.Preset.ReasonYieldTarget>동일 대상을 {0}에게 양보({1})</RimLean.UI.Preset.ReasonYieldTarget>
+  <RimLean.UI.Preset.ReasonClosureUnconverged>의존성/충돌 클로저가 반복 상한 안에 수렴하지 않았습니다</RimLean.UI.Preset.ReasonClosureUnconverged>
+  <RimLean.UI.Preset.ReasonDepBlocked>의존 모듈이 하드 게이트로 제거되었습니다</RimLean.UI.Preset.ReasonDepBlocked>
+  <RimLean.UI.Preset.ReasonYield>동일 대상 양보</RimLean.UI.Preset.ReasonYield>
+  <RimLean.UI.Preset.ReasonNotSelected>선택되지 않음</RimLean.UI.Preset.ReasonNotSelected>
+  <RimLean.UI.Preset.ReasonWaitingConsent>활성화 확인 대기 중(계약 {0})</RimLean.UI.Preset.ReasonWaitingConsent>
+  <RimLean.UI.Preset.MismatchCounts>T0 예상={0} T1 실측={1}</RimLean.UI.Preset.MismatchCounts>
+  <RimLean.UI.Preset.ExportFailed>결과 파일 내보내기 실패: {0}</RimLean.UI.Preset.ExportFailed>
+  <RimLean.UI.N13.LetterTitle>RimLean: GPU 연산이 사용되지 않음</RimLean.UI.N13.LetterTitle>
+  <RimLean.UI.N13.LetterBody>이 기기의 그래픽카드는 하드웨어 수준에서 GPU 텍스처 파이프라인을 지원하지만, 이번 실행의 게임 프로세스 측정값은 다음과 같습니다:
+  공식 측정값 Verse.UnityData.ComputeShadersSupported = {0}
+  SystemInfo.supportsComputeShaders            = {1}
+  그래픽카드={2}｜VRAM={3}MB｜제조사 ID={4}｜내장 그래픽 판정={5}
+  이 프로세스 명령줄에 -disable-compute-shaders 포함 = {6}
+
+공식 기준은 네 가지가 동시에 성립하는 것입니다. 하드웨어 지원, 5000MB 초과 VRAM, 내장 그래픽이 아닐 것, 명령줄에 해당 매개변수가 지정되지 않을 것. 이 기기는 앞의 세 가지를 모두 충족하지만 네 번째 항목은 {6}이므로 공식 측정값은 False가 되고, 텍스처 굽기는 렌더 타깃에서 텍스처를 다시 읽는 CPU 분기를 사용합니다.
+
+[본 모듈은 변경 방법을 알려주지 않습니다] 해당 매개변수는 런처가 명령줄을 조립할 때 추가됩니다. 제거할 수 있는지, 어디서 제거할 수 있는지는 실행 방식과 게임 버전에 따라 달라지며, 본 모듈은 이를 검증하지 않았고 단언할 권한도 없습니다.
+직접 확인하려면 RimWorld 루트 디렉터리의 실행 스크립트(Steam 바로 가기 속성의 대상란, 게임 루트의 version.dll / winmm.dll 같은 shim)를 확인하거나, 매개변수를 넣은 경우와 넣지 않은 경우의 시작 로그를 비교하세요.
+
+[효과 측정의 범위, 솔직히 말씀드립니다] 이번 공식 로그에서 8회의 GPU Readback from RenderTexture to Texture2D 합계가 770.929밀리초였습니다. 이는 해당 분기 자체의 시간이며 전체 로드 시간이 아닙니다. 매개변수를 제거하면 전체 로드 시간이 얼마나 줄어들지는 엔드투엔드로 실측하지 않았으며, 본 모듈은 속도 향상을 약속하지 않고 시작 설정 변경도 대신하지 않습니다. 변경 여부는 사용자의 결정입니다. 변경하지 않으면 게임은 그대로 유지되고 본 모듈이 다시 알리지 않습니다.</RimLean.UI.N13.LetterBody>
+  <RimLean.UI.N13.VerdictEnabled>GPU 텍스처 파이프라인이 활성화되어 있어 본 모듈이 할 일이 없습니다</RimLean.UI.N13.VerdictEnabled>
+  <RimLean.UI.N13.VerdictMismatch>원인 불명: 복제 산식이 공식 측정값과 일치하지 않습니다</RimLean.UI.N13.VerdictMismatch>
+  <RimLean.UI.N13.VerdictRecoverable>복구 가능한 낭비: 하드웨어 요건을 충족하지만 시작 매개변수로 꺼져 있습니다</RimLean.UI.N13.VerdictRecoverable>
+  <RimLean.UI.N13.VerdictParamNoHardware>매개변수로 꺼져 있고 하드웨어가 공식 기준에 미달하여 매개변수를 제거해도 복구되지 않습니다</RimLean.UI.N13.VerdictParamNoHardware>
+  <RimLean.UI.N13.VerdictHardwareBelow>하드웨어가 공식 기준에 미달합니다(지원={0} VRAM={1}MB 내장={2}). 매개변수 문제가 아닙니다</RimLean.UI.N13.VerdictHardwareBelow>
+  <RimLean.UI.N13.VerdictDetectFailed>감지 실패: {0}</RimLean.UI.N13.VerdictDetectFailed>
+  <RimLean.UI.N13.ValidatePolicy>N13에는 G0 계약 정책 v2가 필요합니다</RimLean.UI.N13.ValidatePolicy>
+  <RimLean.UI.N13.ValidateHost>N13용 게임 바이너리 버전이 인증되지 않았습니다</RimLean.UI.N13.ValidateHost>
+  <RimLean.UI.N13.Report>N13 프레임={0}｜감지={1}｜알림={2}｜지연 알림={3}｜오류={4}｜슬롯[입력={5} 적중={6} 미스={7} 폴백={8}]</RimLean.UI.N13.Report>
+  <RimLean.UI.N13.Diagnostics>N13 판정={0}｜공식 ComputeShadersSupported={1}｜하드웨어 지원={2}｜VRAM={3}MB｜제조사 ID={4}｜내장={5}｜매개변수 포함={6}｜산식 일치={7}｜복구 가능 낭비={8}｜알림 완료={9}｜영속화 실패={10}｜알림 보류={11}｜프레임={12}｜감지={13}｜알림={14}｜지연={15}｜오류={16}｜마운트된 패치=0</RimLean.UI.N13.Diagnostics>
+  <RimLean.UI.Notice.ConsentWriteBackoff>이전 저장이 실패하여 백오프 기간에는 확인 창이 다시 열리지 않습니다. 잠시 후 다시 시도하세요.</RimLean.UI.Notice.ConsentWriteBackoff>
+  <RimLean.UI.Notice.ConsentWriteError>동의 쓰기가 복구되지 않았습니다. 디스크 상태가 업데이트되지 않았을 수 있습니다({0}). 반복해서 확인하지 마시고 나중에 다시 시도하거나 게임을 다시 시작하세요.</RimLean.UI.Notice.ConsentWriteError>
+  <RimLean.UI.Notice.ConsentLastRemoved>지난 일괄 확인에서 실제로 제외된 항목은 {0}개입니다.</RimLean.UI.Notice.ConsentLastRemoved>
+  <RimLean.UI.Notice.ConsentOpenFailed>확인 창을 열지 못했습니다: {0}</RimLean.UI.Notice.ConsentOpenFailed>
+  <RimLean.UI.Notice.KillSentinelManualRemove>킬 스위치 센티넬이 아직 있습니다. {0}을(를) 직접 삭제한 뒤 게임을 다시 시작하세요. 이 페이지는 해당 파일을 자동으로 삭제하지 않으며, 실행 중에 이미 로드된 모듈은 핫 언로드되지 않습니다.</RimLean.UI.Notice.KillSentinelManualRemove>
+  <RimLean.UI.Dialog.ReauditIncomplete>재검증이 완전히 완료되지 않았습니다: {0}</RimLean.UI.Dialog.ReauditIncomplete>
+  <RimLean.UI.Notice.BootFailed>시작 초기화에 실패했습니다. 일부 모듈이 마운트되지 않았습니다. 로그의 RimLean 오류를 확인하고 원인을 수정한 뒤 게임을 다시 시작하세요.</RimLean.UI.Notice.BootFailed>
+  <RimLean.UI.Notice.PresetAppliedStrictRemoved>{0}: 저장됨; 실제로 제외한 항목 {1}개, 활성화한 항목 {2}개.</RimLean.UI.Notice.PresetAppliedStrictRemoved>
+  <RimLean.UI.Notice.ImportAppliedStrictRemoved>가져오기가 저장되었습니다. 실제로 제외한 항목 {0}개, 활성화한 항목 {1}개.</RimLean.UI.Notice.ImportAppliedStrictRemoved>
+  <RimLean.UI.Risk.Low>낮음</RimLean.UI.Risk.Low>
+  <RimLean.UI.Risk.Mid>중간</RimLean.UI.Risk.Mid>
+  <RimLean.UI.Risk.Caution>주의</RimLean.UI.Risk.Caution>
+  <RimLean.UI.Risk.Experiment>실험</RimLean.UI.Risk.Experiment>
+  <RimLean.UI.BenchmarkAB>A/B 벤치마크 (약 85초)</RimLean.UI.BenchmarkAB>
+  <RimLean.UI.BenchmarkCategories>카테고리별 벤치마크 (약 115초)</RimLean.UI.BenchmarkCategories>
+  <RimLean.UI.BenchmarkStop>벤치마크 중지</RimLean.UI.BenchmarkStop>
+  <RimLean.UI.BenchmarkRunning>벤치마크 실행 중: {0}</RimLean.UI.BenchmarkRunning>
+  <RimLean.UI.BenchmarkUnavailable>벤치마크를 사용할 수 없습니다: 게임이 실행되지 않았습니다.</RimLean.UI.BenchmarkUnavailable>
+  <RimLean.UI.PureReset>순수 초기화 (엄격 동등 추천, 프로브 끄기)</RimLean.UI.PureReset>
 </LanguageData>

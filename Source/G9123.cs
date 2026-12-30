@@ -54,7 +54,7 @@ namespace RimLean
     public static class G9123
     {
         public static ModuleState State;
-        private const int Slot = 661;
+        private const int Slot = 659;
         // ★ RimLean 探针：Slot=清单第662行，计数约定（Entered 入口 / guard 记 Fallback / Hit 生效 / Miss 未生效，catch 不计）。
 
         public const string ContractId = "G9123.GUI.rectforideo-cache.v1";
@@ -224,8 +224,9 @@ namespace RimLean
         }
 
         // 只把原体算出的值写回缓存：不写 __result、不碰任何宿主状态。
-        private static void Postfix(IdeoPresetDef ideo, ref Rect __result)
+        private static void Postfix(IdeoPresetDef ideo, ref Rect __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!pendingStore) return;
             pendingStore = false;
             try
@@ -276,10 +277,11 @@ namespace RimLean
             if (post == null)
                 return "G9123 Postfix 方法缺失";
             ParameterInfo[] po = post.GetParameters();
-            if (post.ReturnType != typeof(void) || po.Length != 2
+            if (post.ReturnType != typeof(void) || po.Length != 3
                 || po[0].ParameterType != typeof(IdeoPresetDef)
-                || po[1].ParameterType != typeof(Rect).MakeByRefType())
-                return "G9123 Postfix 签名异常：要求 void Postfix(IdeoPresetDef ideo, ref Rect __result)";
+                || po[1].ParameterType != typeof(Rect).MakeByRefType()
+                || po[2].ParameterType != typeof(bool) || po[2].Name != "__runOriginal")
+                return "G9123 Postfix 签名异常：要求 Postfix(IdeoPresetDef ideo, ref Rect __result, bool __runOriginal)";
             if (po[0].Name != hostParams[0].Name)
                 return "G9123 Postfix 形参名 '" + po[0].Name + "' 与宿主 '" + hostParams[0].Name + "' 不符";
 

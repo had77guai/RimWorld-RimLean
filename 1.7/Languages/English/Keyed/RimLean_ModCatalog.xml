@@ -232,14 +232,10 @@
   <RimLean.Mod.N5.Desc>When no health conditions need handling this tick, per-item checks are skipped directly. Actual time cost is not yet measured, and no frame-rate change is promised.</RimLean.Mod.N5.Desc>
   <RimLean.Mod.N6.Title>Quest-target reservation checks merge duplicate full-table queries</RimLean.Mod.N6.Title>
   <RimLean.Mod.N6.Desc>Whether the same target is already reserved is looked up only once within one check; later uses reuse the existing verdict directly.</RimLean.Mod.N6.Desc>
-  <RimLean.Mod.R07.Title>Cleaning work with nothing to do waits boundedly, then retries</RimLean.Mod.R07.Title>
-  <RimLean.Mod.R07.Desc>Once enabled, dedicated cleaning pawns who find no cleaning work no longer immediately wander off; instead they wait in place for 15 to 29 ticks, then look again, saving bound-to-fail wandering jobs. Note: this changes visible behaviour — pawns may stand in place a little longer, and later wandering routes and random actions differ from the original. It applies only to rare cases such as pawns whose only work is cleaning, uninjured and healthy; everything else follows the original. Consent is required on first enable.</RimLean.Mod.R07.Desc>
   <RimLean.Mod.R09.Title>World skill decay: pure numeric calculation at the scheduled moment (off by default)</RimLean.Mod.R09.Title>
   <RimLean.Mod.R09.Desc>Off by default. When world ticks advance skill decay, only pure numeric computation is done at the scheduled moment and experience changes written back. Non-compliant numbers keep original values unwritten. Decay timing and final experience are unchanged. If other mods change decay amounts in game, this module yields wholesale to the original — in that case it amounts to not enabled.</RimLean.Mod.R09.Desc>
   <RimLean.Mod.R22.Title>Planting candidate areas build type indexes in original order</RimLean.Mod.R22.Title>
   <RimLean.Mod.R22.Desc>Quickly locates planting and storage candidate cells by region type. More regions mean faster work assignment, while original candidate order is kept.</RimLean.Mod.R22.Desc>
-  <RimLean.Mod.R27.Title>Ordinary job seekers with no work retry after a bounded wait</RimLean.Mod.R27.Title>
-  <RimLean.Mod.R27.Desc>Non-emergency job seekers who find no doable work wait at most a short while before retrying. How much this saves depends on waiting ticks, and is not yet measured.</RimLean.Mod.R27.Desc>
   <RimLean.Mod.G04.Title>Cache the 'no enemies nearby' result to avoid repeated region scans</RimLean.Mod.G04.Title>
   <RimLean.Mod.G04.Desc>Once it is confirmed that there are no enemies nearby, later queries return that verdict directly, saving a full region-graph breadth traversal and per-target friend-or-foe checks along the way.</RimLean.Mod.G04.Desc>
   <RimLean.Mod.G40.Title>Party seating scans candidate cells directly, no temporary objects</RimLean.Mod.G40.Title>

@@ -112,6 +112,8 @@ namespace RimLean
 
         public static string Validate()
         {
+            return "R13安全停用：宿主Flush恒传非空材质参数块，实机8.9万次调用0合并100%拒绝空转，停用不挂载";
+#pragma warning disable CS0162
             Resolve();
             if (Gate.ContractPolicyVersion < 2) return "R13要求G0合同政策v2";
             if (Gate.HostGeneration != HostGen.V17) return "R13宿主二进制版本未认证";
@@ -127,10 +129,11 @@ namespace RimLean
                 return "R13冲刷终结器签名缺失（原异常回传断言）";
             if (matrices == null || matrices.Length < 2) return "R13批缓冲未建立";
             return null;
+#pragma warning restore CS0162
         }
 
         // 计量槽位：Slot = Manifest 行号 40（R13），由 ModuleProbe.Manifest[] 的顺序实数得出。
-        private const int Slot = 40;
+        private const int Slot = 39;
 
         // 合格判定：相邻同态 + 已开实例化 + 不透明档 + 单 submesh + 空 MPB。
         // 阴影/探针不再作为参数——被拦截的七参调用在原版语义下恒等于

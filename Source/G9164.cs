@@ -69,7 +69,7 @@ namespace RimLean
     public static class G9164
     {
         public static ModuleState State;
-        private const int Slot = 741;
+        private const int Slot = 739;
 
         public const string ContractId = "G9164.HealthCardUtility.draw-overview-tab.v1";
 

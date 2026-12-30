@@ -266,13 +266,13 @@ namespace RimLean
         }
 
         // ══ A · Verse.Hediff_Injury::TickInterval：阈值只算一次 ══
-        private static IEnumerable<CodeInstruction> TranspilerInjury(IEnumerable<CodeInstruction> instructions)
+        private static IEnumerable<CodeInstruction> TranspilerInjury(IEnumerable<CodeInstruction> instructions, ILGenerator il)
         {
-            try { return TranspilerInjuryCore(instructions); }
+            try { return TranspilerInjuryCore(instructions, il); }
             catch { faults++; return instructions; }
         }
 
-        private static IEnumerable<CodeInstruction> TranspilerInjuryCore(IEnumerable<CodeInstruction> instructions)
+        private static IEnumerable<CodeInstruction> TranspilerInjuryCore(IEnumerable<CodeInstruction> instructions, ILGenerator il)
         {
             Resolve();
             var src = new List<CodeInstruction>(instructions);
@@ -299,6 +299,10 @@ namespace RimLean
             int nBranch = 0;
             for (int i = 0; i < src.Count; i++) if (IsBranch(src[i])) nBranch++;
             if (nBranch != 1) { passthru++; return instructions; }
+            if (il == null) { passthru++; return instructions; }
+
+            // ★ 独立 int 局部槽：阈值 90000..180000 不得写入宿主 bool 槽 loc.0（旧形态属非法 IL/截断风险）
+            LocalBuilder locThresh = il.DeclareLocal(typeof(int));
 
             // ── 构造改写后的方法体（26 条指令）──
             var outp = new List<CodeInstruction>();
@@ -306,8 +310,8 @@ namespace RimLean
             outp.Add(new CodeInstruction(OpCodes.Ldfld, fAgeTicks));          // [1] ageTicks_before
             outp.Add(new CodeInstruction(OpCodes.Ldarg_0));
             outp.Add(new CodeInstruction(OpCodes.Call, mThresholdProp));       // [3] 阈值只算这一次
-            outp.Add(new CodeInstruction(OpCodes.Stloc_0));                    // [4] 阈值存 loc.0
-            outp.Add(new CodeInstruction(OpCodes.Ldloc_0));
+            outp.Add(new CodeInstruction(OpCodes.Stloc, locThresh));          // [4] 阈值存新 int 槽
+            outp.Add(new CodeInstruction(OpCodes.Ldloc, locThresh));
             outp.Add(new CodeInstruction(OpCodes.Clt));                        // [6] ageTicks_before < T
             outp.Add(new CodeInstruction(OpCodes.Ldc_I4_0));
             outp.Add(new CodeInstruction(OpCodes.Ceq));                        // [8] 前值 = !(before < T)
@@ -316,7 +320,7 @@ namespace RimLean
             outp.Add(new CodeInstruction(OpCodes.Call, mBaseTick));            // [11] base（栈上留着前值）
             outp.Add(new CodeInstruction(OpCodes.Ldarg_0));
             outp.Add(new CodeInstruction(OpCodes.Ldfld, fAgeTicks));          // [13] ageTicks_after
-            outp.Add(new CodeInstruction(OpCodes.Ldloc_0));                    // [14] 同一个阈值
+            outp.Add(new CodeInstruction(OpCodes.Ldloc, locThresh));          // [14] 同一个阈值
             outp.Add(new CodeInstruction(OpCodes.Clt));                        // [15] ageTicks_after < T
             outp.Add(new CodeInstruction(OpCodes.Ldc_I4_0));
             outp.Add(new CodeInstruction(OpCodes.Ceq));                        // [17] 后值

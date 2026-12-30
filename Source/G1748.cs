@@ -180,7 +180,7 @@ namespace RimLean
 
         private static long fastHits, reflFallbacks, built, skipped, setCalls;
         // ★ RimLean 特敏探针：Slot=manifest行号(214)；打点见SetValueCompat（Entered=入口 / Fallback=guard假放行 / Hit=生效 / Miss=尝试未生效；异常catch不计）。
-        private const int Slot = 213;
+        private const int Slot = 211;
 
         public static void Bind(ModuleState state) { State = state; }
 

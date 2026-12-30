@@ -19,7 +19,7 @@ namespace RimLean
     public static class G9905
     {
         public static ModuleState State;
-        private const int Slot = 895;
+        private const int Slot = 893;
         public const string ContractId = "G9905.D6.2.projectile-checked-cells-hashset.v1";
         public const string ContractDescription =
             "改什么：Verse.Projectile.CheckForFreeInterceptBetween 的静态去重表 checkedCells（List<IntVec3>）在跨格步进循环中每格做 O(n) Contains/Add；本模块把 Clear/Contains/Add 三处调用改接自有 HashSet<IntVec3>。\n" +

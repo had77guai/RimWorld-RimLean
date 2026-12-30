@@ -40,7 +40,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（558）；打点见 Prefix（Entered=入口 / Fallback=守卫假放行原版 / Hit=信号外提复刻完成短路；无Miss分支；异常catch：未写入放行/已写入重抛，均不计）。
-        private const int Slot = 557;
+        private const int Slot = 555;
 
         public const string ContractId = "G9285.VC-RH-QUEST_NODE_SLATE_BUILD.add-memory-thought.v1";
         public const string ContractDescription =

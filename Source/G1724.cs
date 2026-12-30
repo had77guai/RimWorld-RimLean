@@ -126,7 +126,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(211)，织入替身GuardedAddThing每调用经Gate决策，三槽真实分支见该方法（无Miss分支）。
-        private const int Slot = 210;
+        private const int Slot = 208;
 
         // ── 补丁靶 ────────────────────────────────────────────────────────────
         // ⚠ 实测坑（本工程已踩）：本版 Harmony 的 AccessTools.Method(type, name, new Type[0])

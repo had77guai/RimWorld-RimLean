@@ -168,7 +168,7 @@ namespace RimLean
             "  （bestTargetOfLastPriority 只读、**不复位**），并**只读** Verse.Log.usedKeys；\n" +
             "  G02 只写自有的 Table 与 [ThreadStatic] skippedThisCall 与五个计数器，对宿主字段零写入。\n" +
             "  顺序无碍：转译在打补丁期、前缀与后缀在运行期，两层时序正交；本靶活着的模块只有 G02 与 G3528 两个\n" +
-            "  （N16 / R07 / R27 / R30 均为 PASS+DENY 或 BLOCK，恒不安装），运行期前缀只有 G02 一个 ⇒ 无前缀互截问题。\n" +
+            "  （N16 / R30 均为 PASS+DENY 或 BLOCK，恒不安装），运行期前缀只有 G02 一个 ⇒ 无前缀互截问题。\n" +
             "  跳体面：G02 前缀 return false 跳原体时，本模块那两处站点本就无触发事件（workgiver 没被调用 ⇒\n" +
             "  既无异常可报、也无空包可惰性构建），且 bestTargetOfLastPriority 所在闭包是逐次调用新建的局部对象 ⇒\n" +
             "  属「不动作」而非「动作错」，Seen 去重表不漏记也不被打断。\n" +
@@ -202,7 +202,7 @@ namespace RimLean
         private static long calls, hitsA, hitsB, skips, faults;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(366)，打点见 GatedLogWorkGiverException/GatedLogOnce（Transpiler 注入的运行时替身方法，真实每事件点）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 365;
+        private const int Slot = 363;
 
         public static void Bind(ModuleState state) { State = state; }
 

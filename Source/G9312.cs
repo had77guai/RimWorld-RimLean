@@ -39,7 +39,7 @@ namespace RimLean
     public static class G9312
     {
         public static ModuleState State;
-        private const int Slot = 889;
+        private const int Slot = 887;
 
         public const string ContractId = "G9312.Waylith.texture-comment-gate.v1";
 

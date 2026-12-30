@@ -67,7 +67,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（811）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 810;
+        private const int Slot = 808;
         public const string ContractId = "G9016.ProfilerUI.CopyView.text-cache.v1";
         public const string ContractDescription =
             "承载 Verse.ProfilerUI.Window_FrameProfiler::CopyView@0x06003F43（cs=188；Gate 归一化指纹 d0d55772ae3ff03b）\n"

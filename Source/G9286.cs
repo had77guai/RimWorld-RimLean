@@ -40,7 +40,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(617)；打点见NoteHit（Transpiler 注入的运行时回调）（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 616;
+        private const int Slot = 614;
 
         public const string ContractId = "G9286.VC-RH-QUEST_NODE_SLATE_BUILD.giverewards-slate-dedup.v1";
         public const string ContractDescription =

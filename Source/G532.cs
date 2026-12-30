@@ -149,7 +149,7 @@ namespace RimLean
         private static int hits, misses, faults, flushes, invalidations, boolHits, boolMisses;
         private static int backupHits, backupMisses;
         // ★ 探针槽位：Slot=125，在三个 Prefix（Translate/TranslateWithBackup/CanTranslate）内打点（由 Probe.S2SlotsReady 门控）。
-        private const int Slot = 125;
+        private const int Slot = 123;
 
         public static void Bind(ModuleState state) { State = state; }
 

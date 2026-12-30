@@ -125,7 +125,7 @@ namespace RimLean
         /// <summary>⚠ 与全部既有模块同形：ModuleProbe 的 ManifestRow 用 nameof(G2480.Bind) 锚它。</summary>
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号（323）；决策方法入口打点（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch不计Fallback）。
-        private const int Slot = 322;
+        private const int Slot = 320;
 
         private static long hits, misses, faults;
 
@@ -248,12 +248,12 @@ namespace RimLean
 
         /// <summary>
         
-        ///   原版结构：sum = Σ 每个书架的每格填充率；然后
+        ///   原版结构（1.7 宿主 RoomStatWorker_ReadingBonus::GetScore 逐字复刻）：sum = Σ 每个书架的每格填充率；
         
         
         
         
-        ///   ⚠ 「先 CHECK 后 BODY」与「先 BODY 后 CHECK」只在 sum&lt;=0 的入口上不同，而那一支两边都返回 0 ⇒ 等价。
+        ///   仅当 sum 大于 0 且 bonus 小于 0.2 时进入循环，每步取 f、扣减 sum 并按 factor 末位钳制累加 bonus；最终返回 1 + Min(bonus, 0.2)，空书架直接返回 1。
         /// </summary>
         private static float Score(List<RimWorld.Building_Bookcase> bookcases, List<float> factor)
         {
@@ -269,23 +269,16 @@ namespace RimLean
                 foreach (float f in per) sum += f;
             }
 
-            float result = 0f;
+            float bonus = 0f;
             int idx = 0;
             int last = factor.Count - 1;
-            while (true)
+            while (sum > 0f && bonus < 0.2f)
             {
                 float f = (sum >= 1f) ? 1f : sum;
                 sum -= f;
-                int fi = idx < last ? idx : last;
-                if (fi < 0) return float.NaN;
-                result += f * factor[fi];
-                idx++;
-                if (sum <= 0f) { result += UnityEngine.Mathf.Min(1f, result * 0.2f); break; }
-                if (result < 0.2f) continue;
-                result += UnityEngine.Mathf.Min(1f, result * 0.2f);
-                break;
+                bonus += f * factor[UnityEngine.Mathf.Min(idx++, last)];
             }
-            return result;
+            return 1f + UnityEngine.Mathf.Min(bonus, 0.2f);
         }
 
         /// <summary>

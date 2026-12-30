@@ -32,7 +32,7 @@ namespace RimLean
     public static class G9820
     {
         public static ModuleState State;
-        private const int Slot = 514;
+        private const int Slot = 512;
         public const string ContractId = "G9820.D9.1.text-native-measure-memo.v1";
 
         public const string ContractDescription =
@@ -251,8 +251,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void CalcHeightPostfix(string text, float width, ref float __result)
+        private static void CalcHeightPostfix(string text, float width, ref float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!RuntimeReady()) return;
             MeasureKey key;
             if (!TryMakeKey(text, width, out key)) return;
@@ -307,8 +308,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void CalcSizePostfix(string text, ref Vector2 __result)
+        private static void CalcSizePostfix(string text, ref Vector2 __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!RuntimeReady()) return;
             MeasureKey key;
             if (!TryMakeKey(text, 0f, out key)) return;

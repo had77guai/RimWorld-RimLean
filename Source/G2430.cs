@@ -119,7 +119,7 @@ namespace RimLean
     public static class G2430
     {
         public static ModuleState State;
-        private const int Slot = 335;
+        private const int Slot = 333;
         public const string ContractId = "G2430.D9.5.floatmenu-dead-sizemode-measure.v1";
 
         // ⚠ 用 const（不是带初值的静态字段）：带初值的静态字段会生成 .cctor，

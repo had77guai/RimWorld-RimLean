@@ -50,7 +50,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（818）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 817;
+        private const int Slot = 815;
         public const string ContractId = "G9024.ProfilerUI.EmitPathLevelSingleLookup.v1";
         public const string ContractDescription =
             "承载  ExactKey Assembly-CSharp::Verse.ProfilerUI.ProfilerTreeModel::EmitPathLevel(Row[],ulong,int)@0x06003EE9；" +

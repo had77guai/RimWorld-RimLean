@@ -12,7 +12,7 @@ namespace RimLean
     public static class G9161
     {
         public static ModuleState State;
-        private const int Slot = 668;
+        private const int Slot = 666;
         public const string ContractId = "G9161.SkillUI.GetSkillDescription.v1";
         public const string ContractDescription =
             "技能说明字符串缓存：以技能记录、等级与经验、热情、Pawn的基因/特质/健康集合指纹、发育阶段、全局学习速度统计值、语言与调试开关为版本戳，命中时返回已构建字符串，未命中放行原生构建并在后缀回收结果；字符串不可变且仅由绘制方瞬时读取，任何异常回落原生执行。";
@@ -312,9 +312,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(SkillRecord sk, ref string __result, object __state)
+        private static void Postfix(SkillRecord sk, ref string __result, object __state, bool __runOriginal)
         {
-            if (State == null || !State.Active) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 CachedDesc snap = __state as CachedDesc;

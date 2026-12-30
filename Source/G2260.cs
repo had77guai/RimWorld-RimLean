@@ -85,7 +85,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针槽位 Slot=265：进入/命中/未命中/回退四类打点见 Prefix。
-        private const int Slot = 265;
+        private const int Slot = 263;
         public const string ContractId = "G2260.D9.4.pawncardsize-sameterm-memo.v1";
 
         /// ⚠ 与全部既有模块同形：ModuleProbe 的 ManifestRow 用 nameof(G2260.Bind) 锚它，缺了整个 dll 编不出来。
@@ -395,8 +395,9 @@ namespace RimLean
         // ⚠ 前缀跳原体后同靶 Postfix **仍然执行**，且它读到的 __result 就是前缀写的那个值
         //   ⇒ 命中时这里是幂等 no-op（把同一个值再写回缓存），未命中时才真正记账。
         [HarmonyPostfix]
-        private static void Postfix(object[] __args, Vector2 __result)
+        private static void Postfix(object[] __args, Vector2 __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 Pawn pawn = __args != null && __args.Length > 0 ? __args[0] as Pawn : null;

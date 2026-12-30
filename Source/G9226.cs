@@ -16,7 +16,7 @@ namespace RimLean
     public static class G9226
     {
         public static ModuleState State;
-        private const int Slot = 880;
+        private const int Slot = 878;
         public const string ContractId = "G9226.ModContentLoader.ShadowedByDds.v1";
         public const string ContractDescription =
             "承载 Verse.ModContentLoader<UnityEngine.Texture2D>.ShadowedByDds(string, HashSet<string>)@0x06001958；ASCII 输入下以栈缓冲+AlternateLookup 复刻原版 ToLowerInvariant 后缀替换查找，非 ASCII、自定义比较器或空入参一律回落原版执行，严格等价。";

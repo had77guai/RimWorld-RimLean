@@ -71,7 +71,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号（776）；记录点见 Prefix（Entered=入口 / Fallback=守卫假放行原版 / Hit=键全等命中交串 / Miss=放行原版含读键失败；异常 catch 路不计）。
-        private const int Slot = 775;
+        private const int Slot = 773;
         public const string ContractId = "G9278.VC-RH-GIZMO_TOOLTIP_STRING_BUILD.hemogen-tooltip-cache.v1";
         public const string ContractDescription =
             "承载  ExactKey Assembly-CSharp::RimWorld.GeneGizmo_ResourceHemogen::GetTooltip@0x0600D1FE："
@@ -481,9 +481,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(GeneGizmo_ResourceHemogen __instance, string __result, Pending __state)
+        private static void Postfix(GeneGizmo_ResourceHemogen __instance, string __result, Pending __state, bool __runOriginal)
         {
-            if (State == null || !State.Active) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__instance == null) return;
             if (!__state.Armed) return;
             try

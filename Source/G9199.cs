@@ -26,7 +26,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 性能探针：Slot=708（对应模块清单行号），打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 708;
+        private const int Slot = 706;
         public const string ContractId = "G9199.W13R.dds-format-lookup-memo.v1";
         public const string ContractDescription =
             "改什么：ModDdsLoader 解析 DDS 头时，像素格式到 Unity TextureFormat 的映射是纯函数（只看像素格式字段），" +

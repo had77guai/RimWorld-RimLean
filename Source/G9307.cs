@@ -45,7 +45,7 @@ namespace RimLean
     public static class G9307
     {
         public static ModuleState State;
-        private const int Slot = 680;
+        private const int Slot = 678;
 
         public const string ContractId = "G9307.Waylith.material-uniform-block-slot-equals-direct.v1";
 

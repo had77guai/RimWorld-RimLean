@@ -40,10 +40,10 @@
 //     ⇒ 部分覆盖 ⇒ 条目记为尚未完全覆盖，本模块照常登记。**不记「已修复」。**
 //
 // ── 安全阀：Validate() 任一锚点不过 ⇒ 返回非 null ⇒ Gate Block ⇒ 永不安装。
-//     运行期守卫不过 / 反射取字段失败 / 抛异常 ⇒ 后缀直接返回，`__result` 保持
-//     原版刚 new 出来的那个包装 ⇒ 与未装本模块逐位一致。
-//     ⛔ 后缀是 void，**不存在**前缀那种 return false 的极性问题；
-//        catch 分支同样只 return，绝不改写 __result。
+//     运行期：Prefix 命中（引用比对相等）⇒ 写缓存包装并 return false 跳过原体；
+//     冷路径 / 守卫不过 / 取字段失败 / 抛异常 ⇒ Prefix return true 放行原体，
+//     其中冷路径由 Postfix 建缓存接管，其余路径 Postfix 直接返回、原版刚 new 的
+//     包装即最终结果 ⇒ 与未装本模块逐位一致（fail-safe）。
 //
 // ── 生效性：本机制**不含**任何时间窗口 / 节奏门 / 计数门 ——
 //     它是「同一 List 实例上复用同一个包装对象」，与 tick 节奏完全解耦，
@@ -79,9 +79,9 @@ namespace RimLean
             "Verse.WindowStack::Windows 实现为 windows.AsReadOnly，1.7 IL 实读 codeSize=12 / 4 条指令\n" +
             "（IL ldarg.0 / IL ldfld windows / IL callvirt AsReadOnly / IL ret），\n" +
             "每次访问都 new 一个 ReadOnlyCollection<Window> 包装对象；属性声明类型是 IList<Window>。\n" +
-            "机制 = 按底层 List 实例缓存单个活包装（后缀改写 __result）\n" +
-            "  命中（ReferenceEquals(缓存源, 当前 windows)）⇒ __result = 缓存包装 ⇒ 本次访问 0 分配；\n" +
-            "  未命中 / 取字段失败 / 抛异常 ⇒ 后缀直接返回，__result 保持原版刚 new 的包装（逐位同未装）。\n" +
+            "机制 = 按底层 List 实例缓存单个活包装（Prefix 命中跳体 / Postfix 冷路径建缓存）\n" +
+            "  命中（ReferenceEquals(缓存源, 当前 windows)）⇒ Prefix 写 __result = 缓存包装并 return false 跳过原体 ⇒ 本次访问真 0 分配；\n" +
+            "  冷路径 ⇒ Prefix return true 放行原体，Postfix 建缓存并接管 __result；守卫不过 / 取字段失败 / 抛异常 ⇒ 放行原体且不接管（逐位同未装）。\n" +
             "等价性依据：ReadOnlyCollection 是对 IList 的引用包装不是快照 ⇒ Add/TryRemove 等改动照样可见；\n" +
             "且全程序集 stfld/stsfld 普查显示 windows 字段只在 Verse.WindowStack::.ctor 里赋值 1 次。\n" +
             "⛔ 正确性不依赖那条普查结论：运行期按引用比对缓存源，重绑即未命中 ⇒ 重新建包装（fail-safe）。\n" +
@@ -105,30 +105,77 @@ namespace RimLean
 
         private static long hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号（305）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 304;
+        private const int Slot = 302;
 
         // ── 缓存：按底层 List 实例失效 ──
+        // 线程安全现状（如实登记，本次不扩改）：三字段与 hits/misses/faults 均为无锁静态状态，
+        // 与改造前一致；并发下至多多建一次包装并以最后写入者为准，不引入锁等待。
         private static ReadOnlyCollection<Window> cachedWrapper;
         private static List<Window> cachedSource;
         private static FieldInfo windowsField;
+        // Prefix 已处理标记（命中跳体或守卫回退）：用预分配静态引用承载 __state，避免逐次装箱。
+        private static readonly object PrefixHandled = new object();
 
         /// <summary>
-        /// 后缀改写 __result。守卫不过 / 取字段失败 / 抛异常 ⇒ 立刻 return，
-        /// __result 保持原版刚分配出来的那个包装 ⇒ 与未装本模块逐位一致。
-        /// ⛔ 本方法是 void，不存在前缀的 return true/false 极性问题。
+        /// 前缀命中直返：读 windows 字段与缓存源引用比对，命中即写 __result 并 return false
+        /// 跳过原体（原版 AsReadOnly 不再执行 ⇒ 本次访问真 0 分配）。
+        /// 冷路径 return true 放行原体，由 Postfix 建缓存；守卫不过 / 取字段失败 / 抛异常
+        /// 同样 return true 并标记 PrefixHandled，Postfix 直接返回、原版包装逐位保留。
+        /// 计量口径：Entered 只在 Prefix 计一次，与改造前每访问一次一致。
         /// </summary>
-        [HarmonyPostfix]
-        private static void Postfix(ref IList<Window> __result, WindowStack __instance)
+        [HarmonyPrefix]
+        private static bool Prefix(WindowStack __instance, ref IList<Window> __result, out object __state)
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            __state = null;
+            try
+            {
+                if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); __state = PrefixHandled; return true; }
+                if (__instance == null) { if (meter) ModuleProbe.Miss(Slot); __state = PrefixHandled; return true; }
+
+                FieldInfo fw = windowsField;
+                if (fw == null) { fw = AccessTools.Field(typeof(WindowStack), "windows"); windowsField = fw; }
+                if (fw == null) { faults++; if (meter) ModuleProbe.Miss(Slot); __state = PrefixHandled; return true; }
+
+                List<Window> live = fw.GetValue(__instance) as List<Window>;
+                if (live == null) { misses++; if (meter) ModuleProbe.Miss(Slot); __state = PrefixHandled; return true; }
+
+                if (cachedWrapper != null && ReferenceEquals(cachedSource, live))
+                {
+                    __result = cachedWrapper;
+                    hits++;
+                    if (meter) ModuleProbe.Hit(Slot);
+                    __state = PrefixHandled;
+                    return false;
+                }
+
+                // 冷路径：放行原体，Postfix 负责建缓存并接管 __result（__state 保持 null）。
+                return true;
+            }
+            catch (Exception)
+            {
+                // ⛔ 不写 __result、不建缓存：放行原体，其刚分配的包装即最终结果（与未装逐位一致）。
+                faults++;
+                __state = PrefixHandled;
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// 后缀只处理冷路径：Prefix 命中跳体或守卫回退时直接返回；
+        /// 否则原体已跑完，在此按当前 windows 建缓存活包装并接管 __result。
+        /// </summary>
+        [HarmonyPostfix]
+        private static void Postfix(ref IList<Window> __result, WindowStack __instance, object __state, bool __runOriginal)
+        {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
+            if (ReferenceEquals(__state, PrefixHandled)) return;
+            bool meter = Probe.S2SlotsReady;
             try
             {
                 if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return; }
                 if (__instance == null) { if (meter) ModuleProbe.Miss(Slot); return; }
-
-                // 原版已经跑完并分配了一个包装；我们要做的是把它换成复用的那一个。
-                // 先确认原版确实分配出了东西，避免在成本结构已变时乱接管。
                 if (__result == null) { misses++; if (meter) ModuleProbe.Miss(Slot); return; }
 
                 FieldInfo fw = windowsField;
@@ -137,14 +184,6 @@ namespace RimLean
 
                 List<Window> live = fw.GetValue(__instance) as List<Window>;
                 if (live == null) { misses++; if (meter) ModuleProbe.Miss(Slot); return; }
-
-                if (cachedWrapper != null && ReferenceEquals(cachedSource, live))
-                {
-                    __result = cachedWrapper;
-                    hits++;
-                    if (meter) ModuleProbe.Hit(Slot);
-                    return;
-                }
 
                 // 缓存冷（或底层 List 被重绑）⇒ 建一个新的活包装并接管。
                 cachedWrapper = new ReadOnlyCollection<Window>(live);

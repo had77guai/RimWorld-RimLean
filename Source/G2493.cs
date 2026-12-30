@@ -212,7 +212,7 @@ namespace RimLean
         private static long hits, misses, builds, faults;
 
         // ★ RimLean 探针：Slot=manifest行号（328）；打点见 PrefixGetContainedAndAdjacentThings（Entered=入口 / Fallback=guard假放行原版 / Hit=窗口内缓存命中跳原体重建 / Miss=窗口外或缓存未命中放行原版；异常catch与Postfix/开窗钩子不计）。
-        private const int Slot = 327;
+        private const int Slot = 325;
         private static long epoch;
         private static int depth;
 
@@ -316,9 +316,9 @@ namespace RimLean
 
         /// <summary>原版跑完 ⇒ __result 就是该 room 自己的 uniqueContainedThings 实例 ⇒ 记为当前窗口的缓存。</summary>
         [HarmonyPostfix]
-        private static void PostfixGetContainedAndAdjacentThings(Room __instance, List<Thing> __result)
+        private static void PostfixGetContainedAndAdjacentThings(Room __instance, List<Thing> __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (depth <= 0) return;
@@ -333,13 +333,15 @@ namespace RimLean
 
         /// <summary>开窗：一次 UpdateRoomStatsAndRole = 一个重算窗口。窗口内 epoch 固定。</summary>
         [HarmonyPrefix]
-        private static bool PrefixUpdateRoomStatsAndRole(Room __instance)
+        private static bool PrefixUpdateRoomStatsAndRole(Room __instance, out bool __state)
         {
+            __state = false;
             if (!Gate.CanUse(State)) return true;
             try
             {
                 if (depth == 0) epoch++;
                 depth++;
+                __state = true;
             }
             catch (Exception) { faults++; }
             return true;
@@ -351,9 +353,9 @@ namespace RimLean
         /// ⚠ 原样回传 __exception ⇒ 异常照原样抛出，绝不吞异常。
         /// </summary>
         [HarmonyFinalizer]
-        private static Exception FinalizeUpdateRoomStatsAndRole(Room __instance, Exception __exception)
+        private static Exception FinalizeUpdateRoomStatsAndRole(Room __instance, bool __state, Exception __exception)
         {
-            try { if (depth > 0) depth--; }
+            try { if (__state && depth > 0) depth--; }
             catch (Exception) { faults++; }
             return __exception;
         }

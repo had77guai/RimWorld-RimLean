@@ -206,7 +206,7 @@ namespace RimLean
 
         private static long calls, hits, degraded;
         // ★ RimLean 特敏探针：Slot=manifest行号(215)；打点见Prefix（Entered=入口 / Fallback=guard假放行 / Hit=生效 / Miss=尝试未生效；异常catch不计）。
-        private const int Slot = 214;
+        private const int Slot = 212;
 
         public static void Bind(ModuleState state) { State = state; }
 

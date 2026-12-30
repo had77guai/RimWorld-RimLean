@@ -123,7 +123,7 @@ namespace RimLean
         private static Type vanillaSplash, vanillaStatic, vanillaThrown;
 
         private static long calls, skipped, dispatched, misses, faults;
-        private const int Slot = 153;
+        private const int Slot = 151;
 
         public static void Bind(ModuleState state) { State = state; }
 

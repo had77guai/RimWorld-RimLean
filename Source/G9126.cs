@@ -24,7 +24,7 @@ namespace RimLean
     public static class G9126
     {
         public static ModuleState State;
-        private const int Slot = 584;
+        private const int Slot = 582;
         // ★ RimLean 探针：Slot=清单第585行，计数约定（Entered 入口 / guard 记 Fallback / Hit 生效 / Miss 未生效，catch 不计）。
         public const string ContractId = "G9126.ExactOrder.CellInspectorDrawer.DrawWorldInspector.v1";
         public const string ContractDescription =

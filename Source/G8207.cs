@@ -90,7 +90,7 @@ namespace RimLean
     public static class G8207
     {
         public static ModuleState State;
-        private const int Slot = 247;
+        private const int Slot = 245;
         public const string ContractId = "G8207.D7.4.naturalparts-average-linq-structloop.v1";
 
         public static string ContractDescription =

@@ -104,7 +104,7 @@ namespace RimLean
     public static class G2444
     {
         public static ModuleState State;
-        private const int Slot = 343;
+        private const int Slot = 341;
         public const string ContractId = "G2444.D9.5.selector-sortcolonistbarorder-linear.v1";
 
         public static string ContractDescription =

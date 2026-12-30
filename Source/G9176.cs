@@ -49,7 +49,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 749;
+        private const int Slot = 747;
         public const string ContractId = "G9176.MainTabWindow_Research.list-projects-pos-cache.v1";
         public const string ContractDescription =
             "覆盖 Assembly-CSharp::RimWorld.MainTabWindow_Research::ListProjects(UnityEngine.Rect,ref bool)@0x0600C52E 每帧两遍连线与项目矩形绘制中的 PosX/PosY 重复求值：" +

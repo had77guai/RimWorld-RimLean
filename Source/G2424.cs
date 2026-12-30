@@ -142,7 +142,7 @@ namespace RimLean
     public static class G2424
     {
         public static ModuleState State;
-        private const int Slot = 333;
+        private const int Slot = 331;
         public const string ContractId = "G2424.D9.5.drag-buffer-dedup-hashset.v1";
 
         public const string ContractDescription =

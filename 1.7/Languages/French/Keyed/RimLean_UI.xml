@@ -56,7 +56,7 @@ Lorsque l'interrupteur est désactivé, chaque image ne coûte qu'une branche bo
   <RimLean.UI.Action.AllOff.Label>Tout désactiver</RimLean.UI.Action.AllOff.Label>
   <RimLean.UI.Action.AllOff.Tip>Vide la liste d'activation de tous les modules (sans toucher au bit d'arrêt d'urgence) ; tous les modules sont immédiatement déchargés et les calculs vanilla reprennent.</RimLean.UI.Action.AllOff.Tip>
   <RimLean.UI.Action.ReleaseKill.Label>Lever l'arrêt d'urgence</RimLean.UI.Action.ReleaseKill.Label>
-  <RimLean.UI.Action.ReleaseKill.Tip>Efface le bit d'arrêt d'urgence et supprime le fichier sentinelle, pour que les modules se remontent selon la liste d'activation d'origine. Cliquable uniquement lorsque l'arrêt d'urgence est actif.</RimLean.UI.Action.ReleaseKill.Tip>
+  <RimLean.UI.Action.ReleaseKill.Tip>Efface le bit du commutateur d’urgence et écrit les paramètres (uniquement s’il n’y a pas de fichier sentinelle) ; si un fichier sentinelle est présent, supprimez-le manuellement. Prend effet après le redémarrage du jeu ; les modules déjà montés ne sont pas déchargés à chaud à l’exécution. Cliquer uniquement lorsque le commutateur est actif.</RimLean.UI.Action.ReleaseKill.Tip>
   <RimLean.UI.DebugForce.Exit.Label>Quitter le mode développeur forcé</RimLean.UI.DebugForce.Exit.Label>
   <RimLean.UI.DebugForce.Enter.Label>Mode développeur forcé (sans protection)</RimLean.UI.DebugForce.Enter.Label>
   <RimLean.UI.DebugForce.Exit.Tip>Quitte immédiatement le mode développeur forcé et rétablit les rétrogradations et déchargements selon les règles d'origine de conflit/ancrage.</RimLean.UI.DebugForce.Exit.Tip>
@@ -85,7 +85,6 @@ Lorsque l'interrupteur est désactivé, chaque image ne coûte qu'une branche bo
   <RimLean.UI.Tip.R06>A0, désactivé par défaut : registre complet synchrone des ressources d'origine avec le balayage d'origine de 204 ticks ; balayage d'origine lors des changements de structure/dictionnaire public ; réconcilier avant de désactiver. 8 cartes, 256 groupes / 32768 cellules / 65536 apparitions d'objets / 4096 Def par carte.</RimLean.UI.Tip.R06>
   <RimLean.UI.Tip.R22>A0, désactivé par défaut : index de position par type de la coroutine de plantation d'origine ; ordre, callbacks et aléatoire d'origine conservés ; 8 listes par type, 65536 entrées maximum par liste ; table des positions vidée à la désactivation.</RimLean.UI.Tip.R22>
   <RimLean.UI.Tip.R12>A0, désactivé par défaut : paires binaires RuntimeType complètes uniquement pour la requête de composants d'origine ; 8192 paires plus un slot récent ; les champs de Def/composants et les boucles sont lus en direct ; les Types inconnus passent par le chemin d'origine.</RimLean.UI.Tip.R12>
-  <RimLean.UI.Tip.R07>A2, désactivé par défaut : l'attente des échecs ordinaires à court terme passe par un balayage de nettoyage dédié, au plus 29 ticks de jeu ; peut créer moins de Jobs d'errance, et les choix/trajectoires aléatoires ordinaires peuvent changer ; les événements matériels d'origine continuent ; la désactivation restaure le balayage d'origine.</RimLean.UI.Tip.R07>
   <RimLean.UI.Tip.R15>A0, désactivé par défaut : nettoie uniquement le même lot de mémoire dont la stabilité est signalée par la notification GC d'origine, sans modifier l'ensemble retenu ; tampon privé de 64 à 65536 entrées, backend en ordre par défaut ; les références dérivées sont libérées à la désactivation.</RimLean.UI.Tip.R15>
   <RimLean.UI.Tip.R09>A0, désactivé par défaut : redirige le point d'écriture vers un appel centralisé unique du suivi des compétences, en ne modifiant que cet endroit unique ; traits/minuit/montées de niveau/rétrogradations restent d'origine. Compatibilité génétique : si un patch externe modifie la décroissance des compétences (comme avec ce type de gène), ce module cède entièrement la place et restitue la chaîne d'origine.</RimLean.UI.Tip.R09>
   <RimLean.UI.Tip.R03>A0, désactivé par défaut : à l'entrée de la boucle principale de pathfinding, lit directement l'ensemble autoritaire des cases sales de l'image fourni par le moteur (8 préfixes en lecture seule ; les cases sales ne proviennent que des lectures directes ; les points de notification sont réduits à la mesure et à la détection des changements structurels) ; collecte uniquement, ne publie aucun delta, la passe complète d'origine continue de tourner ; 8 cartes ; si les cases sales dépassent 4096 ou un huitième de la carte, toute la table est invalidée ; pas d'instantané complet.</RimLean.UI.Tip.R03>
@@ -125,12 +124,8 @@ Lorsque l'interrupteur est désactivé, chaque image ne coûte qu'une branche bo
   <RimLean.UI.Letter.ReadyTitle>RimLean : le moteur d'ordre exact est prêt</RimLean.UI.Letter.ReadyTitle>
   <RimLean.UI.Letter.ReadyBody>Le préréglage « Équilibré intelligent » est utilisé par défaut. En cas d'échec d'entrée ou d'exécution du contrat, le calcul d'origine est restauré ; la raison est consultable dans les paramètres du mod. Le HUD et l'instrumentation fine sont désactivés par défaut.</RimLean.UI.Letter.ReadyBody>
   <RimLean.UI.Notice.GuidedWriteFailed>Échec de l'écriture de l'état de démarrage guidé : {0}</RimLean.UI.Notice.GuidedWriteFailed>
-  <RimLean.UI.Dialog.PresetWarnAll>Remarque : vous avez choisi « Tout activer (avec garde-fous) », ce qui tentera d'activer, en plus du niveau par défaut, les options expérimentales et les modules à forte charge ; le blocage des conflits, la validation IL et la protection de repli automatique en cas d'exception restent pleinement effectifs.</RimLean.UI.Dialog.PresetWarnAll>
-  <RimLean.UI.Dialog.PresetConfirmHead>Le préréglage « {0} » demande {1} modules ({2} attendus actifs). Parmi eux, {3} contrats d'exécution de modules d'optimisation à équivalence de comportement / repli sûr ne sont pas encore autorisés.</RimLean.UI.Dialog.PresetConfirmHead>
-  <RimLean.UI.Dialog.PresetConfirmAsk>Faut-il autoriser ces contrats en une seule fois et appliquer immédiatement ce préréglage ?</RimLean.UI.Dialog.PresetConfirmAsk>
   <RimLean.UI.Notice.PresetAppliedWithConsent>{0} : autorisé et demandé {1}, actifs attendus {2} (l'état réel est relu après application dans cette image).</RimLean.UI.Notice.PresetAppliedWithConsent>
   <RimLean.UI.Notice.PresetCancelled>Le préréglage «{0}» a été annulé, la configuration actuelle reste inchangée.</RimLean.UI.Notice.PresetCancelled>
-  <RimLean.UI.Dialog.PresetConfirmTitle>RimLean : ordre exact - confirmation d'activation du préréglage</RimLean.UI.Dialog.PresetConfirmTitle>
   <RimLean.UI.Notice.PresetApplied>{0} : {1} demandé, actifs attendus {2} (l'état réel est relu après application dans cette image).</RimLean.UI.Notice.PresetApplied>
   <RimLean.UI.Dialog.DebugForceConfirm>Avertissement : activer le « mode développeur forcé » pour ce processus de jeu uniquement ?
 
@@ -142,19 +137,18 @@ Lorsque l'interrupteur est désactivé, chaque image ne coûte qu'une branche bo
   <RimLean.UI.Dialog.DebugForceConfirmTitle>RimLean : ordre exact - confirmation du mode développeur forcé</RimLean.UI.Dialog.DebugForceConfirmTitle>
   <RimLean.UI.Notice.DebugForceExited>Le mode développeur forcé a été quitté ; les modules en conflit logiciel/ancrage seront rétrogradés et déchargés dans cette image.</RimLean.UI.Notice.DebugForceExited>
   <RimLean.UI.Notice.SettingsSaved>Paramètres enregistrés ; l'état des modules sera mis à jour lors de l'Update de cette image.</RimLean.UI.Notice.SettingsSaved>
-  <RimLean.UI.Notice.SettingsSaveFailed>Échec de la sauvegarde des paramètres, les valeurs originales ont été rétablies : {0}</RimLean.UI.Notice.SettingsSaveFailed>
+  <RimLean.UI.Notice.SettingsSaveFailed>Échec de l’enregistrement des paramètres ; l’état sur disque peut ne pas avoir été mis à jour (valeurs en mémoire restaurées) : {0}</RimLean.UI.Notice.SettingsSaveFailed>
   <RimLean.UI.Notice.ProbeBlockedByKill>Impossible d'activer la capture de la sonde ultra-sensible pendant l'arrêt d'urgence : levez d'abord l'arrêt d'urgence.</RimLean.UI.Notice.ProbeBlockedByKill>
   <RimLean.UI.Notice.ProbeOn>Capture activée : les échantillons obligatoires globaux sont désormais écrits en JSONL ; le chemin figure dans l'export de diagnostic (jsonl=).</RimLean.UI.Notice.ProbeOn>
   <RimLean.UI.Notice.ProbeOff>Capture désactivée : il ne reste qu'une branche booléenne statique par image, aucune écriture de fichier.</RimLean.UI.Notice.ProbeOff>
-  <RimLean.UI.Notice.ProbeSaveFailed>Échec de la sauvegarde de l'interrupteur de collecte, la valeur d'origine a été restaurée : {0}</RimLean.UI.Notice.ProbeSaveFailed>
+  <RimLean.UI.Notice.ProbeSaveFailed>Échec de l’enregistrement du commutateur de sonde ; l’état sur disque peut ne pas avoir été mis à jour (valeur en mémoire restaurée) : {0}</RimLean.UI.Notice.ProbeSaveFailed>
   <RimLean.UI.Notice.AllOffDone>La liste d'activation de tous les modules a été vidée : tous les modules sont déchargés et les calculs d'origine reprennent (le bit d'arrêt d'urgence est intact ; réactivez si nécessaire).</RimLean.UI.Notice.AllOffDone>
   <RimLean.UI.Kill.NotTriggered>Arrêt d'urgence : non déclenché</RimLean.UI.Kill.NotTriggered>
-  <RimLean.UI.Kill.Active>Arrêt d'urgence : actif (tous les modules sont déchargés)</RimLean.UI.Kill.Active>
+  <RimLean.UI.Kill.Active>Commutateur d’urgence : actif (réinitialisé uniquement après redémarrage ; pas de déchargement à chaud à l’exécution)</RimLean.UI.Kill.Active>
   <RimLean.UI.Kill.IncludesBit>· bit positionné</RimLean.UI.Kill.IncludesBit>
   <RimLean.UI.Kill.IncludesSentinel>· fichier sentinelle présent</RimLean.UI.Kill.IncludesSentinel>
   <RimLean.UI.Notice.KillNotActive>Arrêt d'urgence non déclenché, aucune libération nécessaire.</RimLean.UI.Notice.KillNotActive>
-  <RimLean.UI.Notice.KillReleased>Arrêt d'urgence levé (bit effacé {0}) ; les modules seront remontés dans cette image selon la liste d'activation d'origine.</RimLean.UI.Notice.KillReleased>
-  <RimLean.UI.Notice.KillReleasedSentinelRemoved>, fichier sentinelle supprimé</RimLean.UI.Notice.KillReleasedSentinelRemoved>
+  <RimLean.UI.Notice.KillReleased>Bit du commutateur d’urgence effacé et enregistré ; redémarrez le jeu pour appliquer (les modules déjà montés ne sont pas déchargés à chaud à l’exécution).</RimLean.UI.Notice.KillReleased>
   <RimLean.UI.Notice.KillReleaseFailed>Échec de la levée de l'arrêt d'urgence : {0}</RimLean.UI.Notice.KillReleaseFailed>
   <RimLean.UI.Notice.KillReleaseFailedSentinel>(Si le fichier sentinelle existe encore, supprimez-le manuellement : {0})</RimLean.UI.Notice.KillReleaseFailedSentinel>
   <RimLean.UI.Notice.ConfigExported>Configuration exportée : {0}</RimLean.UI.Notice.ConfigExported>
@@ -177,4 +171,83 @@ Lorsque l'interrupteur est désactivé, chaque image ne coûte qu'une branche bo
   <RimLean.UI.Notice.LogsCleared>{0} fichiers journaux de ce mod supprimés ({1} échecs) ; les autres fichiers du dossier sont intacts.</RimLean.UI.Notice.LogsCleared>
   <RimLean.UI.Notice.LogsOpenFailed>Impossible d'ouvrir le dossier des journaux : {0}</RimLean.UI.Notice.LogsOpenFailed>
   <RimLean.UI.Notice.LogsOpened>Dossier des journaux ouvert : {0}</RimLean.UI.Notice.LogsOpened>
+  <RimLean.UI.Dialog.BatchConsentTitle>Confirmation d’activation ({0} en attente)</RimLean.UI.Dialog.BatchConsentTitle>
+  <RimLean.UI.Dialog.BatchConsentAlreadyApproved>{0} modules demandés sont déjà approuvés et seront activés sans reconfirmation.</RimLean.UI.Dialog.BatchConsentAlreadyApproved>
+  <RimLean.UI.Dialog.BatchConsentExplain>Les modules en rouge se comporteront différemment du jeu d’origine une fois activés, notamment des délais possibles (p. ex. R01, G2184) et des correctifs de défauts d’origine (VBF01, VBF02). Vérifiez chaque détail avant de décider. Les modules à équivalence faible sont affichés dans leur propre groupe et ne font pas partie du groupe rouge. Tout module peut être désactivé à tout moment dans les paramètres, rétablissant immédiatement le calcul d’origine. L’importation d’une configuration ne contourne pas cette confirmation.</RimLean.UI.Dialog.BatchConsentExplain>
+  <RimLean.UI.Dialog.BatchConsentGroupStrict>Optimisations strictement équivalentes</RimLean.UI.Dialog.BatchConsentGroupStrict>
+  <RimLean.UI.Dialog.BatchConsentGroupWeak>Équivalence faible — lisez les détails</RimLean.UI.Dialog.BatchConsentGroupWeak>
+  <RimLean.UI.Dialog.BatchConsentGroupVisible>Comportement différent du jeu d’origine</RimLean.UI.Dialog.BatchConsentGroupVisible>
+  <RimLean.UI.Dialog.BatchConsentRowDifferent>Diffère de l’origine</RimLean.UI.Dialog.BatchConsentRowDifferent>
+  <RimLean.UI.Button.BatchApproveAll>Tout approuver et activer</RimLean.UI.Button.BatchApproveAll>
+  <RimLean.UI.Button.BatchStrictOnly>Activer uniquement les équivalences strictes</RimLean.UI.Button.BatchStrictOnly>
+  <RimLean.UI.Button.BatchCancel>Annuler</RimLean.UI.Button.BatchCancel>
+  <RimLean.UI.Notice.BatchKillBlocked>Interrupteur d’urgence actif ; aucune demande d’activation n’a été traitée.</RimLean.UI.Notice.BatchKillBlocked>
+  <RimLean.UI.Dialog.BatchDetailTitle>Détails du module</RimLean.UI.Dialog.BatchDetailTitle>
+  <RimLean.UI.Dialog.BatchNoCatalog>Aucune entrée de catalogue pour ce module.</RimLean.UI.Dialog.BatchNoCatalog>
+  <RimLean.UI.Button.ReauditButton>Revérifier maintenant</RimLean.UI.Button.ReauditButton>
+  <RimLean.UI.Dialog.ReauditDone>Revérification terminée. Modules bloqués : {0} -&gt; {1}.</RimLean.UI.Dialog.ReauditDone>
+  <RimLean.UI.Notice.BatchImportCancelled>Importation annulée ; la configuration actuelle reste inchangée.</RimLean.UI.Notice.BatchImportCancelled>
+  <RimLean.UI.Coexist.ToggleLabel>Vérification de coexistence intelligente (activée par défaut)</RimLean.UI.Coexist.ToggleLabel>
+  <RimLean.UI.Coexist.ToggleTooltip>Lorsqu’elle est activée, la compatibilité entre les correctifs tiers et les modules d’optimisation de ce mod est évaluée automatiquement, avec autorisation, blocage ou abandon selon les besoins ; désactivée, elle revient au comportement précédent.</RimLean.UI.Coexist.ToggleTooltip>
+  <RimLean.UI.Detail.CodeLabel>Catégorie : {0}</RimLean.UI.Detail.CodeLabel>
+  <RimLean.UI.Detail.CoexistBlock>Blocage de coexistence</RimLean.UI.Detail.CoexistBlock>
+  <RimLean.UI.Detail.CoexistYield>Abandon de coexistence</RimLean.UI.Detail.CoexistYield>
+  <RimLean.UI.Detail.WaitingConsent>En attente de confirmation d’activation</RimLean.UI.Detail.WaitingConsent>
+  <RimLean.UI.ManualCleanup.Present>Un mod de nettoyage manuel ({0}) a été détecté : son nettoyage n’est pas combiné automatiquement avec ce mod ; pour utiliser son nettoyage, agissez manuellement puis redémarrez.</RimLean.UI.ManualCleanup.Present>
+  <RimLean.UI.Notice.CoexistOff>Vérification de coexistence intelligente désactivée : les décisions de coexistence reviennent au comportement précédent.</RimLean.UI.Notice.CoexistOff>
+  <RimLean.UI.Notice.CoexistOn>Vérification de coexistence intelligente activée.</RimLean.UI.Notice.CoexistOn>
+  <RimLean.UI.Notice.CoexistSaveFailed>Échec de l’enregistrement du commutateur de coexistence ; l’état sur disque peut ne pas avoir été mis à jour (valeur en mémoire restaurée) : {0}</RimLean.UI.Notice.CoexistSaveFailed>
+  <RimLean.UI.Status.CoexistBlock>[Blocage de coexistence]</RimLean.UI.Status.CoexistBlock>
+  <RimLean.UI.Status.CoexistYield>[Abandon de coexistence]</RimLean.UI.Status.CoexistYield>
+  <RimLean.UI.Preset.SummaryLine>{0} : demandés {1} | réellement actifs {2} | bloqués {3}{4}</RimLean.UI.Preset.SummaryLine>
+  <RimLean.UI.Preset.ReasonYieldTarget>Abandonné au profit de {0} sur la même cible ({1})</RimLean.UI.Preset.ReasonYieldTarget>
+  <RimLean.UI.Preset.ReasonClosureUnconverged>La clôture dépendances/conflits ne s’est pas stabilisée dans la limite d’itérations</RimLean.UI.Preset.ReasonClosureUnconverged>
+  <RimLean.UI.Preset.ReasonDepBlocked>Une dépendance a été retirée par une porte dure</RimLean.UI.Preset.ReasonDepBlocked>
+  <RimLean.UI.Preset.ReasonYield>Abandon sur la même cible</RimLean.UI.Preset.ReasonYield>
+  <RimLean.UI.Preset.ReasonNotSelected>Non sélectionné</RimLean.UI.Preset.ReasonNotSelected>
+  <RimLean.UI.Preset.ReasonWaitingConsent>En attente de confirmation d’activation (contrat {0})</RimLean.UI.Preset.ReasonWaitingConsent>
+  <RimLean.UI.Preset.MismatchCounts>T0 prévu={0} T1 réel={1}</RimLean.UI.Preset.MismatchCounts>
+  <RimLean.UI.Preset.ExportFailed>Échec de l’exportation du fichier de résultats : {0}</RimLean.UI.Preset.ExportFailed>
+  <RimLean.UI.N13.LetterTitle>RimLean : le calcul GPU n’est pas utilisé</RimLean.UI.N13.LetterTitle>
+  <RimLean.UI.N13.LetterBody>La carte graphique de cette machine prend en charge le pipeline de textures au niveau matériel, mais les lectures du processus de jeu à ce lancement étaient :
+  Lecture officielle Verse.UnityData.ComputeShadersSupported = {0}
+  SystemInfo.supportsComputeShaders            = {1}
+  GPU={2}｜VRAM={3}MB｜ID du fabricant={4}｜GPU intégré={5}
+  La ligne de commande de ce processus contient -disable-compute-shaders = {6}
+
+La règle officielle exige les quatre conditions : prise en charge matérielle, plus de 5000MB de VRAM, GPU non intégré et aucun paramètre de ligne de commande de ce type. Les trois premières sont réunies sur cette machine ; la quatrième vaut {6}, donc la lecture officielle est False et la cuisson des textures emprunte la branche CPU qui relit les textures depuis les cibles de rendu.
+
+[Ce module ne vous dit pas comment modifier cela] Le paramètre est ajouté par votre lanceur lors de la construction de la ligne de commande. Savoir s’il peut être retiré, et où, dépend de votre mode de lancement et de votre version du jeu ; ce module ne l’a pas vérifié et n’affirme rien.
+Si vous voulez vérifier vous-même, examinez les scripts de lancement à la racine de RimWorld (champ Cible du raccourci Steam, et shims tels que version.dll / winmm.dll à la racine du jeu), ou comparez les journaux de lancement avec et sans le paramètre.
+
+[Périmètre du bénéfice annoncé, en toute honnêteté] Dans le journal officiel de ce lancement, 8 entrées GPU Readback from RenderTexture to Texture2D ont totalisé 770.929 ms — c’est le coût de cette seule branche, pas le temps de chargement total. La réduction éventuelle du temps de chargement total si le paramètre était retiré n’a pas été mesurée de bout en bout ; ce module ne promet aucun gain de vitesse et ne modifie aucune configuration de lancement à votre place. Le choix vous appartient ; si vous ne touchez à rien, le jeu reste exactement tel quel et ce module ne vous le rappellera plus.</RimLean.UI.N13.LetterBody>
+  <RimLean.UI.N13.VerdictEnabled>Le pipeline de textures GPU est activé ; ce module n’a rien à faire</RimLean.UI.N13.VerdictEnabled>
+  <RimLean.UI.N13.VerdictMismatch>Cause indéterminée : la formule reproduite ne correspond pas à la lecture officielle</RimLean.UI.N13.VerdictMismatch>
+  <RimLean.UI.N13.VerdictRecoverable>Gaspillage récupérable : le matériel est conforme mais un paramètre de lancement l’a désactivé</RimLean.UI.N13.VerdictRecoverable>
+  <RimLean.UI.N13.VerdictParamNoHardware>Le paramètre le désactive et le matériel est sous le seuil officiel ; le retirer ne rétablirait rien</RimLean.UI.N13.VerdictParamNoHardware>
+  <RimLean.UI.N13.VerdictHardwareBelow>Matériel sous le seuil officiel (pris en charge={0} VRAM={1}MB intégré={2}) ; ce n’est pas un problème de paramètre</RimLean.UI.N13.VerdictHardwareBelow>
+  <RimLean.UI.N13.VerdictDetectFailed>Échec de la détection : {0}</RimLean.UI.N13.VerdictDetectFailed>
+  <RimLean.UI.N13.ValidatePolicy>N13 exige la politique de contrat G0 v2</RimLean.UI.N13.ValidatePolicy>
+  <RimLean.UI.N13.ValidateHost>Version du binaire du jeu non certifiée pour N13</RimLean.UI.N13.ValidateHost>
+  <RimLean.UI.N13.Report>N13 images={0}｜vérifications={1}｜lettres={2}｜lettres différées={3}｜échecs={4}｜slots[entrées={5} hits={6} manqués={7} replis={8}]</RimLean.UI.N13.Report>
+  <RimLean.UI.N13.Diagnostics>N13 verdict={0}｜ComputeShadersSupported officiel={1}｜matériel pris en charge={2}｜VRAM={3}MB｜ID fabricant={4}｜intégré={5}｜paramètre présent={6}｜formule cohérente={7}｜gaspillage récupérable={8}｜notifié={9}｜échec de persistance={10}｜lettre en attente={11}｜images={12}｜vérifications={13}｜lettres={14}｜différées={15}｜échecs={16}｜correctifs montés=0</RimLean.UI.N13.Diagnostics>
+  <RimLean.UI.Notice.ConsentWriteBackoff>Le dernier enregistrement a échoué ; la fenêtre de confirmation ne se rouvrira pas pendant le délai de temporisation. Réessayez plus tard.</RimLean.UI.Notice.ConsentWriteBackoff>
+  <RimLean.UI.Notice.ConsentWriteError>Écriture du consentement non rétablie : l’état sur disque peut ne pas avoir été mis à jour ({0}). Ne confirmez pas en boucle ; réessayez plus tard ou redémarrez le jeu.</RimLean.UI.Notice.ConsentWriteError>
+  <RimLean.UI.Notice.ConsentLastRemoved>La dernière confirmation groupée a réellement retiré {0} élément(s).</RimLean.UI.Notice.ConsentLastRemoved>
+  <RimLean.UI.Notice.ConsentOpenFailed>Échec de l’ouverture de la fenêtre de confirmation : {0}</RimLean.UI.Notice.ConsentOpenFailed>
+  <RimLean.UI.Notice.KillSentinelManualRemove>Le fichier sentinelle du commutateur d’urgence est toujours là : supprimez manuellement {0} puis redémarrez le jeu. Cette page ne supprimera pas ce fichier à votre place et les modules déjà montés ne sont pas déchargés à chaud à l’exécution.</RimLean.UI.Notice.KillSentinelManualRemove>
+  <RimLean.UI.Dialog.ReauditIncomplete>La revalidation ne s’est pas terminée complètement : {0}</RimLean.UI.Dialog.ReauditIncomplete>
+  <RimLean.UI.Notice.BootFailed>Échec de l’initialisation au démarrage : certains modules n’ont pas été montés. Consultez les erreurs RimLean dans le journal, corrigez la cause, puis redémarrez le jeu.</RimLean.UI.Notice.BootFailed>
+  <RimLean.UI.Notice.PresetAppliedStrictRemoved>{0} : enregistré ; {1} élément(s) réellement retiré(s), {2} élément(s) activé(s).</RimLean.UI.Notice.PresetAppliedStrictRemoved>
+  <RimLean.UI.Notice.ImportAppliedStrictRemoved>Import enregistré ; {0} élément(s) réellement retiré(s), {1} élément(s) activé(s).</RimLean.UI.Notice.ImportAppliedStrictRemoved>
+  <RimLean.UI.Risk.Low>Faible</RimLean.UI.Risk.Low>
+  <RimLean.UI.Risk.Mid>Moyen</RimLean.UI.Risk.Mid>
+  <RimLean.UI.Risk.Caution>Attention</RimLean.UI.Risk.Caution>
+  <RimLean.UI.Risk.Experiment>Expérimental</RimLean.UI.Risk.Experiment>
+  <RimLean.UI.BenchmarkAB>Benchmark A/B (env. 85 s)</RimLean.UI.BenchmarkAB>
+  <RimLean.UI.BenchmarkCategories>Benchmark par catégorie (env. 115 s)</RimLean.UI.BenchmarkCategories>
+  <RimLean.UI.BenchmarkStop>Arrêter le benchmark</RimLean.UI.BenchmarkStop>
+  <RimLean.UI.BenchmarkRunning>Benchmark en cours : {0}</RimLean.UI.BenchmarkRunning>
+  <RimLean.UI.BenchmarkUnavailable>Benchmark indisponible : le jeu n'est pas en cours.</RimLean.UI.BenchmarkUnavailable>
+  <RimLean.UI.PureReset>Réinitialisation pure (équivalence stricte recommandée, sonde désactivée)</RimLean.UI.PureReset>
 </LanguageData>

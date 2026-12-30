@@ -40,7 +40,7 @@ namespace RimLean
     public static class R233S1
     {
         public static ModuleState State;
-        private const int Slot = 425;
+        private const int Slot = 423;
         public const string ContractId = "R233S1.A2.powernet-aggregate-memo.v2";
         public const string ContractDescription =
             "改什么：只改读路径。电网的收益聚合、储能聚合、活动电源源扫描、电禁条件链这四路全量遍历，"
@@ -283,9 +283,9 @@ namespace RimLean
             }
             catch (Exception e) { faults++; Gate.Block(State, "R233S1.收益记忆/" + Gate.Desc(e)); return true; }
         }
-        private static void GainPostfix(PowerNet __instance, float __result)
+        private static void GainPostfix(PowerNet __instance, float __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 NetMemo m = Memo(__instance);
@@ -313,9 +313,9 @@ namespace RimLean
             }
             catch (Exception e) { faults++; Gate.Block(State, "R233S1.储能记忆/" + Gate.Desc(e)); return true; }
         }
-        private static void StoredPostfix(PowerNet __instance, float __result)
+        private static void StoredPostfix(PowerNet __instance, float __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 NetMemo m = Memo(__instance);
@@ -340,9 +340,9 @@ namespace RimLean
             }
             catch (Exception e) { faults++; Gate.Block(State, "R233S1.电源源记忆/" + Gate.Desc(e)); return true; }
         }
-        private static void ActivePostfix(PowerNet __instance, bool __result)
+        private static void ActivePostfix(PowerNet __instance, bool __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 NetMemo m = Memo(__instance);
@@ -369,9 +369,9 @@ namespace RimLean
             }
             catch (Exception e) { faults++; Gate.Block(State, "R233S1.电禁记忆/" + Gate.Desc(e)); return true; }
         }
-        private static void CondPostfix(GameConditionManager __instance, Map map, bool __result)
+        private static void CondPostfix(GameConditionManager __instance, Map map, bool __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (map == null) return;

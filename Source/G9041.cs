@@ -41,7 +41,7 @@ namespace RimLean
     public static class G9041
     {
         public static ModuleState State;
-        private const int Slot = 802;
+        private const int Slot = 800;
 
         public const string ContractId = "G9041.Audio.update-uninitialized-guard.v1";
 

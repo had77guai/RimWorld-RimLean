@@ -69,7 +69,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（660）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 659;
+        private const int Slot = 657;
 
         public const string ContractId = "G9109.VC-RH-WIDGETS_COLOR_CONTROL_GUI.color-textfields-translate-memo.v1";
 

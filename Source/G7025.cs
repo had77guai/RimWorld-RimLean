@@ -139,7 +139,7 @@ namespace RimLean
             public int Ord;
         }
 
-        private const int Slot = 422;
+        private const int Slot = 420;
         public static void Bind(ModuleState state) { State = state; }
 
         // ── Targets（冲突检测按本方法枚举真实补丁目标）──
@@ -321,6 +321,10 @@ namespace RimLean
             int origCycleIndex = 0;
             FreezeManager origFreezeManager = null;
             bool fieldsCaptured = false;
+            // P0-1 (T19 2B): Saving 模式下从首次 Scribe 写入起置位; 一旦置位, catch
+            //   绝不 return true 放行宿主原体在同一流重跑 (已写元素会重复落盘 = 存档损坏),
+            //   改为记录异常 + Gate.Block 后原样上抛, 由存档上层中止本次保存。
+            bool savingWriteStarted = false;
             try
             {
                 if (!EnsureResolved()) { if (meter) ModuleProbe.Miss(Slot); return true; }
@@ -343,6 +347,10 @@ namespace RimLean
                 fieldsCaptured = true;
 
                 int cycleIndex = origCycleIndex;
+                // P0-1: Saving 的首次 Scribe 写入就在下一行 —— 调用前先置位。Scribe 无事务,
+                //   调用中途抛异常时流里可能已落半个元素, 调用方无法区分「抛前未写」与「抛时已写」,
+                //   故保守按「已开始写入」处理 (见 catch)。
+                if (mode == LoadSaveMode.Saving) savingWriteStarted = true;
                 Scribe_Values.Look(ref cycleIndex, LabelCycleIndex, 0, false);
                 fCycleIndex.SetValue(__instance, cycleIndex);
 
@@ -406,9 +414,20 @@ namespace RimLean
             catch (Exception e)
             {
                 faults++;
+                // P0-1 (T19 2B): Saving 已开始写入时同流已有(半)元素 —— 放行宿主原体整跑
+                //   会把同样元素在同一流再写一遍 (重复元素 = 存档损坏)。故禁止 return true:
+                //   记录异常 + Block 后原样上抛, 本次保存由上层中止, 完整性由「保存失败」兜底
+                //   而不是「静默坏档」。精确流回滚不可证安全 (Scribe 无事务/流位置快照接口不可靠), 不采用。
+                if (savingWriteStarted)
+                {
+                    Probe.ReportException(Slot, "G7025", e);
+                    Gate.Block(State, "G7025.ExposeData 前缀 Saving 已开始写入后异常, 禁止同流放行原体/" + Gate.Desc(e));
+                    throw;
+                }
                 // 健壮性修复: 已 SetValue 写回的 cycleIndex / freezeManager 先恢复接管前原值,
-                //   再放行宿主原体整跑一遍 ExposeData, 避免宿主读到半接管状态(Scribe 副作用本身不回滚,
-                //   与普查定级一致: 重复 Look 幂等、无数据缺项)。恢复失败只跳过不阻断放行。
+                //   再放行宿主原体整跑一遍 ExposeData, 避免宿主读到半接管状态。此路径仅当
+                //   Saving 尚未开始写入或非 Saving 模式到达: 流上没有本模块写出的元素,
+                //   原体整跑不会重复写本模块的元素。恢复失败只跳过不阻断放行。
                 if (fieldsCaptured)
                 {
                     try

@@ -78,7 +78,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 743;
+        private const int Slot = 741;
 
         public const string ContractId = "G9166.ITab_Entity.knowledge-gain-listing.v1";
 

@@ -89,7 +89,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // RimLean 性能探针：Slot=模块清单行号（644），采样点在改写织入的助手 FindLastIndexBySize（真实每调用路径）。
-        private const int Slot = 643;
+        private const int Slot = 641;
         public const string ContractId = "G8047.D13.1.newrendertexture-findlastindex-closure-elim.v1";
 
         // 安全阀：仅当 1.7 实测形态逐字成立（codeSize120 + 首末字节 + 结构计数 + 两字段 token 各 3 次 + 负对照）

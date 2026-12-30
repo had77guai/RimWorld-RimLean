@@ -42,6 +42,18 @@
 //   运行期任何守卫不过或抛异常 ⇒ prefix return true 放行原实现（fail-safe，宁可多扫一次绝不给错值）；
 //   catch 分支绝不 return false。跨帧绝不缓存：帧号变即重算。
 //   同帧内派系列表被外部增删的窄窗口有一帧滞后（与既有帧级缓存 G7400/G2406 同形）。
+// ★ T21 安全停用（任务选项二，2026-12-28 ilspycmd 只读核宿主原版后定）：宿主 FactionDictionary.GetPawnList
+//   命中路径本体极廉价——AssertMainThread（两个 static bool 读取 + 分支）+ Dictionary.TryGetValue 一次查表
+//   （未命中才 new List + set_Item 一次）+ Count>0 时尾到头 null 清扫（n 次索引读 + null 比较，零分配），
+//   codeSize=104；本方法本身就是字典缓存，再套一层定长多键缓存只是用自建开放寻址查表替换 TryGetValue，
+//   仅省 AssertMainThread 与清扫 n 读，而单槽实测 7,729,016 次重算 / 0.007% 命中下拦截+查表+回填的固定
+//   开销已在每调用发生，多键命中后每调用净省仅清扫的 n 次索引读（各派系列表长为地图内该派系 pawn 数、
+//   多为零至个位数），无结构性净正证据；且多键同帧保留多键会放宽同一帧内注册/注销 pawn 的滞后暴露面。
+//   故 Validate() 在锚点全过后明确返回停用说明：安全停用、模块不装、Prefix/Postfix 不挂、热路径零开销，
+//   不硬造多键缓存冒充优化。dormant 代码同步清开销：帧号改直读 RealTime.frameCount（不再每调用反射
+//   GetValue 装箱），删除 void Guard（void prefix 无法拦截主 Prefix，其 Blocked 检查并入主 Prefix）。
+//   模块本体、探针槽位（Slot=243）与 Report/Diagnostics 完整保留，待宿主原体变贵或同帧重复形态变化后
+//   据埋点重设计再启用；Manifest 槽位不变。
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -65,7 +77,7 @@ namespace RimLean
             "本模块消除 （D1.2-QC-32）所指成本中的成本主体：该方法尾部从尾到头的 null 清扫 O(n) 循环；" +
             "全程序集扫描 10 处 GetPawnList 调用点 0 处 null 写入且 DeRegisterPawn 走 Remove 真删，列表恒不含 null，清扫零效果，" +
             "故可按 (frame, this 字典, faction 引用) 三键帧级记忆，同帧命中直接返回上次同一 List 引用，跨帧绝不缓存、帧号变即重算。" +
-            "同帧内派系列表被外部增删的窄窗口有一帧滞后。State.Blocked 守卫只在 void Guard；" +
+            "同帧内派系列表被外部增删的窄窗口有一帧滞后。T21 阶段1 起 Validate 在锚点全过后另返回安全停用说明（宿主原版字典查+尾扫极廉价、多键缓存无净正证据，见文件头停用说明），保留槽位不挂补丁；dormant Prefix 已删 void Guard、Blocked 检查并入主 Prefix，帧号改直读 RealTime.frameCount；" +
             "Validate 纯静态同路径形态锚（含 Prefix/Postfix 形参名逐字核对与负对照）、无 State 无 Gate，漂移返回非 null ⇒ Gate Block。";
 
         private const int TargetCodeSize = 104;
@@ -86,8 +98,8 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
 
-        // ★ RimLean 特敏探针：Slot=manifest行号(245)，打点见帧级记忆 Prefix：Entered=入口 / Fallback=State 空或未 Active 放行原版 / Miss=记忆无效·帧号不符·字典不符·派系不符四路 / Hit=同帧同键命中写结果跳体；catch 放行不计。Postfix 仅回填与 Guard 仅守卫均不打点。
-        private const int Slot = 245;
+        // ★ RimLean 特敏探针：Slot=manifest行号(245)，打点见帧级记忆 Prefix：Entered=入口 / Fallback=State 空或未 Active 放行原版 / Miss=记忆无效·帧号不符·字典不符·派系不符四路 / Hit=同帧同键命中写结果跳体；catch 放行不计。Postfix 仅回填不打点；T21 已删除 void Guard（停用后不挂载）。
+        private const int Slot = 243;
 
         public static MethodBase[] Targets()
         {
@@ -117,11 +129,8 @@ namespace RimLean
             }
         }
 
-        private static int FrameCount()
-        {
-            try { return fFrameCount != null ? (int)fFrameCount.GetValue(null) : -1; }
-            catch (Exception) { return -1; }
-        }
+        // T21：帧号改直读 Verse.RealTime.frameCount（编译期静态字段读，G2329 同款），不再每调用反射 GetValue 装箱；
+        // fFrameCount 仅保留为 Validate 一次性形态锚（static int），不参与运行期读帧。
 
         // 帧命中：同帧同字典同派系复用上次返回的同一个 List 引用，return false 跳体。
         [HarmonyPrefix]
@@ -132,9 +141,9 @@ namespace RimLean
             {
                 bool meter = Probe.S2SlotsReady;
                 if (meter) ModuleProbe.Entered(Slot);
-                if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+                if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; }
                 if (!memoValid) { if (meter) ModuleProbe.Miss(Slot); return true; }
-                int frame = FrameCount();
+                int frame = RealTime.frameCount;
                 if (frame < 0 || frame != memoFrame) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 if (!ReferenceEquals(__instance, memoDict)) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 if (!ReferenceEquals(faction, memoFaction)) { if (meter) ModuleProbe.Miss(Slot); return true; }
@@ -154,14 +163,15 @@ namespace RimLean
         // 未命中：放行原方法逐字执行，postfix 记回本次返回引用 + 帧号 + 两键。
         // 复核说明：异常形参须与 Harmony EXCEPTION_VAR 逐字一致（__exception，小写 e 开头）；该处经原始字节复核本就小写、无需改名，防漂移靠下方 Validate 锚点⑤逐名硬拦。
         [HarmonyPostfix]
-        private static void Postfix(ref List<Verse.Pawn> __result, object __instance, object faction, int __state, Exception __exception)
+        private static void Postfix(ref List<Verse.Pawn> __result, object __instance, object faction, int __state, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state != 0) return;
             if (__exception != null) return;
             try
             {
-                if (State == null || !State.Active) return;
-                int frame = FrameCount();
+                if (State == null || !State.Active || State.Blocked) return;
+                int frame = RealTime.frameCount;
                 if (frame < 0) return;
                 memoValue = __result;
                 memoDict = __instance;
@@ -176,20 +186,9 @@ namespace RimLean
             }
         }
 
-        // State.Blocked 守卫只在 void Prefix；catch 绝不 return false。
-        [HarmonyPrefix]
-        [HarmonyPriority(Priority.Last)]
-        private static void Guard()
-        {
-            try
-            {
-                if (State == null || !State.Active || State.Blocked) return;
-            }
-            catch (Exception)
-            {
-                faults++;
-            }
-        }
+        // T21：已删除旧 void Guard 前缀——void prefix 无返回值、无法拦截主 Prefix，State.Blocked 检查
+        //   已并入 Prefix/Postfix 的 State 门（Blocked || 并入），删之仅去掉每调用一次无效果的额外拦截；
+        //   catch 绝不 return false 的 fail-safe 口径仍由主 Prefix 保持。停用后本类不挂载，此为 dormant 清理。
 
         public static void Clear()
         {
@@ -255,9 +254,12 @@ namespace RimLean
             string paramWhy;
             if (!HasExactParamNames("Prefix", new string[] { "__result", "__instance", "faction", "__state" }, out paramWhy))
                 return "G8188锚点⑤失败：Prefix " + paramWhy;
-            if (!HasExactParamNames("Postfix", new string[] { "__result", "__instance", "faction", "__state", "__exception" }, out paramWhy))
+            if (!HasExactParamNames("Postfix", new string[] { "__result", "__instance", "faction", "__state", "__exception", "__runOriginal" }, out paramWhy))
                 return "G8188锚点⑤失败：Postfix " + paramWhy;
-            return null;
+            // ★ T21 安全停用（非锚点失败）：锚点全过后明确返回停用说明 ⇒ Gate Block 不装、热路径零开销（见文件头停用说明）。
+            return "G8188安全停用：宿主 GetPawnList 原体极廉价（AssertMainThread+Dictionary 查表+尾扫、命中零分配，codeSize=104），" +
+                   "单槽实测 7,729,016 次重算/0.007% 命中，多键缓存仅省清扫 n 次索引读、无结构性净正证据且放宽同帧滞后暴露面；" +
+                   "保留模块与 Slot=243 埋点待原体变贵后重设计（T21 阶段1 选项二），Manifest 槽位不变";
         }
 
         // 锚点⑤辅助：按名取自身静态方法并逐个形参核名（大小写敏感、逐序），解析/核对失败返回 false 并给出漂移项。

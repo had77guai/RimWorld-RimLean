@@ -171,7 +171,7 @@ namespace RimLean
         private static ConditionalWeakTable<SimpleMovingAverage, Acc> table;
         private static long adds, fastGets, fallbacks, resets, faults, blocked;
         // ★ RimLean 特敏探针：Slot=manifest行号(135)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 134;
+        private const int Slot = 132;
 
         private static ConditionalWeakTable<SimpleMovingAverage, Acc> Table
         {

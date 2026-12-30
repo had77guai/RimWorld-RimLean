@@ -168,7 +168,7 @@ namespace RimLean
         //   SlotConstIds / SlotConstRows（两表按 Manifest 行序对齐）。ModuleProbe 加载期对账：
         //   「凡模块声明了 const int Slot 而不在表内 ⇒ 加载期抛并指名」。
         //   ⇒ 登记时三处必须同一批改：① 本常量 ② SlotConstIds ③ SlotConstRows。只改本常量会加载期抛。
-        private const int Slot = 428; 
+        private const int Slot = 426; 
 
         // ── 记忆表（只在窗口内活着）─────────────────────────────────────────
         private sealed class Entry { public float Value; public int Generation; }
@@ -393,9 +393,9 @@ namespace RimLean
         }
 
         public static void StatPostfix(Thing thing, RimWorld.StatDef stat, bool applyPostProcess,
-                                       int cacheStaleAfterTicks, ref float __result)
+                                       int cacheStaleAfterTicks, ref float __result, bool __runOriginal)
         {
-            if (!windowOpen) return;
+            if (!__runOriginal || !Gate.CanUse(State) || !windowOpen) return;
             if (thing == null || stat == null) return;
             if (stat != StatDefOf.Flammability) return;
             if (!applyPostProcess) return;
@@ -489,7 +489,7 @@ namespace RimLean
             "代价：每次爆炸首次查重时要建一次集合镜像；池化列表被宿主 Clear 后镜像要重建一次。\n" +
             "安全网：只动去重这一个动作，受击与伤害的其余流程一行不改；集合镜像在计数对不上时自动重建，不会带着过期内容做判定；锚点找不到就整段不改、原实现照跑。";
 
-        private const int Slot = 429; 
+        private const int Slot = 427; 
 
         // ── 锚点判据（与 Transpiler 同一判定方式：opcode 前序形状，不比 token）─────────
         // 实测（真宿主，Contains / Add 锚点判据）：

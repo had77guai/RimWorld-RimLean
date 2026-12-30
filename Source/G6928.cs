@@ -138,7 +138,7 @@ namespace RimLean
         private static int lastFrame = -1;
         private static long calls, skips, builds, faults;
         // ★ RimLean 特敏探针：Slot=384（manifest行号），真实分支打点见 Prefix。
-        private const int Slot = 384;
+        private const int Slot = 382;
 
         public static void Bind(ModuleState state) { State = state; }
 

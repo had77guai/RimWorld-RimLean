@@ -49,7 +49,7 @@ namespace RimLean
     public static class G9047
     {
         public static ModuleState State;
-        private const int Slot = 784;
+        private const int Slot = 782;
 
         public const string ContractId = "G9047.VC-RH-GENTEXT.average-temperature-label-memo.v1";
 
@@ -201,8 +201,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(PlanetTile tile, ref string __result)
+        private static void Postfix(PlanetTile tile, ref string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (!pendingValid) return;
             pendingValid = false;
             try

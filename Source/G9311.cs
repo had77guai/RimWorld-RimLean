@@ -38,7 +38,7 @@ namespace RimLean
     public static class G9311
     {
         public static ModuleState State;
-        private const int Slot = 888;
+        private const int Slot = 886;
 
         public const string ContractId = "G9311.Waylith.sampler-count-gate.v1";
 

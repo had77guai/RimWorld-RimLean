@@ -138,7 +138,7 @@ namespace RimLean
         }
 
         // 计量槽位：Slot = Manifest 行号 37（R09），由 ModuleProbe.Manifest[] 的顺序实数得出。
-        private const int Slot = 37;
+        private const int Slot = 36;
         
         // 离线扫描全部宿主程序集 0 引用、两路独立取证均无命中。SkillRecord.Interval 降级为「本模块调用的原版方法」，
         // 不再是依赖审计目标，第三方打在它身上的三重补丁（pre/post/transpiler）与本模块不再同体。

@@ -232,14 +232,10 @@
   <RimLean.Mod.N5.Desc>本刻沒有任何健康狀況需要處理時直接跳過逐個檢查；實際耗時尚未實測，不承諾幀率變化。</RimLean.Mod.N5.Desc>
   <RimLean.Mod.N6.Title>任務目標預訂檢查合併重複全表查詢</RimLean.Mod.N6.Title>
   <RimLean.Mod.N6.Desc>同一目標是否已被預訂在一次檢查內只查一次，後續直接複用已有結論。</RimLean.Mod.N6.Desc>
-  <RimLean.Mod.R07.Title>清掃工作找不到活時有界等待後再重試</RimLean.Mod.R07.Title>
-  <RimLean.Mod.R07.Desc>開啟後，清掃專責小人找不到清掃活時不再立刻轉去閒逛，而是先在原地等15到29刻再找一次，省掉注定落空的閒逛工作。注意，這會改變看得見的行為：小人可能原地多站一會兒，之後的閒逛路線和隨機動作與原版不同。只對工作只有清掃、無傷無病等少數情況生效，其餘仍走原版。首次啟用時需確認同意。</RimLean.Mod.R07.Desc>
   <RimLean.Mod.R09.Title>世界技能衰減在原定時刻純數值計算（預設關閉）</RimLean.Mod.R09.Title>
   <RimLean.Mod.R09.Desc>預設關閉。世界刻推進技能衰減時，在原定時刻只做純數值計算並寫回經驗變化，數值不合規時保持原值不寫入，不改變衰減發生時刻與最終經驗。若遊戲裡有其他模組改動衰減幅度，本模組整條讓路交還原版，這種情況下等於沒有開啟。</RimLean.Mod.R09.Desc>
   <RimLean.Mod.R22.Title>種植候選區域按原有順序建類型索引</RimLean.Mod.R22.Title>
   <RimLean.Mod.R22.Desc>按區域類型快速定位種植與儲物候選格，區域越多工作分配越快，且保持原有候選順序。</RimLean.Mod.R22.Desc>
-  <RimLean.Mod.R27.Title>普通求職找不到工作時有界等待後重試</RimLean.Mod.R27.Title>
-  <RimLean.Mod.R27.Desc>非緊急求職找不到可做工作時先等待至多一小段時間再重試；能省多少取決於等候刻數，尚未實測。</RimLean.Mod.R27.Desc>
   <RimLean.Mod.G04.Title>附近無敵人結論緩存，避免反覆區域遍歷</RimLean.Mod.G04.Title>
   <RimLean.Mod.G04.Desc>已確認附近無敵人後後續詢問直接返回該結論，省下一整輪區域圖廣度遍歷與沿途逐個敵我判定。</RimLean.Mod.G04.Desc>
   <RimLean.Mod.G40.Title>聚會落位直接掃描候選格，不再分配臨時對象</RimLean.Mod.G40.Title>

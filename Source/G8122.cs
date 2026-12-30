@@ -134,7 +134,7 @@ namespace RimLean
         public static void Bind(ModuleState state) { State = state; }
 
         // ★ RimLean 特敏探针：Slot=manifest行号(486)，打点见 Reuse（Transpiler 织入的自身每调用方法）：Entered=Reuse入口 / Hit=Init 复用既有 WidgetRow / Miss=ThreadStatic 槽空首次构造；其内无 Gate/State 放行门（Blocked 只在 Transpiler 安装期查）⇒Fallback 不适用。不改业务逻辑/锚点/IL。
-        private const int Slot = 485;
+        private const int Slot = 483;
 
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }
 

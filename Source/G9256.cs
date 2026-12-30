@@ -69,7 +69,7 @@ namespace RimLean
     public static class G9256
     {
         public static ModuleState State;
-        private const int Slot = 611;
+        private const int Slot = 609;
 
         public const string ContractId = "G9256.VC-RH-COMP_ACTIVITY_INSPECT_STRING.comp-entity-holder-inspect-string.v1";
 
@@ -273,10 +273,11 @@ namespace RimLean
             MethodInfo postfix = typeof(G9256).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic);
             if (postfix == null || !postfix.IsStatic) return "G9256 Postfix 方法缺失或非静态";
             ParameterInfo[] qps = postfix.GetParameters();
-            if (qps.Length != 3 || qps[0].Name != "__instance" || qps[0].ParameterType != typeof(CompEntityHolder)
+            if (qps.Length != 4 || qps[0].Name != "__instance" || qps[0].ParameterType != typeof(CompEntityHolder)
                 || qps[1].Name != "__state" || qps[1].ParameterType != typeof(CacheKey)
-                || qps[2].Name != "__result" || qps[2].ParameterType != typeof(string))
-                return "G9256 Postfix 形参形态异常：应当是 (__instance, CacheKey __state, string __result)";
+                || qps[2].Name != "__result" || qps[2].ParameterType != typeof(string)
+                || qps[3].Name != "__runOriginal" || qps[3].ParameterType != typeof(bool))
+                return "G9256 Postfix 形参形态异常：应当是 (__instance, CacheKey __state, string __result, bool __runOriginal)";
             MethodInfo install = typeof(G9256).GetMethod("Install", BindingFlags.Static | BindingFlags.Public);
             if (install == null || install.ReturnType != typeof(void))
                 return "G9256 Install(Harmony) 安装形态缺失（Core 将回落类处理器并失败）";
@@ -435,8 +436,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(CompEntityHolder __instance, CacheKey __state, string __result)
+        private static void Postfix(CompEntityHolder __instance, CacheKey __state, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (!__state.Valid || __instance == null) return;
             try
             {

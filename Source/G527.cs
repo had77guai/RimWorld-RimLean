@@ -148,7 +148,7 @@ namespace RimLean
         private static readonly FieldInfo logLockField = AccessTools.Field(typeof(Log), "logLock");
         private static readonly object TrimLock = new object();
         // ★ RimLean 特敏探针：Slot=manifest行号(124)，打点见 Postfix/Trim（Probe.S2SlotsReady 门控）。
-        private const int Slot = 123;
+        private const int Slot = 121;
         private static int evictions, checks;
         private static bool warned;
 

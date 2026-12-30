@@ -103,7 +103,7 @@ namespace RimLean
 
         private static long shortCircuits, fellThrough, faults, fallbacks;
         // ★ 性能探针：Slot=模块清单行号（288）；打点在补丁决策方法自身内（Entered=入口 / Fallback=guard 放行原版 / Hit=生效 / Miss=尝试未生效；异常 catch 路径不计）。
-        private const int Slot = 287;
+        private const int Slot = 285;
         private static string targetsFault;
         public static MethodBase Target;
 

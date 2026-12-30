@@ -62,7 +62,7 @@ namespace RimLean
     public static class G9043
     {
         public static ModuleState State;
-        private const int Slot = 575;
+        private const int Slot = 573;
         public const string ContractId = "G9043.VC-RH-COLONIST_REBELLION_PRISON_MTB.door-projection-cache.v1";
         public const string ContractDescription =
             "承载  ExactKey: Assembly-CSharp::RimWorld.PrisonBreakUtility::InitiatePrisonBreakMtbDays(Verse.Pawn,System.Text.StringBuilder,bool)@0x060085A0（1.7 实测 1063 字节 / 346 指令 / 静态）。\n" +
@@ -403,9 +403,9 @@ namespace RimLean
         // =================================================================
         // Postfix：原版跑完后，把本房间本 tick 的门数投影记进缓存
         // =================================================================
-        private static void Postfix(Pawn __0, float __result)
+        private static void Postfix(Pawn __0, float __result, bool __runOriginal)
         {
-            if (State == null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__0 == null || __result < 0f) return;             // 早退路径没有投影可记
             try
             {

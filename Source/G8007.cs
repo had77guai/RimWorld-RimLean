@@ -74,7 +74,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8007.D6.1.battlelog-concerns-noalloc.v1";
         // ★ RimLean 探针：Slot=模块清单行号（441）；打点见 CaptureConcerns/ReplayConcerns（Transpiler 织入的替换助手）（Entered=入口 / Fallback=守卫放行原版 / Hit=生效 / Miss=尝试未生效；异常 catch 路径不计）。
-        private const int Slot = 440;
+        private const int Slot = 438;
 
         
         // 任一锚点漂移或 State.Blocked ⇒ 不改方法体（NOP 降级）或 Gate Block；异常一律 fail-open 返回原始 IL，绝不半途写坏方法体。

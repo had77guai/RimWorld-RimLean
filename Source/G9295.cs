@@ -64,7 +64,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(622)；打点见Prefix（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 621;
+        private const int Slot = 619;
 
         public const string ContractId = "G9295.QuestGen.QuestNode_RandomRaid.dedup.v1";
 

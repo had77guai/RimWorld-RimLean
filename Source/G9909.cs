@@ -19,7 +19,7 @@ namespace RimLean
     public static class G9909
     {
         public static ModuleState State;
-        private const int Slot = 899;
+        private const int Slot = 897;
         public const string ContractId = "G9909.D3.3.pathing-occupiedrect-hoist.v1";
         public const string ContractDescription =
             "改什么：Pathing.RecalculatePerceivedPathCostUnderThing 先以 thing.OccupiedRect() 喂 Notify_CellDelta，随后多格分支再次 thing.OccupiedRect() 取 cellRect 供逐格循环。\n" +

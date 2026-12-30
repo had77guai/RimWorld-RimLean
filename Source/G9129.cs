@@ -160,7 +160,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（736）；打点见 Prefix（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效跳原体 / Miss=尝试未生效走原版；异常catch路径不计）。
-        private const int Slot = 735;
+        private const int Slot = 733;
 
         public const string ContractId = "G9129.VC-RH-ALERT_LABEL_EXPLANATION_BUILD.cube-withdrawal-explain-memo.v1";
 
@@ -384,8 +384,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Alert_CubeWithdrawal __instance, bool __state, ref TaggedString __result)
+        private static void Postfix(Alert_CubeWithdrawal __instance, bool __state, ref TaggedString __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state || __instance == null) return;
             try
             {
@@ -530,11 +531,12 @@ namespace RimLean
             if (post == null || !post.IsStatic || post.ReturnType != typeof(void))
                 return "G9129 Postfix 方法缺失或签名异常";
             ParameterInfo[] qps = post.GetParameters();
-            if (qps.Length != 3
+            if (qps.Length != 4
                 || qps[0].ParameterType != typeof(Alert_CubeWithdrawal) || qps[0].Name != "__instance"
                 || qps[1].ParameterType != typeof(bool) || qps[1].Name != "__state"
-                || qps[2].ParameterType != typeof(TaggedString).MakeByRefType() || qps[2].Name != "__result")
-                return "G9129 Postfix 形参异常：须 (Alert_CubeWithdrawal __instance, bool __state, ref TaggedString __result)";
+                || qps[2].ParameterType != typeof(TaggedString).MakeByRefType() || qps[2].Name != "__result"
+                || qps[3].ParameterType != typeof(bool) || qps[3].Name != "__runOriginal")
+                return "G9129 Postfix 形参异常：须 (Alert_CubeWithdrawal __instance, bool __state, ref TaggedString __result, bool __runOriginal)";
 
             // ── 负对照：伪造方法名必须解析不到 ──
             if (AccessTools.Method(typeof(Alert_CubeWithdrawal), "GetExplanation_G9129_FABRICATED", Type.EmptyTypes, null) != null)

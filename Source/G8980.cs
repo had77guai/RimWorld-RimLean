@@ -65,9 +65,9 @@ namespace RimLean
         private const string SyntheticFinal = "FinalDeteriorationRate_G8980_SYNTHETIC_zzz";
         private const string SyntheticEnv = "TransformValue_G8980_SYNTHETIC_zzz";
 
-        private static long calls, hits, misses, faults, nops, rewrites, scopes;
+        private static long calls, hits, misses, faults, nops, rewrites, scopes, decisions, observations;
         // 性能计数槽位：Slot=模块清单行号(503)，对应五类缓存助手的真实分支。
-        private const int Slot = 502;
+        private const int Slot = 500;
 
         [ThreadStatic]
         private static Scope currentScope;
@@ -234,15 +234,15 @@ namespace RimLean
             try
             {
                 calls++;
-                if (Blocked()) { if (meter) ModuleProbe.Fallback(Slot); return GridsUtility.Roofed(cell, map); }
-                if (map == null) return GridsUtility.Roofed(cell, map);
+                if (Blocked()) { observations++; if (meter) ModuleProbe.Fallback(Slot); return GridsUtility.Roofed(cell, map); }
+                if (map == null) { observations++; return GridsUtility.Roofed(cell, map); }
                 CellMemo c = FindCell(cell, map, true);
-                if (c == null) { if (meter) ModuleProbe.Miss(Slot); return GridsUtility.Roofed(cell, map); }
-                if (c.HaveRoofed) { hits++; if (meter) ModuleProbe.Hit(Slot); return c.Roofed; }
+                if (c == null) { observations++; if (meter) ModuleProbe.Miss(Slot); return GridsUtility.Roofed(cell, map); }
+                if (c.HaveRoofed) { hits++; decisions++; if (meter) ModuleProbe.Hit(Slot); return c.Roofed; }
                 bool value = GridsUtility.Roofed(cell, map);
                 c.Roofed = value;
                 c.HaveRoofed = true;
-                misses++; if (meter) ModuleProbe.Miss(Slot);
+                misses++; decisions++; if (meter) ModuleProbe.Miss(Slot);
                 return value;
             }
             catch (Exception)
@@ -259,18 +259,18 @@ namespace RimLean
             try
             {
                 calls++;
-                if (Blocked()) { if (meter) ModuleProbe.Fallback(Slot); return RegionAndRoomQuery.GetRoom(thing, regionType); }
-                if (thing == null) return RegionAndRoomQuery.GetRoom(thing, regionType);
+                if (Blocked()) { observations++; if (meter) ModuleProbe.Fallback(Slot); return RegionAndRoomQuery.GetRoom(thing, regionType); }
+                if (thing == null) { observations++; return RegionAndRoomQuery.GetRoom(thing, regionType); }
                 Map map = thing.Map;
                 IntVec3 cell = thing.Position;
                 CellMemo c = FindCell(cell, map, true);
-                if (c == null) { if (meter) ModuleProbe.Miss(Slot); return RegionAndRoomQuery.GetRoom(thing, regionType); }
-                if (c.HaveRoom && c.RoomRegion == regionType) { hits++; if (meter) ModuleProbe.Hit(Slot); return c.Room; }
+                if (c == null) { observations++; if (meter) ModuleProbe.Miss(Slot); return RegionAndRoomQuery.GetRoom(thing, regionType); }
+                if (c.HaveRoom && c.RoomRegion == regionType) { hits++; decisions++; if (meter) ModuleProbe.Hit(Slot); return c.Room; }
                 Room value = RegionAndRoomQuery.GetRoom(thing, regionType);
                 c.RoomRegion = regionType;
                 c.Room = value;
                 c.HaveRoom = true;
-                misses++; if (meter) ModuleProbe.Miss(Slot);
+                misses++; decisions++; if (meter) ModuleProbe.Miss(Slot);
                 return value;
             }
             catch (Exception)
@@ -287,15 +287,15 @@ namespace RimLean
             try
             {
                 calls++;
-                if (Blocked()) { if (meter) ModuleProbe.Fallback(Slot); return room == null ? false : room.UsesOutdoorTemperature; }
-                if (room == null || currentScope == null) { if (meter) ModuleProbe.Miss(Slot); return room == null ? false : room.UsesOutdoorTemperature; }
+                if (Blocked()) { observations++; if (meter) ModuleProbe.Fallback(Slot); return room == null ? false : room.UsesOutdoorTemperature; }
+                if (room == null || currentScope == null) { observations++; if (meter) ModuleProbe.Miss(Slot); return room == null ? false : room.UsesOutdoorTemperature; }
                 Scope s = currentScope;
-                if (s.HaveOutdoor && s.OutdoorRoom == room) { hits++; if (meter) ModuleProbe.Hit(Slot); return s.Outdoor; }
+                if (s.HaveOutdoor && s.OutdoorRoom == room) { hits++; decisions++; if (meter) ModuleProbe.Hit(Slot); return s.Outdoor; }
                 bool value = room.UsesOutdoorTemperature;
                 s.OutdoorRoom = room;
                 s.Outdoor = value;
                 s.HaveOutdoor = true;
-                misses++; if (meter) ModuleProbe.Miss(Slot);
+                misses++; decisions++; if (meter) ModuleProbe.Miss(Slot);
                 return value;
             }
             catch (Exception)
@@ -312,15 +312,15 @@ namespace RimLean
             try
             {
                 calls++;
-                if (Blocked()) { if (meter) ModuleProbe.Fallback(Slot); return GridsUtility.GetTerrain(cell, map); }
-                if (map == null) return GridsUtility.GetTerrain(cell, map);
+                if (Blocked()) { observations++; if (meter) ModuleProbe.Fallback(Slot); return GridsUtility.GetTerrain(cell, map); }
+                if (map == null) { observations++; return GridsUtility.GetTerrain(cell, map); }
                 CellMemo c = FindCell(cell, map, true);
-                if (c == null) { if (meter) ModuleProbe.Miss(Slot); return GridsUtility.GetTerrain(cell, map); }
-                if (c.HaveTerrain) { hits++; if (meter) ModuleProbe.Hit(Slot); return c.Terrain; }
+                if (c == null) { observations++; if (meter) ModuleProbe.Miss(Slot); return GridsUtility.GetTerrain(cell, map); }
+                if (c.HaveTerrain) { hits++; decisions++; if (meter) ModuleProbe.Hit(Slot); return c.Terrain; }
                 TerrainDef value = GridsUtility.GetTerrain(cell, map);
                 c.Terrain = value;
                 c.HaveTerrain = true;
-                misses++; if (meter) ModuleProbe.Miss(Slot);
+                misses++; decisions++; if (meter) ModuleProbe.Miss(Slot);
                 return value;
             }
             catch (Exception)
@@ -337,15 +337,15 @@ namespace RimLean
             try
             {
                 calls++;
-                if (Blocked()) { if (meter) ModuleProbe.Fallback(Slot); return SteadyEnvironmentEffects.ProtectedByEdifice(cell, map); }
-                if (map == null) return SteadyEnvironmentEffects.ProtectedByEdifice(cell, map);
+                if (Blocked()) { observations++; if (meter) ModuleProbe.Fallback(Slot); return SteadyEnvironmentEffects.ProtectedByEdifice(cell, map); }
+                if (map == null) { observations++; return SteadyEnvironmentEffects.ProtectedByEdifice(cell, map); }
                 CellMemo c = FindCell(cell, map, true);
-                if (c == null) { if (meter) ModuleProbe.Miss(Slot); return SteadyEnvironmentEffects.ProtectedByEdifice(cell, map); }
-                if (c.HaveProtected) { hits++; if (meter) ModuleProbe.Hit(Slot); return c.Protected; }
+                if (c == null) { observations++; if (meter) ModuleProbe.Miss(Slot); return SteadyEnvironmentEffects.ProtectedByEdifice(cell, map); }
+                if (c.HaveProtected) { hits++; decisions++; if (meter) ModuleProbe.Hit(Slot); return c.Protected; }
                 bool value = SteadyEnvironmentEffects.ProtectedByEdifice(cell, map);
                 c.Protected = value;
                 c.HaveProtected = true;
-                misses++; if (meter) ModuleProbe.Miss(Slot);
+                misses++; decisions++; if (meter) ModuleProbe.Miss(Slot);
                 return value;
             }
             catch (Exception)
@@ -407,7 +407,7 @@ namespace RimLean
 
         public static void Clear()
         {
-            calls = hits = misses = faults = nops = rewrites = scopes = 0;
+            calls = hits = misses = faults = nops = rewrites = scopes = decisions = observations = 0;
             currentScope = null;
         }
 
@@ -469,18 +469,18 @@ namespace RimLean
         public static string Diagnostics()
         {
             return "G8980 调用=" + calls + " 命中=" + hits + " 实算=" + misses
-                + " 改写=" + rewrites + " NOP降级=" + nops + " 作用域=" + scopes + " 故障=" + faults;
+                + " 决策=" + decisions + " 观察放行=" + observations + " 改写=" + rewrites + " NOP降级=" + nops + " 作用域=" + scopes + " 故障=" + faults;
         }
 
         public static string Stats()
         {
-            return "calls=" + calls + " hits=" + hits + " misses=" + misses + " faults=" + faults
+            return "calls=" + calls + " hits=" + hits + " misses=" + misses + " decisions=" + decisions + " observations=" + observations + " faults=" + faults
                 + " nops=" + nops + " rewrites=" + rewrites + " scopes=" + scopes;
         }
 
         public static string Report()
         {
-            return "G8980 调用=" + calls + "｜命中=" + hits + "｜实算=" + misses + "｜改写=" + rewrites + "｜NOP降级=" + nops + "｜作用域=" + scopes + "｜故障=" + faults + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
+            return "G8980 调用=" + calls + "｜命中=" + hits + "｜实算=" + misses + "｜决策=" + decisions + "｜观察放行=" + observations + "｜改写=" + rewrites + "｜NOP降级=" + nops + "｜作用域=" + scopes + "｜故障=" + faults + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
         }
 
         // Core.cs 只对带 [LeanModule] 的外层类执行 CreateClassProcessor，故补丁注解必须位于 G8980 外层。

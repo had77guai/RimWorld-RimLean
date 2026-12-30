@@ -88,7 +88,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8018.D14.temperaturevacuum-firstcell-direct.v1";
         // ★ RimLean 专用探针：Slot=清单行号（729）；打点见 FirstCellOf（Transpiler 织入的替换助手）（Entered=入口 / Fallback=守卫放行原版 / Hit=生效 / Miss=尝试未生效；异常 catch 路径不计）。
-        private const int Slot = 728;
+        private const int Slot = 726;
 
         
         public const string ContractDescription =

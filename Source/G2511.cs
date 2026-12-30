@@ -102,9 +102,14 @@ namespace RimLean
         private static bool resolved;
 
         private static long calls, skippedNonHome, faults;
+        // T21 存疑埋点细行（只计数、不改决策路径）：运行期拆分 runtimeHome=家区内格走原版通知次数、
+        // runtimeUnknown=判不出归属（lister 为空/家区为 null）走原版通知次数（与 skippedNonHome 合计应约等于 calls，
+        // 异常在分支判定前抛出时差额记入 faults）；静态安装 transRuns=转译器实际运行次数、
+        // transReplacedTotal=历次替换的调用点累计数（lastTransHits 仅为末次结果、非累计）。
+        private static long runtimeHome, runtimeUnknown, transRuns, transReplacedTotal;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（312）；打点见 Transpiler 运行时替换体 NotifyHomeAreaChangedInRebuild（Entered=替换体入口 / Hit=家区外格跳过原通知生效 / Miss=家区内或判不出归属或入参空走原版通知；替换体内无Gate守卫⇒fallback不适用；异常catch不计）。
-        private const int Slot = 311;
+        private const int Slot = 309;
         private static int lastTransHits;
 
         public static int LastAnchorHits, LastNegAnchorHits, LastVerifiedHits, LastNegVerifiedHits;
@@ -150,6 +155,7 @@ namespace RimLean
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             Resolve();
+            transRuns++;   // 细行：静态安装计数（转译器实际运行次数）
             var src = new List<CodeInstruction>(instructions);
             if (mRebuildAll == null || mNotifyInRebuild == null)
             {
@@ -183,6 +189,7 @@ namespace RimLean
                     return instructions;            // 命中数不符 ⇒ 原样放行
                 }
                 lastTransHits = hits;
+                transReplacedTotal += hits;   // 细行：静态安装累计替换数（与末次值 lastTransHits 区分）
                 return outp;
             }
             catch (Exception e)
@@ -202,11 +209,12 @@ namespace RimLean
             calls++;
             try
             {
-                if (lister == null) { if (meter) ModuleProbe.Miss(Slot); return; }
+                if (lister == null) { runtimeUnknown++; if (meter) ModuleProbe.Miss(Slot); return; }
                 Area home = HomeArea(lister);
                 if (home == null || home[cell])
                 {
                     // 家区内的格 ⇒ 原样走原版（增量 Add）；判不出家区归属 ⇒ 也原样走原版
+                    if (home == null) runtimeUnknown++; else runtimeHome++;   // 细行：运行期分支拆分
                     if (meter) ModuleProbe.Miss(Slot);
                     lister.Notify_HomeAreaChanged(cell);
                     return;
@@ -349,6 +357,7 @@ namespace RimLean
         public static void Clear()
         {
             calls = skippedNonHome = faults = 0;
+            runtimeHome = runtimeUnknown = transRuns = transReplacedTotal = 0;
             lastTransHits = 0;
             LastAnchorHits = LastNegAnchorHits = LastVerifiedHits = LastNegVerifiedHits = 0;
             LastNegSiblingHits = LastFabricatedNameHits = LastScanDenominator = 0;
@@ -365,7 +374,8 @@ namespace RimLean
                    + "｜转译命中=" + lastTransHits
                    + "｜锚点命中=" + LastAnchorHits
                    + "｜负对照(兄弟方法)=" + LastNegSiblingHits + "｜负对照(编造名)=" + LastFabricatedNameHits
-                   + "｜扫描分母=" + LastScanDenominator;
+                   + "｜扫描分母=" + LastScanDenominator
+                   + "｜细行[静态安装:转译运行=" + transRuns + " 累计替换=" + transReplacedTotal + " 末次替换=" + lastTransHits + "]｜细行[运行期:家区内原版=" + runtimeHome + " 判不出原版=" + runtimeUnknown + " 跳过非家区=" + skippedNonHome + "]";
         }
     }
 }

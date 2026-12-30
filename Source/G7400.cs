@@ -56,7 +56,7 @@ namespace RimLean
 
         private static long hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(434)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 433;
+        private const int Slot = 431;
 
         private static Type gridType;
         private static MethodInfo mTarget;
@@ -151,8 +151,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(ref bool __result, object __instance, int __state, Exception __exception)
+        private static void Postfix(ref bool __result, object __instance, int __state, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state != 0) return;
             if (__exception != null) return;
             try

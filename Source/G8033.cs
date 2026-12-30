@@ -83,7 +83,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8033.D13.tcwcomp-empty-dispatch-bitmap.v1";
-        private const int Slot = 450;
+        private const int Slot = 448;
 
         
         public const string ContractDescription =

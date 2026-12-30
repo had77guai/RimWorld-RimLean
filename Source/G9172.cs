@@ -77,7 +77,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 746;
+        private const int Slot = 744;
 
         public const string ContractId = "G9172.InspectPaneFiller.storage-group.v1";
 

@@ -71,7 +71,7 @@ namespace RimLean
     public static class G9221
     {
         public static ModuleState State;
-        private const int Slot = 603;
+        private const int Slot = 601;
 
         public const string ContractId = "G9221.VC-RH-MAPGEN_STEP_CELL_SCAN.roadplace-dedup.v1";
 

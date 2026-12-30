@@ -74,7 +74,11 @@ namespace RimLean
             "超窗/超限后本模块不再介入，成本按原版复现，绝不跨 tick 持有结果。";
 
         // 复合键：引用相等（不做值相等，避免遍历列表本身）。
-        private sealed class ModKey : IEquatable<ModKey>
+        // T21：由 class 改 readonly struct，字典查找不再为每次调用堆分配键对象；
+        // 等价关键在比较口径不变——仍用 ReferenceEquals 比 List/Stat 两字段（字段类型虽为 object，
+        // 也不改用 object/string 的值相等：值相等但引用不同的列表/StatDef 仍须判为不同键，与原 class 逐字同义）。
+        // GetHashCode 公式亦逐字保留（RuntimeHelpers 引用哈希），故同键必同桶、异键分布不变。
+        private readonly struct ModKey : IEquatable<ModKey>
         {
             public readonly object List;
             public readonly object Stat;
@@ -83,10 +87,10 @@ namespace RimLean
             { List = list; Stat = stat; IsOffset = isOffset; }
             public bool Equals(ModKey k)
             {
-                return k != null && IsOffset == k.IsOffset
+                return IsOffset == k.IsOffset
                     && ReferenceEquals(List, k.List) && ReferenceEquals(Stat, k.Stat);
             }
-            public override bool Equals(object o) { return Equals(o as ModKey); }
+            public override bool Equals(object o) { return o is ModKey && Equals((ModKey)o); }
             public override int GetHashCode()
             {
                 int a = List == null ? 0 : RuntimeHelpers.GetHashCode(List);
@@ -105,8 +109,15 @@ namespace RimLean
         private static Dictionary<ModKey, MemoSlot> memo;
         private static int memoTick = -1;
         private static long hits, misses, faults, evictions;
+        // T21 故障记名（有界）：只按「站点×异常类型名」计数，定长 8 槽线性表；满槽后只计溢出不再新增种类，防无界膨胀。
+        private const int FaultKindCapacity = 8;
+        private static readonly string[] faultKindSites = new string[FaultKindCapacity];
+        private static readonly string[] faultKindTypes = new string[FaultKindCapacity];
+        private static readonly long[] faultKindCounts = new long[FaultKindCapacity];
+        private static int faultKindUsed;
+        private static long faultKindOverflow;
         // ★ RimLean 特敏探针：Slot=manifest行号(438)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 438;
+        private const int Slot = 436;
         private const int TargetCodeSize = 13;
         private const int MAX_KEYS = 4096;
 
@@ -161,6 +172,46 @@ namespace RimLean
             if (memo == null) memo = new Dictionary<ModKey, MemoSlot>();
         }
 
+        // T21：两处 catch 共用记名器。只记站点（Prefix/Postfix）+ 异常类型名，不记 Message
+        // （Message 可长可含路径/参数，易膨胀且无聚合价值）；记录器自身全程吞异常，绝不让记账反过来穿透
+        // Prefix（须 fail-open 放行原体）或 Postfix（须静默收尾）。满 8 类后只累加 faultKindOverflow。
+        private static void RecordFault(string site, Exception ex)
+        {
+            try
+            {
+                string typeName = "<unknown>";
+                try { if (ex != null) typeName = ex.GetType().Name; } catch (Exception) { }
+                if (string.IsNullOrEmpty(typeName)) typeName = "<unknown>";
+                for (int i = 0; i < faultKindUsed; i++)
+                {
+                    if (faultKindCounts[i] > 0
+                        && string.Equals(faultKindSites[i], site, StringComparison.Ordinal)
+                        && string.Equals(faultKindTypes[i], typeName, StringComparison.Ordinal))
+                    { faultKindCounts[i]++; return; }
+                }
+                if (faultKindUsed < FaultKindCapacity)
+                {
+                    faultKindSites[faultKindUsed] = site;
+                    faultKindTypes[faultKindUsed] = typeName;
+                    faultKindCounts[faultKindUsed] = 1;
+                    faultKindUsed++;
+                }
+                else faultKindOverflow++;
+            }
+            catch (Exception) { /* 记账失败绝不二次穿透调用方 */ }
+        }
+
+        // Top 异常种类：计数最大者（并列取最早入表者，保证输出确定）；无故障时回「无」。仅 Diagnostics 导出时拼串，运行期零开销。
+        private static string TopFaultKind()
+        {
+            int best = -1;
+            long bestCount = 0;
+            for (int i = 0; i < faultKindUsed; i++)
+            { if (faultKindCounts[i] > bestCount) { best = i; bestCount = faultKindCounts[i]; } }
+            if (best < 0) return "无";
+            return faultKindSites[best] + ":" + faultKindTypes[best] + "×" + bestCount;
+        }
+
         private static bool KindOf(MethodBase m, out bool isOffset)
         {
             isOffset = false;
@@ -174,13 +225,16 @@ namespace RimLean
         // 两方法签名完全相同 (List<StatModifier>, StatDef) -> float32，用 __originalMethod 区分目标方法。
         
         [HarmonyPrefix]
-        private static bool Prefix(object __0, object __1, MethodBase __originalMethod, ref float __result)
+        private static bool Prefix(object __0, object __1, MethodBase __originalMethod, ref float __result, out bool __state)
         {
-            __result = 0f;
+            __state = false;   // T21：默认不回填；仅「未命中放行原体」一路在下方置 true，Postfix 据此决定是否写字典（Harmony 惯例：Prefix 用 out bool、Postfix 用 bool 接）
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            __result = 0f;
             try
             {
+                if (!Gate.MainThread) { if (meter) ModuleProbe.Fallback(Slot); return true; }   // T21：非主线程（含审计期，Gate.MainThread 口径与同仓一致）直放原体，绝不读/写静态 memo
                 if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; }
                 if (__0 == null || __1 == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 bool isOffset;
@@ -199,20 +253,23 @@ namespace RimLean
                 {
                     if (meter) ModuleProbe.Hit(Slot); hits++;
                     __result = s.value;
-                    return false; // 命中：写 __result + 跳体（G1432 极性已钉死）
+                    return false; // 命中：写 __result + 跳体（G1432 极性已钉死）；__state 保持 false，Postfix 不再重复写同值
                 }
                 misses++;
+                __state = true; // T21：本次确实未命中且放行原体，允许 Postfix 回填本次结果入字典
                 { if (meter) ModuleProbe.Miss(Slot); return true; } // 未命中：放行原实现，由 Postfix 记账
             }
-            catch (Exception) { faults++; return true; } // fail-open，绝不 return false
+            catch (Exception ex) { __state = false; faults++; RecordFault("Prefix", ex); return true; } // fail-open，绝不 return false；故障须撤销回填资格
         }
 
         [HarmonyPostfix]
-        private static void Postfix(object __0, object __1, MethodBase __originalMethod, float __result, Exception __exception)
+        private static void Postfix(object __0, object __1, MethodBase __originalMethod, float __result, bool __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
-                if (__exception != null) return;
+                if (!__state) return;   // T21：命中短路/各早退放行路一律不写字典——此前命中后 Postfix 仍无谓重写同键同值（231 万次量级）
+                if (!Gate.MainThread) return;   // T21：与 Prefix 同口径双检；非主线程绝不碰静态 memo（正常路径上 Prefix 已放行，此为防御线）
                 if (State == null || !State.Active || State.Blocked) return;
                 if (__0 == null || __1 == null) return;
                 bool isOffset;
@@ -233,7 +290,7 @@ namespace RimLean
                 }
                 memo[k] = new MemoSlot { tick = tick, value = __result, valid = true };
             }
-            catch (Exception) { faults++; }
+            catch (Exception ex) { faults++; RecordFault("Postfix", ex); }
         }
 
         public static void Clear()
@@ -295,7 +352,10 @@ namespace RimLean
         {
             return "G8005 命中=" + hits + " 重算=" + misses + " 故障=" + faults
                  + " 淘汰=" + evictions + " 记忆刻=" + memoTick
-                 + " 记忆尺寸=" + (memo == null ? 0 : memo.Count);
+                 + " 记忆尺寸=" + (memo == null ? 0 : memo.Count)
+                 + " Top异常=" + TopFaultKind()
+                 + " 异常种类=" + faultKindUsed + "/" + FaultKindCapacity
+                 + " 异常种类溢出=" + faultKindOverflow;
         }
 
         public static string Stats()
@@ -313,5 +373,5 @@ namespace RimLean
 
 // Validate: RimLean.G8005.Validate()  (漂移返回非 null ⇒ Gate Block)
 // HostGen: V17
-// 目标: HarmonyTargetMethods Targets() → Prefix/Postfix(object __0=列表, object __1=StatDef, MethodBase __originalMethod, ref float __result)
+// 目标: HarmonyTargetMethods Targets() → Prefix(object __0=列表, object __1=StatDef, MethodBase __originalMethod, ref float __result, out bool __state) / Postfix(..., float __result, bool __state)
 // 覆盖度: 消除条目点名的 2 个方法（GetStatOffsetFromList + GetStatFactorFromList）的修饰列表线性扫成本主体；2/2 全挂全完整覆盖。

@@ -76,7 +76,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=模块清单行号（726）；记录点见 Prefix（Entered=入口 / Fallback=守卫假放行原版 / Hit=四分量命中交串 / Miss=放行原版含指纹读失败与影子抽检；异常 catch 路不计）。
-        private const int Slot = 725;
+        private const int Slot = 723;
         public const string ContractId = "G9277.CompFloorEtching.TipStringMemo.v1";
         public const string ContractDescription =
             "承载 RimWorld.CompFloorEtching::CompTipStringExtra@0x06009DA3（当前 codeSize=78 / 指令 24 条 / 实例虚方法 / 0 形参 / 返回 string）。\n"
@@ -502,8 +502,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(CompFloorEtching __instance, string __result, PendingState __state)
+        private static void Postfix(CompFloorEtching __instance, string __result, PendingState __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state == null || __instance == null) return;
             if (State == null || !State.Active) return;
             try

@@ -38,7 +38,7 @@ namespace RimLean
     public static class G9250
     {
         public static ModuleState State;
-        private const int Slot = 608;
+        private const int Slot = 606;
 
         public const string ContractId = "G9250.Demand.building-storage-inspect-memo.v1";
 

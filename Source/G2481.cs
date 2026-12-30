@@ -146,7 +146,7 @@ namespace RimLean
         private static long hits, misses, faults;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（324）；打点见 PrefixRecRoom/PrefixKitchen（Entered=入口 / Fallback=guard假放行原版 / Hit=生效(写__result跳体) / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 323;
+        private const int Slot = 321;
 
         // ── 锚点常量（单一真源；改动这里必须同步改文件头的 IL 实测记录）──────────
         private const int RecCodeSize = 154;    // 1.7 实测：RecRoom::GetScore 的 IL 字节数

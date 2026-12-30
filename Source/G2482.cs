@@ -207,7 +207,7 @@ namespace RimLean
         private static long rewrites, faults, blocked, served;
 
         // ★ RimLean 特敏探针：Slot=manifest行号（325）；打点见 Transpiler 运行时替换体 OrderRoomStatDefs/MaxRoomRoleDef（Entered=替换体入口 / Hit=走自有无分配路径 / Miss=Order源非IList退回原版LINQ；替换体内无Gate守卫⇒fallback不适用；空参抛异常路径不计）。
-        private const int Slot = 324;
+        private const int Slot = 322;
 
         public static void Bind(ModuleState state) { State = state; }
 

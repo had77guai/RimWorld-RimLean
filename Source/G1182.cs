@@ -147,7 +147,7 @@ namespace RimLean
         private static bool zeroFlushed;
 
         private static long calls, skipped, ran, misses, faults, invalidations, rewrites, nops;
-        private const int Slot = 154;
+        private const int Slot = 152;
 
         public static void Bind(ModuleState state) { State = state; }
 

@@ -68,7 +68,7 @@ namespace RimLean
     public static class G9042
     {
         public static ModuleState State;
-        private const int Slot = 549;
+        private const int Slot = 547;
 
         public const string ContractId = "G9042.VC-RH-BUILDING_DOOR_WILL_CLOSE_TICK.v1";
 

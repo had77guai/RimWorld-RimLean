@@ -62,7 +62,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 745;
+        private const int Slot = 743;
 
         public const string ContractId = "G9169.ITab_Pawn_Visitor.do-prisoner-tab.v1";
 

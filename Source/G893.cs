@@ -121,7 +121,7 @@ namespace RimLean
 
         private static long skipped, passed, faults, noMap;
         // ★ 运行探针：Slot=138，在 ContainsStaticFirePrefix 的真实分支处计数。
-        private const int Slot = 138;
+        private const int Slot = 136;
 
         public static void Bind(ModuleState state) { State = state; }
 

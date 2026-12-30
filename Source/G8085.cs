@@ -123,7 +123,7 @@ namespace RimLean
         private static int memoTick = -1;
         private static long hits, misses, faults, evictions;
 
-        private const int Slot = 476;
+        private const int Slot = 474;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -203,6 +203,7 @@ namespace RimLean
         // FreeHumanlikesSpawnedOfFaction：命中则写 __result + return false 跳体；否则放行原版，由 Postfix 记录首判值。
         private static bool PrefFHPF(MapPawns __instance, Faction faction, ref List<Pawn> __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             __result = null;
@@ -222,8 +223,9 @@ namespace RimLean
             catch (Exception) { faults++; return true; }
         }
 
-        private static void PostFHPF(MapPawns __instance, Faction faction, List<Pawn> __result, Exception __exception)
+        private static void PostFHPF(MapPawns __instance, Faction faction, List<Pawn> __result, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__exception != null || __result == null) return;

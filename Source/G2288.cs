@@ -85,7 +85,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针槽位 Slot=277（模块清单第 277 行）；本前缀无门控守卫，不适用 fallback 计数。
-        private const int Slot = 277;
+        private const int Slot = 275;
         public const string ContractId = "G2288.D9.1.coloredtext-resolve-cache-bound.v1";
 
         /// <summary>条数达到它就开始淘汰。</summary>
@@ -209,6 +209,7 @@ namespace RimLean
             {
                 bool meter = Probe.S2SlotsReady;
                 if (meter) ModuleProbe.Entered(Slot);
+                if (!Gate.CanUse(State)) { return true; }
                 if (fCache == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
                 var cache = fCache.GetValue(null) as Dictionary<string, string>;
                 if (cache == null) { if (meter) ModuleProbe.Miss(Slot); return true; }

@@ -55,7 +55,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（548）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 547;
+        private const int Slot = 545;
         public const string ContractId = "G9033.AI.exec.jobdriver-check-toil-end.v1";
         public const string ContractDescription =
             "承载 Verse.AI.JobDriver.CheckCurrentToilEndOrFail（ExactKey 0x06004232）的『无事可判』空转："

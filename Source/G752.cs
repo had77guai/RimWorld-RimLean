@@ -139,7 +139,7 @@ namespace RimLean
         // ── 计数器 ──
         private static int anchored, redirected, skipped, faults;
         // ★ RimLean 探针：Slot=manifest行号(136)，打点见 MakeTag1/2/3 运行时 helper（Probe.S2SlotsReady 门控；Fallback 不适用）。
-        private const int Slot = 135;
+        private const int Slot = 133;
 
         public static MethodBase TPatchApply, TQuestRun, TDefFromNode;
         public static MethodInfo MTag1, MTag2, MTag3;

@@ -109,7 +109,7 @@ namespace RimLean
             "      本模块从**调用方**（`DirectGetFieldByName` 的 Prefix）**根本不再进入**它，\n" +
             "      即把「重复调用」本身消掉，**未改其语义**；\n" +
             "    - `Verse.Log::Error(string)` —— 与完全未命中路径无关（该路径不组装日志）。\n" +
-            "      本模块**不碰** `Log::Error`（它已被 R07/R27 认领，且本模块不改任何日志行为）。\n" +
+            "      本模块**不碰** `Log::Error`（本模块不改任何日志行为，日志路径与原版一致）。\n" +
             "    ⇒ 缺陷点名的成本本体（未命中路径重复两轮层级扫描）**已全覆盖**，记录为「已修复」。\n" +
             "\n" +
             "⚠ **不因本模块而记「已修复」的邻条**：\n" +
@@ -154,7 +154,7 @@ namespace RimLean
             "     —— 「完全查不到」结论的负缓存\n" +
             "     （Prefix 返回 true 即放行原查找；命中负缓存时写 __result=null 并 return false 跳过）。\n" +
             "⚠ 撞靶声明：本模块只碰上述**一个方法**；\n" +
-            "  **不碰** `Verse.Log::Error`（已由 R07/R27 覆盖）；\n" +
+            "  **不碰** `Verse.Log::Error`（本模块不介入日志路径）；\n" +
             "  **不碰** `XmlToObjectUtils::SearchTypeHierarchy` 本身（只从调用方不再进入它，不改其语义）。";
 
         // ── 1.7 实测指纹（毒丸对照只改这里）──────────────────────────────────
@@ -183,7 +183,7 @@ namespace RimLean
 
         private static long hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=模块清单行号(223)；打点见Prefix（Entered=入口 / Fallback=guard假放行 / Hit=生效 / Miss=尝试未生效；异常catch不计）。
-        private const int Slot = 222;
+        private const int Slot = 220;
 
         public static void Bind(ModuleState state) { State = state; }
         public static void Clear()
@@ -225,6 +225,7 @@ namespace RimLean
         //   ⇒ 这里**只读不写**；写入统一放在 Postfix（那里能看到原实现的真实返回值）。
         private static bool Prefix(Type type, string token, object debugXmlNode, ref object __result)
         {
+            if (State == null || !State.Active) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -255,8 +256,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Type type, string token, object debugXmlNode, object __result)
+        private static void Postfix(Type type, string token, object debugXmlNode, object __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (type == null || token == null) return;

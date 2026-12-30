@@ -143,7 +143,7 @@ namespace RimLean
         private static long calls, hits, misses, ran, noGraphic, filled, dropped, faults;
 
         // 探针槽位：Slot=manifest 行号(157)，四槽打点见三个 Prefix 与 Hit()（Probe.S2SlotsReady 门控）。
-        private const int Slot = 156;
+        private const int Slot = 154;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -413,13 +413,13 @@ namespace RimLean
         }
 
         /// <summary>只观测、不改结果：把原版这次查到的纹理回填（空结果一律不回填）。</summary>
-        private static void PostfixIcon(object __instance, ref Texture2D __result)
+        private static void PostfixIcon(object __instance, ref Texture2D __result, bool __runOriginal)
         {
             try
             {
                 // 并发安全：与三个 Prefix 一样先过 Gate 门（非主线程/已停用时不触共享表），
                 // 回填读写与 Hit 共用同一把 CacheGate 锁。门外返回仅少回填一次，下帧未命中照常放行原版。
-                if (!Gate.CanUse(State)) return;
+                if (!__runOriginal || !Gate.CanUse(State)) return;
                 if (__instance == null || __result == null) return;
                 lock (CacheGate)
                 {

@@ -100,7 +100,7 @@ namespace RimLean
         private static int memoTick = -1;
         private static long hits, misses, faults, evictions;
         // ★ RimLean 特敏探针：Slot=manifest行号(438)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 437;
+        private const int Slot = 435;
         private const int TargetCodePK = 213;
         private const int TargetCodeHA = 132;
         private const int MaxPairs = 1024;
@@ -180,7 +180,6 @@ namespace RimLean
         [HarmonyPrefix]
         private static bool Prefix(Pawn __0, Pawn __1, MethodBase __originalMethod, ref bool __result)
         {
-            __result = false;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -213,8 +212,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn __0, Pawn __1, MethodBase __originalMethod, bool __result, Exception __exception)
+        private static void Postfix(Pawn __0, Pawn __1, MethodBase __originalMethod, bool __result, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__exception != null) return;

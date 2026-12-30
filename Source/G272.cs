@@ -153,6 +153,9 @@ namespace RimLean
         {
             public readonly HashSet<PathRequest> Set = new HashSet<PathRequest>();
             public int ObservedCount = -1;
+            // 版本戳：FlushRemoves 压缩后强制整表重建并递增；镜像只在 ObservedCount 与当前 Count 相等**且**版本未变时可信。
+            // 池复用场景（移除数==新增数 ⇒ Count 不变）下旧 Set 会残留已移除请求造成误命中，本戳配合强制重建消除该窗口。
+            public long Version;
         }
 
         private static readonly ConditionalWeakTable<List<PathRequest>, QMirror> Mirrors =
@@ -161,7 +164,7 @@ namespace RimLean
             new ConditionalWeakTable<List<PathRequest>, HashSet<int>>();
 
         // ★ 诊断计数：Slot=清单行号（87）；计数见 MirrorContains（Entered=入口 / Fallback=守卫未命中、放行原版 / Hit=命中 / Miss=未命中；异常路径不计）。
-        private const int Slot = 86;
+        private const int Slot = 84;
         private static long calls, mirrorHits, mirrorMiss, marked, flushes, compactions, fallbacks, faults;
 
         public static void Bind(ModuleState state) { State = state; }
@@ -180,6 +183,7 @@ namespace RimLean
                     m.Set.Clear();
                     for (int i = 0; i < q.Count; i++) m.Set.Add(q[i]);
                     m.ObservedCount = q.Count;
+                    m.Version++;
                 }
                 if (m.Set.Contains(r)) { mirrorHits++; if (meter) ModuleProbe.Hit(Slot); return true; }
                 // 预登记：原版在 !Contains 路径上紧接着就是 q.Add(r)（ResultIsReady 拒绝分支除外，
@@ -252,7 +256,17 @@ namespace RimLean
             {
                 mk.Clear();
                 QMirror m;
-                if (Mirrors.TryGetValue(q, out m)) m.ObservedCount = q.Count;
+                if (Mirrors.TryGetValue(q, out m))
+                {
+                    // ★ P1-1：压缩后强制重建镜像（不只同步计数）。原实现只把 ObservedCount 改成新 Count，
+                    // Set 里仍留着已被压缩删除的请求；其后若有新请求入列把 Count 顶回旧值，MirrorContains
+                    // 会按计数相等信任旧 Set 而误判「已存在」⇒ 合法寻路请求被丢（池复用）。整表重建后
+                    // Set 与队列内容严格一致，计数相等场景也不再误判。
+                    m.Set.Clear();
+                    for (int i = 0; i < q.Count; i++) m.Set.Add(q[i]);
+                    m.ObservedCount = q.Count;
+                    m.Version++;
+                }
             }
         }
 

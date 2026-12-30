@@ -124,7 +124,7 @@ namespace RimLean
         private static int memoFrame = -1;
         private static string memoText;
         // ★ RimLean 特敏探针：Slot=manifest行号(120)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 119;
+        private const int Slot = 117;
         private static int hits, stores, skipped;
 
         public static void Bind(ModuleState state) { State = state; }
@@ -149,8 +149,8 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            __result = null;
             if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            __result = null;
             if (memoOwner == __instance && memoFrame == Time.frameCount && memoText != null)
             {
                 __result = memoText;
@@ -164,8 +164,9 @@ namespace RimLean
 
         // ── Postfix：记下本帧第一份 ────────────────────────────────────────────
         [HarmonyPostfix]
-        public static void Postfix(ActiveTip __instance, string __result)
+        public static void Postfix(ActiveTip __instance, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__result == null) return;            // Prefix 未命中时原方法必返回非 null
             memoOwner = __instance;
             memoFrame = Time.frameCount;

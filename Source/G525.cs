@@ -168,7 +168,7 @@ namespace RimLean
         private static readonly string[] sandText = new string[Slots];
         private static object snowLangRef, sandLangRef;
         // ★ RimLean 性能探针：Slot=121（模块清单行号），计数点见 PrefixSnow/PrefixSand（Probe.S2SlotsReady 门控）。
-        private const int Slot = 121;
+        private const int Slot = 119;
         private static int hits, stores;
 
         public static void Bind(ModuleState state) { State = state; }
@@ -234,8 +234,8 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            __result = null;
             if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            __result = null;
             int i = (int)category;
             if (i < 0 || i >= Slots) { if (meter) ModuleProbe.Miss(Slot); return true; }            // 越界枚举 ⇒ 原样（防御将来新增值）
             SyncLanguage(ref snowLangRef, snowFilled);   // 切语言 ⇒ 整表作废
@@ -248,8 +248,9 @@ namespace RimLean
 
         // ── Postfix：雪 ────────────────────────────────────────────────────────
         [HarmonyPostfix]
-        private static void PostfixSnow(WeatherBuildupCategory category, string __result)
+        private static void PostfixSnow(WeatherBuildupCategory category, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             int i = (int)category;
             if (i < 0 || i >= Slots) return;
             if (__result == null) return;
@@ -268,8 +269,8 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            __result = null;
             if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            __result = null;
             int i = (int)category;
             if (i < 0 || i >= Slots) { if (meter) ModuleProbe.Miss(Slot); return true; }
             SyncLanguage(ref sandLangRef, sandFilled);   // 切语言 ⇒ 整表作废
@@ -282,8 +283,9 @@ namespace RimLean
 
         // ── Postfix：沙 ────────────────────────────────────────────────────────
         [HarmonyPostfix]
-        private static void PostfixSand(WeatherBuildupCategory category, string __result)
+        private static void PostfixSand(WeatherBuildupCategory category, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             int i = (int)category;
             if (i < 0 || i >= Slots) return;
             if (__result == null) return;

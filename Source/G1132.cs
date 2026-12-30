@@ -108,7 +108,7 @@ namespace RimLean
             new Dictionary<Type, Func<SubEffecterDef, Effecter, SubEffecter>>();
 
         private static long calls, built, served, misses, faults;
-        private const int Slot = 150;
+        private const int Slot = 148;
 
         public static void Bind(ModuleState state) { State = state; }
 

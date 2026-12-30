@@ -168,7 +168,7 @@ namespace RimLean
         private const string SyntheticMember = "PlayOneShot_G6931_SYNTHETIC_zzz";
         private static long calls, wouldSkip, skipped, faults;
         // ★ RimLean 特敏探针：Slot=386（manifest行号），真实分支打点见 Prefix。
-        private const int Slot = 386;
+        private const int Slot = 384;
 
         public static void Bind(ModuleState state) { State = state; }
 

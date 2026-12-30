@@ -149,7 +149,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（664）；打点见 Prefix（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效跳原体 / Miss=尝试未生效走原版；异常catch路径不计）。
-        private const int Slot = 663;
+        private const int Slot = 661;
 
         public const string ContractId = "G9134.Frame.InspectStringMemo.v1";
 
@@ -552,8 +552,9 @@ namespace RimLean
             st.Pending = true;
         }
 
-        private static void Postfix(Frame __instance, string __result, bool __state)
+        private static void Postfix(Frame __instance, string __result, bool __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__state) return; // 命中路径：一个字都不写
             if (State == null || !State.Active) return;
             try

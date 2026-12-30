@@ -234,7 +234,7 @@ namespace RimLean
 
         // 静态字段一律不给初值 ⇒ 不生成 .cctor（与 G1571 同一纪律：别污染 Core.Passive() 的 TypeInitializer 判据）
         // ★ RimLean 特敏探针：Slot=manifest行号（330）；打点见Prefix（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 329;
+        private const int Slot = 327;
         private static long calls, hits, faults, fallback;
 
         public static void Bind(ModuleState state) { State = state; }

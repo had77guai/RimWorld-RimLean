@@ -161,7 +161,7 @@
 
             public static void Bind(ModuleState state) { State = state; }
             // ★ RimLean 探针：Slot=清单行号(195)，四槽真实分支见 PreInit（该Prefix无守卫分支，fallback不适用）。
-            private const int Slot = 194;
+            private const int Slot = 192;
 
             private static void Resolve()
             {

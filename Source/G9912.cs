@@ -19,7 +19,7 @@ namespace RimLean
     public static class G9912
     {
         public static ModuleState State;
-        private const int Slot = 902;
+        private const int Slot = 900;
         public const string ContractId = "G9912.CPI.ticksgame-hoist.v1";
         public const string ContractDescription =
             "改什么：CompProjectileInterceptor.CompTick 在充能判定、启动充能与充能间隔比较三处分别读取 Find.TickManager.TicksGame。\n" +

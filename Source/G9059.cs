@@ -58,7 +58,7 @@ namespace RimLean
         public static ModuleState State;
 
         // ★ RimLean 高敏探针：Slot=manifest行号（657）；打点见 TooltipFor/TryHit（Transpiler 织入的运行时回调）（Probe.S2SlotsReady 门控；Entered=入口 / Fallback=守卫拒绝 / Hit=生效 / Miss=尝试未生效；异常catch不计）。
-        private const int Slot = 656;
+        private const int Slot = 654;
 
         public const string ContractId = "G9059.VC-RH-HUD.timecontrols-hotkey-tooltip-memo.v1";
 

@@ -30,7 +30,7 @@ namespace RimLean
         private static string prepErr = ""; private static bool ready;
         public static long Patched, Skipped;
         // ★ RimLean 性能探针：Slot = 模块清单行号 524（NS00868）。三条 prefix 共用 CacheHit 分支点（模块自身方法）打点。
-        private const int Slot = 523;
+        private const int Slot = 521;
 
         private static FieldInfo Field(string n, out string err)
         {

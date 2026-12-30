@@ -88,7 +88,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8026.D9.6.heedittip-statecache.v1";
-        private const int Slot = 641;
+        private const int Slot = 639;
 
         public const string ContractDescription =
             "安全阀：仅在 1.7 实测形态（GetTooltip codeSize=572/实例 string(Pawn,bool)/首 7E/末 2A/ret×5/call×40/callvirt×24/ldstr×7；" +
@@ -361,6 +361,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             try
             {
                 if (Blocked()) { if (meter) ModuleProbe.Fallback(Slot); return true; }
@@ -385,8 +386,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void PostTip(Verse.Hediff __instance, Verse.Pawn pawn, bool showHediffsDebugInfo, string __result)
+        private static void PostTip(Verse.Hediff __instance, Verse.Pawn pawn, bool showHediffsDebugInfo, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (Blocked()) return;

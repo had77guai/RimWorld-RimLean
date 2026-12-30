@@ -40,7 +40,7 @@ namespace RimLean
     public static class G9304
     {
         public static ModuleState State;
-        private const int Slot = 885;
+        private const int Slot = 883;
 
         public const string ContractId = "G9304.Waylith.stencil-state-hash-fold.v1";
 

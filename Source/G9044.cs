@@ -59,7 +59,7 @@ namespace RimLean
     public static class G9044
     {
         public static ModuleState State;
-        private const int Slot = 651;
+        private const int Slot = 649;
 
         public const string ContractId = "G9044.RimWorld.CompStatue.statue-base-graphic-memo.v1";
 
@@ -195,11 +195,11 @@ namespace RimLean
 
         // 只在「调用期间颜色没变」时回填，宁可少缓存也不缓存错值。
         [HarmonyPostfix]
-        private static void Postfix(ThingComp __instance, Graphic __result)
+        private static void Postfix(ThingComp __instance, Graphic __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!pendingValid) return;
             pendingValid = false;
-            if (!Gate.CanUse(State)) return;
             try
             {
                 if (__instance == null || __result == null) return;

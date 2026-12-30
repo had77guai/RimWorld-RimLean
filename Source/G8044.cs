@@ -100,7 +100,7 @@ namespace RimLean
 
         private static long rewrites, nops, faults, checkedCalls, accepted, rejected;
         // 探针打点：Slot=454（manifest 行号），打点见助手方法 AnyEquals（Probe.S2SlotsReady 门控；恒替换 Any⇒miss/fallback 不适用）。
-        private const int Slot = 454;
+        private const int Slot = 452;
 
         public static void Bind(ModuleState state) { State = state; }
 

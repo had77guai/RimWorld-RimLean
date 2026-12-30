@@ -125,7 +125,7 @@ namespace RimLean
         private static bool resolved;
         private static long calls, rewrites, nops, faults;
         // ★ RimLean 探针：Slot=manifest 行号(693)，打点见 CaptureMap 与 GetPredicate（Probe.S2SlotsReady 门控；无 miss/fallback 分支）。
-        private const int Slot = 692;
+        private const int Slot = 690;
 
         public static void Bind(ModuleState state) { State = state; }
 

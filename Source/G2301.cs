@@ -144,7 +144,7 @@ namespace RimLean
 
         private static long trimEvents, droppedKeys, guarded;
         // ★ RimLean 特敏探针：Slot=manifest行号(282)，打点见 Prefix（Probe.S2SlotsReady 门控；Prefix 恒放行原体，生效=实际裁剪字典）。
-        private const int Slot = 281;
+        private const int Slot = 279;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -248,6 +248,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
+            if (!Gate.CanUse(State)) { return true; }
             try
             {
                 if (fLabelDictionary == null) { if (meter) ModuleProbe.Miss(Slot); return true; }

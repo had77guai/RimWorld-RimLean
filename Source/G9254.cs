@@ -66,7 +66,7 @@ namespace RimLean
     public static class G9254
     {
         public static ModuleState State;
-        private const int Slot = 718;
+        private const int Slot = 716;
         public const string ContractId = "G9254.VC-RH-COMP_ACTIVITY_INSPECT_STRING.stabilizers-inspect-memo.v1";
         public const string ContractDescription =
             "改什么：核心组件对稳定器剩余量的检视串每次调用都在重新查译文、重建字符串。\n"
@@ -255,8 +255,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(CompCerebrexCore __instance, string __result)
+        private static void Postfix(CompCerebrexCore __instance, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (pendingShadow != null)
             {
                 string expected = pendingShadow;

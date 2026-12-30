@@ -62,7 +62,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 模块探针：Slot=615，四槽打点见 Prefix（受 Probe.S2SlotsReady 门控）。
-        private const int Slot = 615;
+        private const int Slot = 613;
         public const string ContractId = "G9271.VC-RH-COMP_ACTIVITY_INSPECT_STRING.pawn-summary-cache.v1";
         public const string ContractDescription =
             "承载  ExactKey Assembly-CSharp::RimWorld.PawnActivityWorker::GetSummary(Verse.ThingWithComps,System.Text.StringBuilder)@0x060098B7："
@@ -381,9 +381,9 @@ if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); ret
             }
         }
 
-        private static void Postfix(PawnActivityWorker __instance, ThingWithComps thing, StringBuilder sb, Pending __state)
+        private static void Postfix(PawnActivityWorker __instance, ThingWithComps thing, StringBuilder sb, Pending __state, bool __runOriginal)
         {
-            if (State == null || !State.Active) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__instance == null || thing == null || sb == null) return;
             if (!__state.Armed) return;
             try

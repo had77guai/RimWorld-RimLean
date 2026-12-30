@@ -27,7 +27,7 @@ namespace RimLean
     public static class G9309
     {
         public static ModuleState State;
-        private const int Slot = 626;
+        private const int Slot = 624;
         public const string ContractId = "G9309.VC-W4-RECORD_SYNTHESIZED_EQUALITY_HASH.precompiled-shader-stages-equals.v1";
         public const string ContractDescription =
             "承载  ExactKey：Waylith::Waylith.Rendering.PrecompiledShaderStages::Equals(Waylith.Rendering.PrecompiledShaderStages)@0x06000DD0。\n" +

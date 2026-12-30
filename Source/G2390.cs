@@ -154,7 +154,7 @@ namespace RimLean
 
         private static long hits, misses, faults;
         // ★ 探针：Slot=manifest行号（302）；记录点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 301;
+        private const int Slot = 299;
 
         // ── 锚点常量（单一真源）────────────────────────────────────────────────
         //   ⚠ 三条纪律：① 判据**只**在这里写死数字，Validate 的报错文本也引用同一批常量，
@@ -211,8 +211,9 @@ namespace RimLean
         /// ⚠ 原体抛异常时 __result 可能是半截结果 ⇒ 绝不写槽（__exception != null 直接返回）。
         /// </summary>
         [HarmonyPostfix]
-        private static void Postfix(RimWorld.Precept_Relic __instance, ref string __result, int __state, Exception __exception)
+        private static void Postfix(RimWorld.Precept_Relic __instance, ref string __result, int __state, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (__state != 0) return;         // 前缀已跳体，无需写（值本来就一样）
             if (__exception != null) return;   // ⚠ 原体抛异常 ⇒ 半截结果绝不入槽
             if (__instance == null) return;

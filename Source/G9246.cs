@@ -41,7 +41,7 @@ namespace RimLean
     public static class G9246
     {
         public static ModuleState State;
-        private const int Slot = 674;
+        private const int Slot = 672;
         public const string ContractId = "G9246.VC-RH-BUILDING_ZONE_INSPECT_STRING.bookcase-memo.v1";
         public const string ContractDescription =
             "承载  ExactKey Assembly-CSharp::RimWorld.Building_Bookcase::GetInspectString@0x0600AAAE。" +
@@ -263,9 +263,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Building_Bookcase __instance, string __result, Pending __state)
+        private static void Postfix(Building_Bookcase __instance, string __result, Pending __state, bool __runOriginal)
         {
-            if (State == null || !State.Active) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             if (__instance == null) return;
             try
             {

@@ -104,7 +104,7 @@ namespace RimLean
 
         private static long applied, skipped, hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号（292）；打点在本模块补丁决策方法自身内（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 291;
+        private const int Slot = 289;
 
         // ── 内容键记忆（单槽：同一时刻只有一个底栏按钮在构造 tooltip）──
         private static RimWorld.MainButtonDef memoDef;

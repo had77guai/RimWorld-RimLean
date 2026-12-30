@@ -105,7 +105,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // RimLean 特敏探针：Slot=manifest行号（780），打点在改写织入的助手 ScatterToArray（真实每调用路径）。
-        private const int Slot = 779;
+        private const int Slot = 777;
         public const string ContractId = "G8058.D5.2.contiguouspowerbuildings-select-toarray-structscan.v1";
 
         

@@ -47,7 +47,7 @@ namespace RimLean
     public static class G9259
     {
         public static ModuleState State;
-        private const int Slot = 612;
+        private const int Slot = 610;
         public const string ContractId = "G9259.Hibernatable.inspectstring-memo.v1";
         public const string ContractDescription =
             "承载：休眠舱类组件被选中时的检视文字 RimWorld.CompHibernatable.CompInspectStringExtra。" +

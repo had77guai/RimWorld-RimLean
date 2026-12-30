@@ -28,7 +28,7 @@ namespace RimLean
         private static MethodInfo target;
         private static long calls, faults, bypassed;
         // ★ RimLean 探针（Prefix 早退型）：Slot=清单行号(498)，四槽的真实分支见 Prefix。
-        private const int Slot = 497;
+        private const int Slot = 495;
 
         public static void Bind(ModuleState state) { State = state; }
 

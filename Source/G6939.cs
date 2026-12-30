@@ -148,7 +148,7 @@ namespace RimLean
         private static bool resolved, resolveFailed;
         private static long calls, skipped, faults, bucketsTouched;
         // 探针槽位：Slot = manifest 行号（391），打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 390;
+        private const int Slot = 388;
 
         public static void Bind(ModuleState state) { State = state; }
 

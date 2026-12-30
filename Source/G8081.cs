@@ -103,7 +103,7 @@ namespace RimLean
 
         private static long apHits, alHits, faults;
 
-        private const int Slot = 474;
+        private const int Slot = 472;
 
         public static void Bind(ModuleState state) { State = state; }
 

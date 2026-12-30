@@ -72,7 +72,7 @@ namespace RimLean
     public static class G9317
     {
         public static ModuleState State;
-        private const int Slot = 628;
+        private const int Slot = 626;
 
         public const string ContractId =
             "G9317.VC-W4-SHADER_METADATA_REGEX_PARSING.vertex-input-layout-happy-path.v1";

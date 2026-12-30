@@ -59,7 +59,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=manifest行号（680）；打点见 Prefix（Entered=入口 / Fallback=守卫假放行原版 / Hit=版本戳全等命中交串 / Miss=放行原版含直通与未命中；异常 catch 路不计）。
-        private const int Slot = 679;
+        private const int Slot = 677;
         public const string ContractId = "G9279.GizmoGrowthTier.TooltipMemo.v1";
 
         public const string ContractDescription =
@@ -492,8 +492,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(Gizmo_GrowthTier __instance, int tier, string __result, CachedState __state)
+        private static void Postfix(Gizmo_GrowthTier __instance, int tier, string __result, CachedState __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (__state == null || __instance == null || __result == null) return;

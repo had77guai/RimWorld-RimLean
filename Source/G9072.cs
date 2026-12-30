@@ -23,7 +23,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（830）；打点=本类型自身方法内 Entered/Fallback/Hit/Miss（带 S2SlotsReady 门；catch 异常路不计）。
-        private const int Slot = 829;
+        private const int Slot = 827;
         public const string ContractId = "G9072.ProfilerRuler.AppendRulerTime.v1";
         public const string ContractDescription =
             "ExactKey Assembly-CSharp::Verse.ProfilerUI.ProfilerFlamechartWidget::AppendRulerTime(System.Text.StringBuilder,float,float)@0x06003D54；" +

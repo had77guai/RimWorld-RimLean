@@ -143,7 +143,7 @@ namespace RimLean
 
         // ── 诊断计数 ──────────────────────────────────────────────
         // ★ RimLean 特敏探针：Slot=manifest行号（318）；打点见IsGoodStoreCellPrefix/NoStorageBlockersInPrefix（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 317;
+        private const int Slot = 315;
         private static long hits, misses, faults, overflows, scans, fastCalls, slowCalls;
 
         // ── 作用域（一次轮询扫描）────────────────────────────────

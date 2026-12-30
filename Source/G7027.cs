@@ -140,7 +140,7 @@ namespace RimLean
         private static MapState sLastState;
         private static GlowGrid sLastGrid;
 
-        private const int Slot = 423;
+        private const int Slot = 421;
         public static void Bind(ModuleState state) { State = state; }
 
         // ── Targets（冲突探针按本方法枚举真实挂载目标）──

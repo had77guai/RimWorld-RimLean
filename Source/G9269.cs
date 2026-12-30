@@ -91,7 +91,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=manifest 行号（615），四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 614;
+        private const int Slot = 612;
         public const string ContractId = "G9269.VC-RH-COMP_ACTIVITY_INSPECT_STRING.tree-connection-inspect-memo.v1";
         public const string ContractDescription =
             "承载 ExactKey: Assembly-CSharp::RimWorld.CompTreeConnection::CompInspectStringExtra@0x0600A608"
@@ -474,8 +474,9 @@ if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             }
         }
 
-        private static void Postfix(CompTreeConnection __instance, string __result)
+        private static void Postfix(CompTreeConnection __instance, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 bool bad = false;

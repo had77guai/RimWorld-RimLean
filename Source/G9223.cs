@@ -14,7 +14,7 @@ namespace RimLean
     public static class G9223
     {
         public static ModuleState State;
-        private const int Slot = 761;
+        private const int Slot = 759;
         public const string ContractId = "G9223.ModAssemblyHandler.ReloadAll.Select.v1";
         public const string ContractDescription =
             "承载 ExactKey Assembly-CSharp::Verse.ModAssemblyHandler::ReloadAll@0x06001946：" +

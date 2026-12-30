@@ -60,7 +60,7 @@ namespace RimLean
     public static class G8510
     {
         public static ModuleState State;
-        private const int Slot = 568;
+        private const int Slot = 566;
         public const string ContractId = "G8510.D1.4.roomshape-npd-compare-refresh.v1";
 
         // 安全阀：只在当前宿主实测形态逐字成立时改写；漂移/异常 NOP 降级。Validate 不引用运行时 State。

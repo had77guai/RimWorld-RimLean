@@ -87,7 +87,7 @@ namespace RimLean
     public static class G2180
     {
         public static ModuleState State;
-        private const int Slot = 252;
+        private const int Slot = 250;
         public const string ContractId = "G2180.D4.1.dirtycells-capacity-trim.v1";
 
         /// 绝对阈值：Capacity 超过它才缩容。默认 65,536 ≈ 一张 256×256 地图的格数，

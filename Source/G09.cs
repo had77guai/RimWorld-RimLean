@@ -76,7 +76,7 @@ namespace RimLean
         [ThreadStatic] private static bool skippedPod;
         private static long calls, skips, passes, clears, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号（68）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 67;
+        private const int Slot = 65;
 
         private sealed class RefEq : IEqualityComparer<Pawn>
         {
@@ -201,9 +201,10 @@ namespace RimLean
             if (s) __result = null;
             return !s;
         }
-        private static void PostfixSupercharger(Pawn pawn, Thing __result)
+        private static void PostfixSupercharger(Pawn pawn, Thing __result, bool __runOriginal)
         {
             bool was = skippedProbe; skippedProbe = false;
+            if (!__runOriginal || was || !Gate.CanUse(State)) return;
             Record(pawn, was, __result != null);
         }
 
@@ -213,9 +214,10 @@ namespace RimLean
             if (s) __result = null;
             return !s;
         }
-        private static void PostfixPod(Pawn pawn, CompBiosculpterPod __result)
+        private static void PostfixPod(Pawn pawn, CompBiosculpterPod __result, bool __runOriginal)
         {
             bool was = skippedPod; skippedPod = false;
+            if (!__runOriginal || was || !Gate.CanUse(State)) return;
             Record(pawn, was, __result != null);
         }
 

@@ -111,7 +111,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针四槽：Slot=264（对应模块清单行号），带门打点见 PrefixRowHeight。
-        private const int Slot = 264;
+        private const int Slot = 262;
         public const string ContractId = "G2253.D9.4.rowheight-second-pass.v1";
 
         /// 运行时降级门入口：绑定模块状态。

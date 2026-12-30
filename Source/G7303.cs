@@ -135,7 +135,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(433)，打点见 Prefix（Probe.S2SlotsReady 门控；无 Gate 门⇒Fallback 不适用）。
-        private const int Slot = 432;
+        private const int Slot = 430;
         private static long clears, passes;
         public const string ContractId = "G7303.A0.tempcache-blockclear.v1";
         public const string ContractDescription =
@@ -164,6 +164,7 @@ namespace RimLean
         [HarmonyPrefix]
         private static bool Prefix(TemperatureVacuumCache __instance)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             // 等价替换：Array.Clear 置全零（roomID: -1 -> 0 的差异已在等价性前提内论证，

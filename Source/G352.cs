@@ -169,7 +169,7 @@ namespace RimLean
         private static MethodBase MCtor, MDispose, MCompleteAll;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(92)，打点见 RentOrInit（Transpiler 注入的运行时替身方法，真实每调用点）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 91;
+        private const int Slot = 89;
 
         public static void Bind(ModuleState state) { State = state; }
 

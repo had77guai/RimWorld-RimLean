@@ -51,7 +51,7 @@ namespace RimLean
     
     //     BucketOf；G1507 仅含 RemoveWhere 字面（不同挂载点、世界池取值器），非同挂载目标。Core.cs
     //     共存表无本挂载点。⇒ 无既有覆盖、无同挂载目标、无重复覆盖冲突。
-    //   形态：namespace RimLean / [LeanModule("G6959",...,HostGen.V17), HarmonyPatch] /
+    //   形态：namespace RimLean / LeanModule("G6959",...,HostGen.V17), HarmonyPatch] /
     //     Bind(ModuleState) / 纯 [HarmonyPrefix] / 探针槽位为私有常量 Slot /
     //     Validate() 主动 Block 是正确防崩设计。
     //     静态审查通过 ≠ 运行验证；编译、安装与运行验证由整体构建流程统一执行。
@@ -99,7 +99,7 @@ namespace RimLean
 
         private static long calls, batches, skipped, passthroughs, faults, removed;
         // ★ RimLean 专用探针：Slot=模块清单行号(394)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 393;
+        private const int Slot = 391;
 
         public static void Bind(ModuleState state) { State = state; }
 

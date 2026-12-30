@@ -13,7 +13,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(764)，打点见 Prefix；无 Miss 分支（NA miss）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 763;
+        private const int Slot = 761;
         public const string ContractId = "G9228.ModContentPack.GetAllFilesForMod.v1";
         public const string ContractDescription =
             "Verse.ModContentPack.GetAllFilesForMod@0x06001977 静态全量等价替换：保留 Ordinal 排序、ContainsKey 去重顺序与 Substring(folder.Length+1) 键公式；谓词实参改用 Path.GetExtension，FileInfo 构造延后至通过筛选后，风险路径回退先建 FileInfo，异常 return true 回落原生。";

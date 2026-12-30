@@ -128,7 +128,7 @@ namespace RimLean
     public static class G1444
     {
         public static ModuleState State;
-        private const int Slot = 176;
+        private const int Slot = 174;
         public const string ContractId = "G1444.D8.5.appendrequests-candrawnow-dual-eval-passmemo.v1";
 
         public const string ContractDescription =
@@ -344,6 +344,7 @@ namespace RimLean
         // ── 记忆读取：CanDrawNow 前缀 ──
         internal static bool CanDrawPrefix(PawnRenderNode node, PawnDrawParms parms, ref bool __result)
         {
+            if (State == null || !State.Active) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -380,8 +381,9 @@ namespace RimLean
         }
 
         // ── 记忆写入：CanDrawNow 后记 ──
-        internal static void CanDrawPostfix(PawnRenderNode node, PawnDrawParms parms, bool __result)
+        internal static void CanDrawPostfix(PawnRenderNode node, PawnDrawParms parms, bool __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 if (!Enabled()) return;
@@ -658,8 +660,8 @@ namespace RimLean
         {
             public static bool Prefix(PawnRenderNode node, PawnDrawParms parms, ref bool __result)
             { return G1444.CanDrawPrefix(node, parms, ref __result); }
-            public static void Postfix(PawnRenderNode node, PawnDrawParms parms, bool __result)
-            { G1444.CanDrawPostfix(node, parms, __result); }
+            public static void Postfix(PawnRenderNode node, PawnDrawParms parms, bool __result, bool __runOriginal)
+            { G1444.CanDrawPostfix(node, parms, __result, __runOriginal); }
         }
 
         // ── IL 走步器（步长表按 OperandType 硬编，**不信反射 Size**；

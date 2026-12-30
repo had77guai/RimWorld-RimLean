@@ -135,7 +135,7 @@ namespace RimLean
             new ConditionalWeakTable<AreaSource, HashSet<Area>>();
 
         // ★ RimLean 特敏探针：Slot=manifest行号（88）；打点见AreaSetContains（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 87;
+        private const int Slot = 85;
         private static long prunes, lookups, hits, fallbacks, faults;
 
         public static void Bind(ModuleState state) { State = state; }

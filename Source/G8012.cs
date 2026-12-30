@@ -2,7 +2,7 @@
 
 // 合同：G8012.D1.2.danger-rating-generation-cache.v1
 // 安全阀：只有攻击目标表(HashSet)/自由殖民者表/领主表三者的(引用, Count, 各自_version)与 lastColonistHarmedTick 全未变、
-//        且 TicksGame-lastColonistHarmedTick>601（时间分支确定关闭）时才命中缓存、返回上次物化的 StoryDanger 并跳掉整条 LINQ 链；
+//        且 TicksGame-lastColonistHarmedTick>=900（时间分支确定关闭；宿主原文 lastColonistHarmedTick > TicksGame-900 时强制 High，即 diff<900）时才命中缓存，diff<900 时 postfix 也不写缓存、返回上次物化的 StoryDanger 并跳掉整条 LINQ 链；
 //        任一结构变化/时间分支可能生效/State 非 Active/State.Blocked/任一反射锚点缺失/任何异常 ⇒ prefix 一律 return true 放行原实现
 //        （fail-open，catch 绝不 return false）；绝不跨结构变化持有旧结果。本文件不含任何预计提升百分比数字。
 //
@@ -29,7 +29,7 @@
 //   失效合同：Add/Remove 攻击目标、殖民者出生/死亡/进出图、lord 增删（任一 List 的 _version/Count 变化）或 lastColonistHarmedTick 变化
 //             ⇒ 键变 ⇒ 缓存作废重算，语义完全跟随真实地图状态变化，不按固定 tick 数 memo，不触 G6940 单帧 memo 零收益先例。
 
-//             当 TicksGame-lastColonistHarmedTick<=601 时 prefix 一律放行原版，不进缓存；越过该窗口后该分支永久为假（TicksGame 单调增），
+//             当 TicksGame-lastColonistHarmedTick<900 时 prefix 一律放行原版、不写缓存（900 边界与宿主严格一致：diff<900 强制 High，diff>=900 分支关）；越过该窗口后该分支永久为假（TicksGame 单调增），
 //             故对已缓存条目不存在键未变但时间分支翻转的陈旧风险。
 
 //
@@ -91,7 +91,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8012.D1.2.danger-rating-generation-cache.v1";
         // ★ RimLean 特敏探针：Slot=manifest行号（689）；打点见 CalcPrefix（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 688;
+        private const int Slot = 686;
 
         // 安全阀：仅在 1.7 实测形态（codeSize 289/56/247 + 无参签名 + 返回 StoryDanger/bool + 所属模块 + 代际键字段签名 +
         // 负对照）逐字成立时启用缓存门；任一锚点漂移、State.Blocked、字段缺失或异常 ⇒ 无条件 return true 放行原版
@@ -107,7 +107,7 @@ namespace RimLean
         private const int CodeSizeCalc = 289;
         private const int CodeSizeGetter = 56;
         private const int CodeSizeNothing = 247;
-        private const int HarmedGuardTicks = 601;
+        private const int HarmedGuardTicks = 900; // 宿主 CalculateDangerRating：lastColonistHarmedTick > TicksGame - 900 时强制 High（diff<900），故 diff<900 一律放行原版且不写缓存，diff>=900 才可命中/写入
         private const int MAX_KEYS = 256;
 
         private static Type dwType;
@@ -119,7 +119,7 @@ namespace RimLean
         private static PropertyInfo pTargets, pFree, pCountHostile;
         private static bool resolved;
 
-        private static long skips, misses, rechecks, faults, watchHits, evictions;
+        private static long skips, misses, rechecks, faults, watchHits, evictions, decisions, observations;
 
         private sealed class CacheKey : IEquatable<CacheKey>
         {
@@ -284,24 +284,25 @@ namespace RimLean
             {
                 bool meter = Probe.S2SlotsReady;
                 if (meter) ModuleProbe.Entered(Slot);
-                if (State == null || !State.Active || State.Blocked) { if (meter) ModuleProbe.Fallback(Slot); return true; } // 降级门：一律放行
-                if (__instance == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
+                if (!Gate.CanUse(State)) { observations++; if (meter) ModuleProbe.Fallback(Slot); return true; }
+                if (State == null || !State.Active || State.Blocked) { observations++; if (meter) ModuleProbe.Fallback(Slot); return true; } // 降级门：一律放行
+                if (__instance == null) { observations++; if (meter) ModuleProbe.Miss(Slot); return true; }
                 Gen g;
-                if (!TryGen(__instance, out g)) { if (meter) ModuleProbe.Miss(Slot); return true; }
+                if (!TryGen(__instance, out g)) { observations++; if (meter) ModuleProbe.Miss(Slot); return true; }
                 // 时间分支守卫：lastColonistHarmedTick 相关比较每 tick 可能翻转，窗口内一律不缓存。
                 int ticks = Verse.Find.TickManager.TicksGame;
-                if (ticks - g.lastHarmed <= HarmedGuardTicks) { if (meter) ModuleProbe.Miss(Slot); return true; }
+                if (ticks - g.lastHarmed < HarmedGuardTicks) { observations++; if (meter) ModuleProbe.Miss(Slot); return true; }
                 if (memo == null) memo = new Dictionary<CacheKey, CacheSlot>();
                 CacheKey k = new CacheKey(__instance);
                 CacheSlot s;
                 if (memo.TryGetValue(k, out s) && s.valid && SameGen(ref g, ref s.gen))
                 {
                     if (meter) ModuleProbe.Hit(Slot);
-                    skips++;
+                    skips++; decisions++;
                     __result = s.danger; // 命中：返回上次物化结果，跳掉 Where/Sum/Count 的全部分配与线性扫
                     return false;
                 }
-                misses++;
+                misses++; decisions++;
                 if (meter) ModuleProbe.Miss(Slot);
                 return true; // 未命中：放行原实现，由 postfix 记录代际与结果
             }
@@ -309,8 +310,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void CalcPostfix(DangerWatcher __instance, StoryDanger __result, Exception __exception)
+        private static void CalcPostfix(DangerWatcher __instance, StoryDanger __result, Exception __exception, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (__exception != null || __instance == null) return;
@@ -318,7 +320,7 @@ namespace RimLean
                 Gen g;
                 if (!TryGen(__instance, out g)) return;
                 int ticks = Verse.Find.TickManager.TicksGame;
-                if (ticks - g.lastHarmed <= HarmedGuardTicks) return;
+                if (ticks - g.lastHarmed < HarmedGuardTicks) return;
                 if (memo == null) memo = new Dictionary<CacheKey, CacheSlot>();
                 CacheKey k = new CacheKey(__instance);
                 if (!memo.ContainsKey(k) && memo.Count >= MAX_KEYS)
@@ -346,7 +348,7 @@ namespace RimLean
 
         public static void Clear()
         {
-            skips = misses = rechecks = faults = watchHits = evictions = 0;
+            skips = misses = rechecks = faults = watchHits = evictions = decisions = observations = 0;
             if (memo != null) memo.Clear();
         }
 
@@ -423,21 +425,21 @@ namespace RimLean
 
         public static string Diagnostics()
         {
-            return "G8012 命中=" + skips + " 重算=" + misses + " 重扫=" + rechecks + " 故障=" + faults
+            return "G8012 命中=" + skips + " 重算=" + misses + " 决策=" + decisions + " 观察放行=" + observations + " 重扫=" + rechecks + " 故障=" + faults
                  + " 消费链=" + watchHits + " 淘汰=" + evictions
                  + " 缓存尺寸=" + (memo == null ? 0 : memo.Count);
         }
 
         public static string Stats()
         {
-            return "skips=" + skips + " misses=" + misses + " rechecks=" + rechecks + " faults=" + faults
+            return "skips=" + skips + " misses=" + misses + " decisions=" + decisions + " observations=" + observations + " rechecks=" + rechecks + " faults=" + faults
                  + " watchHits=" + watchHits + " evictions=" + evictions + " targets=" + Targets().Length
                  + " contract=" + ContractId;
         }
 
         public static string Report()
         {
-            return "G8012 命中跳过=" + skips + "｜未命中=" + misses + "｜重扫记录=" + rechecks + "｜故障=" + faults + "｜消费链=" + watchHits + "｜淘汰=" + evictions + "｜缓存尺寸=" + (memo == null ? 0 : memo.Count) + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
+            return "G8012 命中跳过=" + skips + "｜未命中=" + misses + "｜决策=" + decisions + "｜观察放行=" + observations + "｜重扫记录=" + rechecks + "｜故障=" + faults + "｜消费链=" + watchHits + "｜淘汰=" + evictions + "｜缓存尺寸=" + (memo == null ? 0 : memo.Count) + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
         }
     }
 }
@@ -455,7 +457,7 @@ namespace RimLean
 // Postfix: RimLean.G8012.CalcPostfix(DangerWatcher __instance, StoryDanger __result, Exception __exception)（仅 miss 记录代际与结果，void）
 // Watch: RimLean.G8012.NhWatch()（消费链守卫，NOP 降级，不改控制流）
 // CacheKey: (DangerWatcher 实例, HashSet<IAttackTarget> 与 List<Pawn>/List<Lord> 的引用+Count+各自_version, lastColonistHarmedTick)；窗口跨多个 101-tick 周期 >= 调用周期；
-//   结构变化即失效；时间分支(TicksGame-lastHarmed<=601)内一律放行（G8004 反面规避：不用 tick 级键）。
+//   结构变化即失效；时间分支(TicksGame-lastHarmed<900)内一律放行且不写缓存，diff>=900 才可命中/写入（宿主 lastHarmed > TicksGame-900 强制 High；G8004 反面规避：不用 tick 级键）。
 // Validate: RimLean.G8012.Validate()  (漂移返回非 null ⇒ Gate Block)
 // HostGen: V17
 // Clear: RimLean.G8012.Clear()

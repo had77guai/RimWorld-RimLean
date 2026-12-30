@@ -30,7 +30,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 性能探针：Slot=760（对应模块清单行号），打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 760;
+        private const int Slot = 758;
         public const string ContractId = "G9201.VC-W13R.mod-dds-tryload-normalized-name.v1";
 
         public const string ContractDescription =

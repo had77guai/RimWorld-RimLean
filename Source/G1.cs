@@ -50,7 +50,7 @@ namespace RimLean
         //   逐条核对 Manifest[slot].Id，在**加载期**指名报错，不留静默错位。
         //   S2SlotsReady 门：ModuleProbe 静态构造失败时它恒 false ⇒ 计量轴整体静默停摆，
         
-        private const int Slot = 52;
+        private const int Slot = 50;
         [HarmonyPrefix, HarmonyPriority(Priority.First)]
         private static void Prefix(MethodBase __originalMethod, out Sample __state)
         {

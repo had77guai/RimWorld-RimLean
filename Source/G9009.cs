@@ -16,7 +16,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（650）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 649;
+        private const int Slot = 647;
         public const string ContractId = "G9009.VC-W13R.bake-static-atlases-zero-linq.v1";
         public const string ContractDescription =
             "" +
@@ -114,7 +114,7 @@ namespace RimLean
                     new Type[] { typeof(object) }, typeof(G9009).Module, true);
                 ILGenerator il = dm.GetILGenerator();
                 il.Emit(OpCodes.Ldarg_0);
-                il.Emit(OpCodes.Unbox_Any, elemType);
+                if (elemType.IsValueType) il.Emit(OpCodes.Unbox, elemType);
                 il.Emit(OpCodes.Call, get);
                 if (key.PropertyType.IsValueType) il.Emit(OpCodes.Box, key.PropertyType);
                 il.Emit(OpCodes.Callvirt, typeof(object).GetMethod("ToString", Type.EmptyTypes));
@@ -160,6 +160,18 @@ namespace RimLean
                 return "G9009 目标方法应为静态方法";
             if (FBuildQueue == null || !FBuildQueue.IsStatic || !FBuildQueue.FieldType.IsGenericType)
                 return "G9009 字段 buildQueue 缺失、非静态或不是泛型字典";
+            if (FBuildQueue.FieldType.GetGenericArguments().Length != 2)
+                return "G9009 buildQueue 字段类型=" + FBuildQueue.FieldType + "，要求双泛型参数字典";
+            // TB-301：OrderBy 的源元素是 KeyValuePair<K,V>，不能误取字典的第一个泛型参数 K。
+            Type buildQueueElem = ElementTypeOf(FBuildQueue.FieldType);
+            if (buildQueueElem == null || !buildQueueElem.IsGenericType ||
+                buildQueueElem.GetGenericTypeDefinition() != typeof(KeyValuePair<,>) ||
+                buildQueueElem.GetGenericArguments().Length != 2 ||
+                buildQueueElem.GetGenericArguments()[0] != FBuildQueue.FieldType.GetGenericArguments()[0] ||
+                buildQueueElem.GetGenericArguments()[1] != FBuildQueue.FieldType.GetGenericArguments()[1])
+                return "G9009 buildQueue 元素类型=" + buildQueueElem +
+                       "，要求 System.Collections.Generic.KeyValuePair`2 且参数与字段一致" +
+                       "（宿主 Dictionary<TextureAtlasGroupKey,(List<Texture2D>,HashSet<Texture2D>)>）";
             if (FStaticAtlases == null || !FStaticAtlases.IsStatic || !FStaticAtlases.FieldType.IsGenericType)
                 return "G9009 字段 staticTextureAtlases 缺失、非静态或不是泛型列表";
             if (FEvictableSources == null || !FEvictableSources.IsStatic)
@@ -183,7 +195,7 @@ namespace RimLean
                 BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
             if (mt == null || mt.ReturnType != typeof(IEnumerable<CodeInstruction>))
                 return "G9009 Transpiler 方法签名异常";
-            return null;
+            return "G9009 安全停用（T23 §3.2.8）：1.7 宿主 BakeStaticAtlases 三锚点实测计数 orderBy/sources/cores=1/0/0（sources 管线含 SelectMany/Where/Select/ToHashSet、cores 管线含 Select/Where/Select/ToHashSet，与本模块纯管线预期不符），不满足 1/1/1；本模块仅启动期烘焙执行 1 次、收益极微，故 fail-closed 停用、永不挂载（类、契约字符串与 TryBuildKeyString 的 Unbox 修复保留，待宿主管线复核后重开）。";
         }
 
         public static string Report()
@@ -245,7 +257,7 @@ namespace RimLean
                 MethodInfo next = body[i + 1].operand as MethodInfo;
                 if (prev == null || prev.Name != "get_Ordinal" || prev.DeclaringType != typeof(StringComparer)) continue;
                 if (next == null || next.Name != "GetEnumerator") continue;
-                Type elem = FBuildQueue.FieldType.GetGenericArguments()[0];
+                Type elem = ElementTypeOf(FBuildQueue.FieldType);
                 MethodInfo helper = AccessTools.Method(typeof(G9009), "SortQueueByKeyString").MakeGenericMethod(elem);
                 CodeInstruction popComparer = new CodeInstruction(OpCodes.Pop);
                 CodeInstruction popSelector = new CodeInstruction(OpCodes.Pop);

@@ -184,7 +184,7 @@ namespace RimLean
         // ── 记忆表：固定容量，超限整表重建（不逐出、不做分代）────────────────────
         private static Dictionary<string, string> memo;
         // ★ RimLean 特敏探针：Slot=manifest行号(125)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 124;
+        private const int Slot = 122;
         private static int hits, stores, resets;
         private const int MaxBuckets = Cap * 4;   // 内部桶数上界，超出即重建
 
@@ -208,10 +208,17 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            __result = null;
+            // 放行在先、赋值在后：未通过门控时绝不先写 __result 污染其他 Prefix（T24）。
             if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            // 无标签快路径（对齐宿主 StripTags 首行）：空串/无标签串原样返回，零哈希、零入表、零字典查找。
+            if (string.IsNullOrEmpty(s) || (s.IndexOf('<') < 0 && s.IndexOf("(*", StringComparison.Ordinal) < 0))
+            {
+                __result = s;
+                hits++; if (meter) ModuleProbe.Hit(Slot);
+                if (State != null) State.Hits++;
+                return false;
+            }
             if (memo == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
-            if (s == null) { if (meter) ModuleProbe.Miss(Slot); return true; }   // 原版对 null 直接返回，字典不接受 null 键
             if (memo.TryGetValue(s, out string got))
             {
                 __result = got;
@@ -224,9 +231,13 @@ namespace RimLean
 
         // ── Postfix：写入记忆表（超容量则整表重建）──────────────────────────────
         [HarmonyPostfix]
-        private static void Postfix(string s, string __result)
+        private static void Postfix(string s, string __result, bool __runOriginal)
         {
-            if (s == null || __result == null) return;
+            // 命中跳过原体时原体根本没跑（__runOriginal=false）：零写入，消灭重复写表（T24）。
+            if (!__runOriginal || !Gate.CanUse(State)) return;
+            if (string.IsNullOrEmpty(s) || __result == null) return;
+            // 仅带标签串入表：无标签串走 Prefix 快路径直返，永不占表（T24）。
+            if (s.IndexOf('<') < 0 && s.IndexOf("(*", StringComparison.Ordinal) < 0) return;
             if (memo == null) memo = new Dictionary<string, string>(Cap);
             else if (memo.Count >= MaxBuckets) { memo = new Dictionary<string, string>(Cap); resets++; }
             memo[s] = __result;

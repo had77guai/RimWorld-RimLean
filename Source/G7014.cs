@@ -189,7 +189,7 @@ namespace RimLean
             return Registries.GetValue(l, delegate { return new Registry(); });
         }
 
-        private const int Slot = 420;
+        private const int Slot = 418;
         public static void Bind(ModuleState state) { State = state; }
 
         // ── Targets（冲突检查按本方法枚举真实目标面）──

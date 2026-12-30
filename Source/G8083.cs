@@ -140,7 +140,7 @@ namespace RimLean
         private static Dictionary<FrameKey, MemoSlot> memo;
         private static int memoFrame = -1;
 
-        private const int Slot = 475;
+        private const int Slot = 473;
 
         public static void Bind(ModuleState state) { State = state; }
 

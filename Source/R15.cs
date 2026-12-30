@@ -112,7 +112,7 @@ namespace RimLean
         }
 
         // ★ S2-2·B3-A 计量轴。Slot = manifest 行号 41（R15），从 ModuleProbe.Manifest[] 顺序实数得出。
-        private const int Slot = 41;
+        private const int Slot = 40;
 
         private static bool PlainEquality(Thought_Memory memory)
         {

@@ -26,7 +26,7 @@ namespace RimLean
     public static class G_NS030
     {
         public static ModuleState State;
-        private const int Slot = 526;
+        private const int Slot = 524;
         public const string ContractId = "G_NS030.contract.v1";
         public const string ContractDescription =
             "Eliminate the named cost body: the redundant repeated " +

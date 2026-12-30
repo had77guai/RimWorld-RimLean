@@ -160,7 +160,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ 探针槽位：Slot=manifest 行号(71)；计数点见三处 PrefixHook(Entered=各入口/Fallback=Gate 未启用放行)与共用决策体 PrefixAroundTarget/PrefixGatheringArea：各 passthroughs++ 放行=Miss，接管跳原体(return false，含空候选 empties/areaEmpties)=Hit；异常放行不计。
-        private const int Slot = 70;
+        private const int Slot = 68;
 
         public static MethodBase[] Targets()
         {
@@ -229,6 +229,16 @@ namespace RimLean
         {
             if (Gate.ContractPolicyVersion < 4) return "G40要求G0合同政策v4";
             if (Gate.HostGeneration != HostGen.V17) return "G40仅在宿主代际 1.7 上验证过";
+            // P1-4 订正（宿主实测）：Danger.Unspecified=0/None=1/Some=2/Deadly=3；
+            // 原版 GatheringsUtility 整室谓词以 Danger.None + PathEndMode.OnCell 调用 CanReserveAndReach，
+            // 与旧数字铸型写法数值等价，故调用点改用命名常量 Danger.None；
+            // 下列两断言把枚举漂移挡在 Block 门外（含工单点名的 Deadly==3）。
+            // 编译期常量比较会被 Roslyn 折叠成恒假分支而触发 CS0162（/warnaserror 下即编译失败），
+            // 故经 Enum.Parse 运行时取值，枚举数值漂移时仍走原有 return/Block 通道且文案不变。
+            int deadly = (int)Enum.Parse(typeof(Danger), nameof(Danger.Deadly));
+            if (deadly != 3) return "G40宿主Danger.Deadly数值=" + ((int)Danger.Deadly) + "，与1.7钉定值3不符";
+            int none = (int)Enum.Parse(typeof(Danger), nameof(Danger.None));
+            if (none != 1) return "G40宿主Danger.None数值=" + ((int)Danger.None) + "，与1.7钉定值1不符";
             MethodBase[] t = Targets();
             if (t.Length != 3)
                 return "G40原TryFindRandomCellAroundTarget/InGatheringArea/InGatheringAreaWithRadius签名缺失（要求3个）";
@@ -450,7 +460,7 @@ namespace RimLean
                         if (!GenGrid.Standable(c, map)) continue;
                         if (ForbidUtility.IsForbidden(c, pawn)) continue;
                         if (!ReservationUtility.CanReserveAndReach(pawn, (LocalTargetInfo)c,
-                                (PathEndMode)1, (Danger)1, 1, -1, null, false)) continue;
+                                (PathEndMode)1, Danger.None, 1, -1, null, false)) continue;
                         if (cellValidator != null && !cellValidator(c)) continue;
                         // WithRadius 的 b__2 在 validator 之后追加距离判定
                         if (withRadius && !c.InHorDistOf(partySpot, radius)) continue;

@@ -68,7 +68,7 @@ namespace RimLean
         private static int keyFrame = int.MinValue, keyCount;
         private static long calls, coalesced, firstAllowed, faults;
         // ★ RimLean 探针：Slot=382（manifest 行号），真实分支打点见 Prefix。
-        private const int Slot = 382;
+        private const int Slot = 380;
 
         public static void Bind(ModuleState state) { State = state; }
 

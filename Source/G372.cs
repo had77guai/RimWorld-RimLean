@@ -154,7 +154,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ 探针计数槽：Slot=清单行号(96)；计数点见Transpiler运行时替身SetNewPathRequestUnlessAlreadyIssued：Entered=替身入口 / Fallback=Gate假(pf空同行守卫)走原版 / Hit=destination有效省掉重复请求 / Miss=try内未省成走原版转调(catch判据异常路径不计Miss，有自有faults)；Transpiler安装期不计数。
-        private const int Slot = 95;
+        private const int Slot = 93;
 
         // ── Targets ───────────────────────────────────────────────────────────
         public static MethodBase[] Targets()

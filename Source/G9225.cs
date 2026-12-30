@@ -26,7 +26,7 @@ namespace RimLean
     public static class G9225
     {
         public static ModuleState State;
-        private const int Slot = 806;
+        private const int Slot = 804;
         public const string ContractId = "G9225.ModContentLoader.PrefetchPaths.ddsFileSet.v1";
         public const string ContractDescription =
             "部分覆盖：仅承载 ModContentLoader 两个闭合实例（AudioClip 与 Texture2D）的 PrefetchPaths 方法中 ddsFiles 构造段（Select 加 Where 加 ToHashSet 三段 LINQ），其余方法体原样保留；"

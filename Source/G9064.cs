@@ -65,7 +65,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（552）；打点=本类型自身方法内 Entered/Fallback/Hit/Miss（带 S2SlotsReady 门；catch 异常路不计）。
-        private const int Slot = 551;
+        private const int Slot = 549;
 
         public const string ContractId = "G9064.VC-RH-PAWN_DRAW_WOUND_CACHE.calc-anchor-memo.v1";
 
@@ -238,9 +238,9 @@ namespace RimLean
         // =================================================================
         // Postfix：未命中时用原体自身算出的结果回填（命中路径不会走到这里，走到也不覆盖）
         // =================================================================
-        private static void Postfix(Pawn __0, BodyTypeDef.WoundAnchor __1, Rot4 __2, ref Vector3 __3, ref float __4)
+        private static void Postfix(Pawn __0, BodyTypeDef.WoundAnchor __1, Rot4 __2, ref Vector3 __3, ref float __4, bool __runOriginal)
         {
-            if (State == null || !Gate.CanUse(State)) return;
+            if (!__runOriginal || State == null || !Gate.CanUse(State)) return;
             try
             {
                 HeadTypeDef head;
@@ -323,13 +323,15 @@ namespace RimLean
             if (post.ReturnType != typeof(void))
                 return "G9064 Postfix 返回类型异常：" + post.ReturnType.FullName + "，要求 void";
             ParameterInfo[] qp = post.GetParameters();
-            if (qp.Length != 5)
-                return "G9064 Postfix 签名异常：形参数=" + qp.Length + "，要求 5";
+            if (qp.Length != 6)
+                return "G9064 Postfix 签名异常：形参数=" + qp.Length + "，要求 6（宿主 5 + __runOriginal）";
             for (int i = 0; i < 5; i++)
             {
                 if (qp[i].ParameterType != hp[i].ParameterType)
                     return "G9064 Postfix 第 " + i + " 形参类型与宿主不符：补丁 " + qp[i].ParameterType.FullName + "，宿主 " + hp[i].ParameterType.FullName;
             }
+            if (qp[5].ParameterType != typeof(bool) || qp[5].Name != "__runOriginal")
+                return "G9064 Postfix 末参异常：要求 bool __runOriginal";
 
             int cs = S062IlScan.CodeSize(t);
             if (cs != TargetCodeSize)

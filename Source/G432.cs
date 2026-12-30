@@ -123,7 +123,7 @@ namespace RimLean
 
         // ── 计数器 ──
         private static int anchored, redirected, faults;
-        private const int Slot = 101;
+        private const int Slot = 99;
 
         public static MethodBase Target;
         public static MethodInfo MMakeTag;

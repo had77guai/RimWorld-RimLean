@@ -115,7 +115,7 @@ namespace RimLean
         private static long rewrites, nops, faults, checks;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(483)，打点见 CountFreeColonistsDirectly（Probe.S2SlotsReady 门控）。
-        private const int Slot = 482;
+        private const int Slot = 480;
         public static void Bind(ModuleState state) { State = state; }
 
         private static bool Blocked() { return State == null || !State.Active || State.Blocked; }

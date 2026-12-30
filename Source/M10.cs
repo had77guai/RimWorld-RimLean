@@ -22,7 +22,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public static void Bind(ModuleState s) { State = s; }
-        private const int Slot = 57;
+        private const int Slot = 55;
 
         public const string ContractId = "M10.D13.5.allsubclasses-hash-reduction.v1";
         // 人话四段式：改什么 / 好处 / 代价 / 安全网（\n 是转义字符，禁止真实换行）

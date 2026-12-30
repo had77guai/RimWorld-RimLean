@@ -77,7 +77,7 @@ namespace RimLean
     public static class G2184
     {
         public static ModuleState State;
-        private const int Slot = 253;
+        private const int Slot = 251;
         public const string ContractId = "G2184.D4.5.zone-containsstaticfire-restamp.v1";
 
         /// 节流窗口。**不是**拍脑袋的数，也不是从别处借的：

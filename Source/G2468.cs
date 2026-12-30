@@ -153,7 +153,7 @@ namespace RimLean
         /// <summary>与全部既有模块同形：ModuleProbe 的 ManifestRow 用 nameof(G2468.Bind) 锚它。</summary>
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号（321）；决策方法入口打点（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch不计Fallback）。
-        private const int Slot = 320;
+        private const int Slot = 318;
 
         // ── 计数（不给初值 ⇒ 不生成 .cctor）──
         private static long wrapped, faults;

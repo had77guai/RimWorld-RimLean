@@ -57,6 +57,10 @@ namespace RimLean
         private static Vector2 snapMouse;
         private static object snapLanguage;
         private static long refreshed, reused, computed, passthrough, forced;
+        // 立即失效六条件首因计数，与 ComputeImmediate 短路序一一对应（空事件/非重绘/有窗口/鼠标移/选中变/语言变/超时/放行）。
+        // 口径与 refreshed 等现行计数器一致：仅主线程 IMGUI 回调内单线程递增、不加锁，long 累计以 long.MaxValue 为上限、
+        // 实际量级远离溢出，故不加饱和分支；Clear() 亦不复位累计值（与 refreshed 同口径，只复位每帧锁与快照）。
+        private static long immNull, immNonRepaint, immWindow, immMouse, immSelect, immLang, immTimeout, immPass;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -108,12 +112,15 @@ namespace RimLean
         private const int Slot = 30;
         public static string Validate()
         {
+            return "R02安全停用：实机968万次调用0命中，零收益纯开销，停用不挂载";
+#pragma warning disable CS0162
             Resolve();
             if (Gate.ContractPolicyVersion < 2) return "R02要求G0合同政策v2";
             if (countDef == null || countDef.ReturnType != typeof(int)) return "R02原资源计数查询签名缺失";
             if (countCat == null || countCat.ReturnType != typeof(int)) return "R02原分类计数查询签名缺失";
             if (countGroup == null || countGroup.ReturnType != typeof(int)) return "R02原组计数查询签名缺失";
             return null;
+#pragma warning restore CS0162
         }
         private static bool Current(int revision)
         { return Gate.CanUse(State) && Gate.ContractRevision == revision; }
@@ -125,24 +132,39 @@ namespace RimLean
             return manager == null ? -1 : manager.TicksGame;
         }
         // 立即失效条件：输入变更、打开面板、鼠标进入、选中变化、语言切换、100ms 到期。
-        private static bool ComputeImmediate()
+        // 六条件逐项拆（短路序与阈值不变）：每次实际求值只计最先命中的失效首因，全部通过计放行；
+        // 计数口径（实际求值次数、Repaint 锁命中不重复计数）见 Immediate() 的相位锁注释。
+        private static bool ComputeImmediate(Event current)
         {
-            Event current = Event.current;
-            if (current == null) return true;
-            if (current.type != EventType.Repaint) return true;
-            if (Find.WindowStack != null && Find.WindowStack.Count != 0) return true;
-            if (snapMouse.x != current.mousePosition.x || snapMouse.y != current.mousePosition.y) return true;
-            if (Find.Selector == null || Find.Selector.NumSelected != snapSelection) return true;
-            if (!ReferenceEquals(LanguageDatabase.activeLanguage, snapLanguage)) return true;
-            if (unchecked(Environment.TickCount - snapMs) > ExpireMs) return true;
+            if (current == null) { immNull++; return true; }
+            if (current.type != EventType.Repaint) { immNonRepaint++; return true; }
+            WindowStack windowStack = Find.WindowStack;
+            if (windowStack != null && windowStack.Count != 0) { immWindow++; return true; }
+            Vector2 mousePosition = current.mousePosition;
+            if (snapMouse.x != mousePosition.x || snapMouse.y != mousePosition.y) { immMouse++; return true; }
+            Selector selector = Find.Selector;
+            if (selector == null || selector.NumSelected != snapSelection) { immSelect++; return true; }
+            if (!ReferenceEquals(LanguageDatabase.activeLanguage, snapLanguage)) { immLang++; return true; }
+            if (unchecked(Environment.TickCount - snapMs) > ExpireMs) { immTimeout++; return true; }
+            immPass++;
             return false;
         }
         private static bool Immediate()
         {
+            Event current = Event.current;
+            // 按帧锁机理（修同帧 Repaint 不可达，原首调锁整帧）：一帧内 OnGUI 先 Layout 后 Repaint，
+            // 同一帧会先后出现非 Repaint 与 Repaint 两种事件。原实现首调即把结论锁死整帧：首调落在
+            // 空事件/Layout 时锁 true，本帧后续 Repaint 再查也直接返回 true，快照永不命中。
+            // 现仅 Repaint 相位启用按帧缓存（同帧同相位内窗口/鼠标/选中/语言稳定，沿用本帧首个 Repaint 判定）；
+            // 空事件/非 Repaint 逐调现算且不写帧锁，使同帧后续 Repaint 仍能被正常判定。
+            // 六条件本身一字未改：ComputeImmediate 的短路序与阈值 ExpireMs 保持原样，放宽的只是
+            // 错误的跨相位锁，不是失效语义。诊断口径：首因计数只统计实际求值次数，Repaint 同帧锁命中时
+            // 不重复计数，故八项之和等于求值总次数而非查询总次数。
+            if (current == null || current.type != EventType.Repaint) return ComputeImmediate(current);
             int frame = Time.frameCount;
             if (frame == immediateFrame) return immediateValue;
             immediateFrame = frame;
-            immediateValue = ComputeImmediate();
+            immediateValue = ComputeImmediate(current);
             return immediateValue;
         }
         private static void Start(ResourceCounter counter)
@@ -154,11 +176,13 @@ namespace RimLean
             snapMs = Environment.TickCount;
             Event current = Event.current;
             snapMouse = current == null ? Vector2.zero : current.mousePosition;
-            snapSelection = Find.Selector == null ? -1 : Find.Selector.NumSelected;
+            Selector selector = Find.Selector;
+            snapSelection = selector == null ? -1 : selector.NumSelected;
             snapLanguage = LanguageDatabase.activeLanguage;
-            Counts.Clear();
-            CatCounts.Clear();
-            GroupCounts.Clear();
+            // 三字典本空时跳过 Clear：空表 Clear 仍付版本递增与桶数组处理，高频调用下是纯浪费；非空才清，清后为空，语义不变。
+            if (Counts.Count != 0) Counts.Clear();
+            if (CatCounts.Count != 0) CatCounts.Clear();
+            if (GroupCounts.Count != 0) GroupCounts.Clear();
             snapValid = true;
         }
         // 返回 true 表示本次是刷新（快照已重建），false 表示沿用上一帧快照。
@@ -329,12 +353,12 @@ namespace RimLean
         {
             return "R02 k=" + K + "｜刷新帧=" + refreshed + "｜沿用=" + reused + "｜强制刷新=" + forced +
                 "｜本帧现算=" + computed + "｜原路=" + passthrough + "｜条目=" + (Counts.Count + CatCounts.Count + GroupCounts.Count) +
-                "｜命中=" + (State == null ? 0 : State.Hits) + "｜未命中=" + (State == null ? 0 : State.Misses);
+                "｜命中=" + (State == null ? 0 : State.Hits) + "｜未命中=" + (State == null ? 0 : State.Misses) + "｜失效首因[空事件=" + immNull + " 非重绘=" + immNonRepaint + " 有窗口=" + immWindow + " 鼠标移=" + immMouse + " 选中变=" + immSelect + " 语言变=" + immLang + " 超时=" + immTimeout + " 放行=" + immPass + "]";
         }
 
         public static string Report()
         {
-            return "R02 k=" + K + "｜刷新帧=" + refreshed + "｜沿用=" + reused + "｜强制刷新=" + forced + "｜本帧现算=" + computed + "｜原路=" + passthrough + "｜条目=" + (Counts.Count + CatCounts.Count + GroupCounts.Count) + "｜命中=" + (State == null ? 0 : State.Hits) + "｜未命中=" + (State == null ? 0 : State.Misses) + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
+            return "R02 k=" + K + "｜刷新帧=" + refreshed + "｜沿用=" + reused + "｜强制刷新=" + forced + "｜本帧现算=" + computed + "｜原路=" + passthrough + "｜条目=" + (Counts.Count + CatCounts.Count + GroupCounts.Count) + "｜命中=" + (State == null ? 0 : State.Hits) + "｜未命中=" + (State == null ? 0 : State.Misses) + "｜失效首因[空事件=" + immNull + " 非重绘=" + immNonRepaint + " 有窗口=" + immWindow + " 鼠标移=" + immMouse + " 选中变=" + immSelect + " 语言变=" + immLang + " 超时=" + immTimeout + " 放行=" + immPass + "]" + "｜槽[进入=" + ModuleProbe.EnteredCount(Slot) + " 命中=" + ModuleProbe.HitCount(Slot) + " 未命中=" + ModuleProbe.MissCount(Slot) + " 回退=" + ModuleProbe.FallbackCount(Slot) + "]";
         }
     }
 }

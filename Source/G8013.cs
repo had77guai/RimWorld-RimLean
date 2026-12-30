@@ -73,7 +73,7 @@ namespace RimLean
         public static ModuleState State;
         public const string ContractId = "G8013.D4.5.cellslist-intracall-memo.v1";
         // ★ RimLean 特敏探针：Slot=manifest行号（539）；打点见 HookCellsListCached（Transpiler织入替换助手）（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 538;
+        private const int Slot = 536;
 
         // 安全阀：仅在 1.7 实测形态（codeSize 188 + 实例 void(List<SlotGroup>) + get_CellsList 返回 List<IntVec3>
         

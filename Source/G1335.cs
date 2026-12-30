@@ -122,7 +122,7 @@ namespace RimLean
         private static int lastRevision;
 
         // ★ RimLean 特敏探针：Slot=manifest行号(166)，四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 165;
+        private const int Slot = 163;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -205,6 +205,7 @@ namespace RimLean
         [HarmonyPriority(Priority.First)]
         private static bool Prefix(Need_Authority __instance, ref float __result)
         {
+            if (!Gate.CanUse(State)) return true;
             
             //   本前缀算出 __result 后返回 false 跳过原版方法体；其余分支（就绪失败/读不到 pawn/曲线/异常）
             //   一律返回 true 让原版照跑。

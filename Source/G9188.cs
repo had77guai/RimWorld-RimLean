@@ -36,7 +36,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 性能探针：Slot=模块清单行号（596）；计数点见本模块补丁决策方法（Entered=守卫前入口 / Fallback=守卫放行原版 / Hit=生效 / Miss=尝试未生效；异常路径不计）。
-        private const int Slot = 595;
+        private const int Slot = 593;
         public const string ContractId = "G9188.VC-RH-WORLD_PLANET_GEN_TRAVERSAL.average-tile-size-center-reuse.v1";
         public const string ContractDescription =
             "承载  ExactKey：行星世界生成期 PlanetLayer.CalculateAverageTileSize 对每个格子的邻接邻居逐个重算中心点。\n"

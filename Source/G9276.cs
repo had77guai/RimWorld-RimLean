@@ -72,7 +72,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（725）；打点见 Prefix（Entered=入口 / Fallback=守卫假放行原版 / Hit=双值命中交串 / Miss=放行原版含影子抽检；异常 catch 路不计）。
-        private const int Slot = 724;
+        private const int Slot = 722;
 
         public const string ContractId = "G9276.CompEquippableAbilityReloadable.LabelRemainingCache.v1";
 
@@ -308,8 +308,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(CompEquippableAbilityReloadable __instance, ref string __result, object __state)
+        private static void Postfix(CompEquippableAbilityReloadable __instance, ref string __result, object __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             CaptureState cap = __state as CaptureState;
             if (cap == null || __instance == null) return;
             try

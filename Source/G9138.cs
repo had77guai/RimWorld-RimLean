@@ -79,7 +79,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 性能探针：Slot=模块清单行号（787）；计数点在 Prefix（进入=守卫前入口 / 回落=守卫放行原版 / 命中=跳过原方法 / 未命中=尝试未生效走原版；异常 catch 路径不计）。
-        private const int Slot = 786;
+        private const int Slot = 784;
 
         public const string ContractId = "G9138.ZoneGrowing.inspect-string-frame-memo.v1";
 
@@ -369,8 +369,9 @@ namespace RimLean
         }
 
         // 只读记账：不写宿主状态；命中轮（Prefix 已跳体）直接返回。
-        private static void Postfix(Zone_Growing __instance, string __result)
+        private static void Postfix(Zone_Growing __instance, string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             bool wasHit = hitThisCall;
             hitThisCall = false;
             if (wasHit) return;

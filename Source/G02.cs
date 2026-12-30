@@ -68,7 +68,7 @@ namespace RimLean
             "  G3528 运行期对宿主侧只写闭包那一个 bestTargetOfLastPriority（且写回的是 1.7 原版 IL 的初值\n" +
             "  TargetInfo.Invalid），并**只读** Verse.Log.usedKeys。两块写集零交集。\n" +
             "  顺序无碍：转译发生在打补丁期、前缀与后缀发生在运行期，两层时序正交，不存在谁先谁后；\n" +
-            "  且本靶**活着的模块只有 G02 与 G3528 两个**（N16 / R07 / R27 / R30 均为 PASS+DENY 或 BLOCK，恒不安装），\n" +
+            "  且本靶**活着的模块只有 G02 与 G3528 两个**（N16 / R30 均为 PASS+DENY 或 BLOCK，恒不安装），\n" +
             "  运行期前缀只有本模块这一个 ⇒ 不存在「两条前缀互相截断」的次序问题。\n" +
             "  跳体面：本模块前缀 return false 跳原体时，G3528 那两处站点本就无触发事件（workgiver 根本没被调用 ⇒\n" +
             "  既没有异常可报、也没有空包可惰性构建），且 bestTargetOfLastPriority 所在闭包是**逐次调用新建**的局部对象 ⇒\n" +
@@ -121,7 +121,7 @@ namespace RimLean
             return false;
         }
         // ★ RimLean 特敏探针：Slot=manifest行号（61）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 60;
+        private const int Slot = 58;
 
         private sealed class RefEq : IEqualityComparer<Pawn>
         {
@@ -222,12 +222,12 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Pawn pawn, ThinkResult __result)
+        private static void Postfix(Pawn pawn, ThinkResult __result, bool __runOriginal)
         {
             bool wasSkipped = skippedThisCall;
             skippedThisCall = false;
             if (wasSkipped) return;
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (CrossMapPresent) return;
             try
             {

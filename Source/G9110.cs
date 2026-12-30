@@ -71,7 +71,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（734）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 733;
+        private const int Slot = 731;
 
         public const string ContractId = "G9110.VC-RH-WORLD_PLANET_GEN_TRAVERSAL.road-multiplier-single-fetch.v1";
 

@@ -232,14 +232,10 @@
   <RimLean.Mod.N5.Desc>이번 틱에 처리할 건강 상태가 전혀 없으면 항목별 검사를 바로 건너뜁니다. 실제 소요 시간은 아직 실측하지 않았고 프레임률 변화를 약속하지 않습니다.</RimLean.Mod.N5.Desc>
   <RimLean.Mod.N6.Title>퀘스트 목표 예약 검사는 중복 전체 표 질의를 합치기</RimLean.Mod.N6.Title>
   <RimLean.Mod.N6.Desc>같은 목표가 이미 예약됐는지는 한 번 검사 안에서 한 번만 조회하고 뒤쪽은 이미 있는 결론을 바로 재사용합니다.</RimLean.Mod.N6.Desc>
-  <RimLean.Mod.R07.Title>청소 작업에서 할 일이 없으면 유계로 기다린 뒤 재시도</RimLean.Mod.R07.Title>
-  <RimLean.Mod.R07.Desc>켠 뒤에는 청소 전담 주민이 청소할 일을 찾지 못하면 즉시 배회로 돌아가지 않고 원래 자리에서 15~29틱을 기다린 뒤 다시 찾습니다. 어차피 헛될 배회 작업을 아낍니다. 주의: 보이는 동작이 바뀌는데, 주민이 원래 자리에서 더 오래 설 수 있고 뒤쪽 배회 경로와 무작위 동작이 원본과 다릅니다. 작업이 청소뿐이고 부상·질병이 없는 등 소수 경우에만 적용되며 나머지는 여전히 원본을 거칩니다. 처음 켤 때 동의 확인이 필요합니다.</RimLean.Mod.R07.Desc>
   <RimLean.Mod.R09.Title>세계 기술 감쇠는 정한 시각에 순수 수치로 계산(기본 꺼짐)</RimLean.Mod.R09.Title>
   <RimLean.Mod.R09.Desc>기본 꺼짐입니다. 세계 틱이 기술 감쇠를 진행할 때 정한 시각에 순수 수치 계산만 하고 경험 변화를 되씁니다. 수치가 맞지 않으면 원래 값을 유지해 쓰지 않으며 감쇠 발생 시각과 최종 경험을 바꾸지 않습니다. 게임에 다른 모드가 감쇠 폭을 바꾸면 이 모듈은 전체를 양보해 원본에 맡기며 이 경우 켜지 않은 것과 같습니다.</RimLean.Mod.R09.Desc>
   <RimLean.Mod.R22.Title>재배 후보 구역은 원래 순서로 타입 색인 만들기</RimLean.Mod.R22.Title>
   <RimLean.Mod.R22.Desc>구역 타입별로 재배와 보관 후보 칸을 빠르게 찾습니다. 구역이 많을수록 작업 배분이 빨라지며 원래 후보 순서는 유지합니다.</RimLean.Mod.R22.Desc>
-  <RimLean.Mod.R27.Title>보통 구직자가 일을 찾지 못하면 유계로 기다린 뒤 재시도</RimLean.Mod.R27.Title>
-  <RimLean.Mod.R27.Desc>긴급하지 않은 구직자가 할 수 있는 일을 찾지 못하면 짧은 시간만큼 기다린 뒤 재시도합니다. 얼마나 절약되는지는 대기 틱 수에 달렸으며 아직 실측하지 않았습니다.</RimLean.Mod.R27.Desc>
   <RimLean.Mod.G04.Title>근처에 적이 없음 결론 캐시로 반복 지역 순회 피하기</RimLean.Mod.G04.Title>
   <RimLean.Mod.G04.Desc>근처에 적이 없음이 확인되면 이후 질의는 그 결론을 바로 반환합니다. 구역 그래프 전체 너비 순회 한 라운드와 도중 대상마다 적아 판단을 절약합니다.</RimLean.Mod.G04.Desc>
   <RimLean.Mod.G40.Title>모임 자리 배정은 후보 칸을 바로 스캔하고 임시 객체 할당하지 않기</RimLean.Mod.G40.Title>

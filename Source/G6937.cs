@@ -145,7 +145,7 @@ namespace RimLean
         private static Memo slot = new Memo();
         private static long calls, hits, builds, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(389)，打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 388;
+        private const int Slot = 386;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -190,8 +190,8 @@ namespace RimLean
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
             if (post == null || post.ReturnType != typeof(void)) return "G6937 anchor fail: Postfix signature.";
             ParameterInfo[] ops = post.GetParameters();
-            if (ops.Length != 2 || ops[0].ParameterType != typeof(MusicManagerPlay) ||
-                ops[1].ParameterType != typeof(bool))
+            if (ops.Length != 3 || ops[0].ParameterType != typeof(MusicManagerPlay) ||
+                ops[1].ParameterType != typeof(bool) || ops[2].ParameterType != typeof(bool))
                 return "G6937 anchor fail: Postfix not (MusicManagerPlay, bool __result).";
 
             if (AccessTools.Method(typeof(MusicManagerPlay), SyntheticMember, new Type[0]) != null)
@@ -211,8 +211,7 @@ namespace RimLean
         {
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
-            if (State == null) { if (meter) ModuleProbe.Fallback(Slot); return true; }
-            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
+            if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             calls++;
             try
             {
@@ -240,10 +239,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(MusicManagerPlay __instance, bool __result)
+        private static void Postfix(MusicManagerPlay __instance, bool __result, bool __runOriginal)
         {
-            if (State == null) return;
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 int f = Frame();

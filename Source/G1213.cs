@@ -115,7 +115,7 @@ namespace RimLean
         private static long calls, containsKeyPaths, faults;
 
         // ★ RimLean 运行期探针：Slot=manifest 行号(160)，打点见 Postfix（Probe.S2SlotsReady 门控；无 Miss 分支）。
-        private const int Slot = 159;
+        private const int Slot = 157;
 
         public static void Bind(ModuleState state) { State = state; }
 

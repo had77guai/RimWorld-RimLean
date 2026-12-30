@@ -194,7 +194,7 @@ namespace RimLean
 
         private static long hits, misses, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(222)；打点见Prefix（Entered=入口 / Fallback=guard假放行 / Hit=生效 / Miss=尝试未生效；异常catch不计）。
-        private const int Slot = 221;
+        private const int Slot = 219;
 
         public static void Bind(ModuleState state) { State = state; }
         public static void Clear()
@@ -231,6 +231,7 @@ namespace RimLean
         // ⚠ Harmony 前缀极性：**返回 false 才跳过原体**；写 __result 才是改返回值型。
         private static bool Prefix(string str, Type itemType, ref object __result)
         {
+            if (State == null || !State.Active) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -272,8 +273,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(string str, Type itemType, object __result)
+        private static void Postfix(string str, Type itemType, object __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             try
             {
                 // ⚠ 异常路径不会走到 Postfix ⇒ 失败天然不入缓存 ⇒ 失败行为逐字保留。

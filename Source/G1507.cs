@@ -105,7 +105,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 探针槽位：Slot = 清单行号。
-        private const int Slot = 182;
+        private const int Slot = 180;
         public const string ContractId = "G1507.D11.3.worldpawns-allpawns-rebuild-redundant.v1";
 
         public const string ContractDescription =
@@ -123,6 +123,8 @@ namespace RimLean
             "  · get_AllPawnsDead codeSize=5（实测直接返回 HashSet 本身，不重建）——\n" +
             "    三者并列时以本处 IL 实读为准；不影响本条结论。\n" +
             "机制：**未变即复用**。给五个真正改动那三个集合的方法各挂一个 postfix 递增 epoch；\n" +
+            "  外加 WorldPawnsTick（其 Discard 段直接对 pawnsDead 调用 Remove、不经过上述五法，G1507-01）\n" +
+            "    挂同一 postfix，每 tick 结束推进 epoch，补齐直删缺口。\n" +
             "两个取值器加 prefix，epoch 与缓存一致时**跳过重建**并返回**同一个共享 List 实例**。\n" +
             "  · 等价性：重建结果的内容是三个集合的纯函数，未改过则逐元素相同；返回的又是同一个实例，\n" +
             "    对调用方而言内容与实例都不变 ⇒ 逐位等价，不是近似优化。\n" +
@@ -191,6 +193,7 @@ namespace RimLean
 
         private static Type wpType;
         private static MethodInfo mAlive, mOrDead;
+        private static MethodInfo mTick;   // WorldPawnsTick（G1507-01：Discard 段直删 pawnsDead）
         private static FieldInfo fAliveResult, fOrDeadResult, fAlive, fMothballed, fDead;
         private static MethodInfo[] mutators;      // 与 Mutators 同序
         private static bool resolved;
@@ -210,6 +213,7 @@ namespace RimLean
             resolved = true;
             wpType = AccessTools.TypeByName("RimWorld.Planet.WorldPawns");
             if (wpType == null) return;
+            mTick = AccessTools.Method(wpType, "WorldPawnsTick", null);
             mAlive = AccessTools.PropertyGetter(wpType, "AllPawnsAlive");
             mOrDead = AccessTools.PropertyGetter(wpType, "AllPawnsAliveOrDead");
             fAliveResult = AccessTools.Field(wpType, "allPawnsAliveResult");
@@ -233,13 +237,16 @@ namespace RimLean
             if (mAlive != null) list.Add(mAlive);
             if (mOrDead != null) list.Add(mOrDead);
             if (mutators != null) for (int i = 0; i < mutators.Length; i++) if (mutators[i] != null) list.Add(mutators[i]);
+            if (mTick != null) list.Add(mTick);
             return list.ToArray();
         }
 
         [HarmonyTargetMethods]
         private static IEnumerable<MethodBase> TargetMethods() { return Targets(); }
 
-        // 显式逐条挂：7 个目标三类补丁（2 prefix + 7 postfix），不走类级属性推断。
+        // 显式逐条挂：8 个目标三类补丁（2 prefix + 8 postfix），不走类级属性推断。
+        //   第 8 个目标 WorldPawnsTick（G1507-01）与其 Discard 段直接 pawnsDead.Remove，
+        //   不经过既有 5 个变更方法 ⇒ 单独挂同一 MutatedPostfix 推进 epoch 补齐缺口。
         public static void Install(Harmony harmony)
         {
             Resolve();
@@ -250,6 +257,7 @@ namespace RimLean
             if (mutators != null)
                 for (int i = 0; i < mutators.Length; i++)
                     if (mutators[i] != null) harmony.Patch(mutators[i], postfix: P(nameof(MutatedPostfix)));
+            if (mTick != null) harmony.Patch(mTick, postfix: P(nameof(MutatedPostfix)));
         }
 
         private static HarmonyMethod P(string name)
@@ -319,6 +327,14 @@ namespace RimLean
             }
             List<Ins> ex; if (!TryDecode(mutators[4], out ex, out why))
                 return "G1507 ExposeData 解码失败：" + why;
+            // G1507-01 锚点：WorldPawnsTick 必须存在且其体内确有对三个池集合的直删（缺口本体）；
+            //   解析不到或形态变了 ⇒ Block。存在性由 Validate 在真程序集上复核，不靠注释背书。
+            if (mTick == null) return "G1507原 WorldPawnsTick 缺失（G1507-01 后缀挂载前提不成立）";
+            if (mTick.DeclaringType != wpType) return "G1507原 WorldPawnsTick 声明类型不符（要求声明在 WorldPawns 上）";
+            List<Ins> tk; if (!TryDecode(mTick, out tk, out why))
+                return "G1507 WorldPawnsTick 解码失败：" + why;
+            if (CountField(tk, "pawnsDead") < 1 || CountCall(tk, "Remove") < 1)
+                return "G1507锚点失败：WorldPawnsTick 体内未见 pawnsDead 直删形态（1.7 实测 Discard 段 Remove≥1 次）⇒ 缺口前提漂移，永不安装";
             if (CountCall(ex, "RemoveWhere") != ExposeRemoveWhere)
                 return "G1507 ExposeData 内 RemoveWhere 命中=" + CountCall(ex, "RemoveWhere")
                      + "，要求" + ExposeRemoveWhere + "（1.7 实测；读档清洗形态已变）";
@@ -413,6 +429,9 @@ namespace RimLean
         private static bool IsMutator(MethodBase m)
         {
             if (m == null) return false;
+            // G1507-01：WorldPawnsTick 已由 Install 挂 MutatedPostfix 推进 epoch，纳入已覆盖面，
+            //   不再被变更面漂移扫描误判为白名单外第 6 个改动者。既有 5 方法口径不变。
+            if (m.Name == "WorldPawnsTick") return true;
             for (int i = 0; i < Mutators.Length; i++)
                 if (m.Name == Mutators[i]) return true;
             return false;
@@ -461,6 +480,7 @@ namespace RimLean
         [HarmonyPrefix]
         private static bool AlivePrefix(WorldPawns __instance, ref List<Pawn> __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -483,8 +503,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void AlivePostfix(WorldPawns __instance)
+        private static void AlivePostfix(WorldPawns __instance, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (!Gate.CanUse(State)) return;
@@ -496,6 +517,7 @@ namespace RimLean
         [HarmonyPrefix]
         private static bool OrDeadPrefix(WorldPawns __instance, ref List<Pawn> __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -518,8 +540,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void OrDeadPostfix(WorldPawns __instance)
+        private static void OrDeadPostfix(WorldPawns __instance, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (!Gate.CanUse(State)) return;

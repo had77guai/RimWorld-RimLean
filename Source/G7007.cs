@@ -75,7 +75,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=412，四槽打点见 Prefix_RecalculateCell（Probe.S2SlotsReady 门控）。
-        private const int Slot = 412;
+        private const int Slot = 410;
         public const string ContractId = "G7007.D1.5.00047.covergrid-percell-maxheap.v1";
 
         public const string ContractDescription =

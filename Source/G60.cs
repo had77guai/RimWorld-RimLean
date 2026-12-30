@@ -156,7 +156,7 @@ namespace RimLean
         // 静态字段一律不给初值 ⇒ 不生成 .cctor ⇒ Core.Passive() 的 TypeInitializer 判据不受污染。
         private static long entries, skips, passes, faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(73)，打点见 Prefix（FinalizeTick 空转剔除）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 72;
+        private const int Slot = 70;
 
         private const BindingFlags BF = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 

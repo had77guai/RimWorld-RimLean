@@ -87,7 +87,7 @@ namespace RimLean
         private static MethodInfo disposeMethod;  // SilhouetteCacheValue.Dispose
 
         private static long scans, disposed, faults;
-        private const int Slot = 146;
+        private const int Slot = 144;
 
         public static void Bind(ModuleState state) { State = state; }
 

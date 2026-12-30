@@ -101,7 +101,7 @@ namespace RimLean
         private struct Entry { public string Text; public int Hash; }
         private static long hits, misses, faults, evicts;
         // ★ 性能探针：Slot=模块清单行号(287)，打点在 Prefix（Probe.S2SlotsReady 门控；两构造器前缀各计 Entered，分支结果在共用 TryServe 内计 Hit/Miss/Fallback；WriteDelay 异常路仅 faults 不计槽）。
-        private const int Slot = 286;
+        private const int Slot = 284;
         private static string targetsFault;
         public static MethodBase TargetStr, TargetStrDelay, TargetTagged;
 

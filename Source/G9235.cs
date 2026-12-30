@@ -46,7 +46,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 探针槽位：Slot=882（manifest 行号），仅在 Prefix 打点；无 Miss 分支（不适用 miss 计数）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 882;
+        private const int Slot = 880;
         public const string ContractId = "G9235.Waylith.pipeline-state-hash-fold.v1";
         public const string ContractDescription =
             "改什么：Waylith.Rendering.PipelineState::GetHashCode（132B / 40 INSNS / 12 calls）"

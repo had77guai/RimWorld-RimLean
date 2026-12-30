@@ -146,7 +146,7 @@ THIS ISOLATED CANDIDATE does not claim a full fix. ";
         private static FieldInfo fGivers;
         private static int resolved; // 0=untried 1=ok 2=failed
         // Probe slot: manifest row index (398); the four probe branches live in each patch method.
-        private const int Slot = 397;
+        private const int Slot = 395;
         private static long guardHits, guarded, faults;
 
         public static void Bind(ModuleState state) { State = state; }

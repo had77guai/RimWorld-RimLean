@@ -125,7 +125,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 探针：Slot=manifest行号(101)；计数见 Postfix(GlobalTextureAtlasManagerUpdate)：Entered=入口 / Fallback=State空或Gate假 / Miss=list空或仅锚定图集、及扫描完未回收到空图集 / Hit=本趟扫描回收到空图集(recycledAny)；catch异常不计。
-        private const int Slot = 100;
+        private const int Slot = 98;
 
         private static MethodBase Target;
         private static MethodBase MAtlasGC;

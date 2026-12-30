@@ -164,7 +164,7 @@ namespace RimLean
         // ── 计数 ──────────────────────────────────────────────────────────────
         private static int rents, pooled, passthru, releases, frees, faults, grown;
         // ★ RimLean 特敏探针：Slot=manifest行号(131)，打点见 RentOrInit（Transpiler 织入替身，运行时被调）（Probe.S2SlotsReady 门控）。
-        private const int Slot = 130;
+        private const int Slot = 128;
 
         public static MethodBase Target;
         private static MethodBase MCtor, MDispose, MCompute;

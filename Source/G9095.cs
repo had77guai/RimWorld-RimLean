@@ -79,7 +79,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(870)，四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 869;
+        private const int Slot = 867;
         public const string ContractId = "G9095.Rand.combine-mtbs-single-pass.v1";
         public const string ContractDescription =
             "承载 Verse.Rand::CombineMTBs(List<float>)@0x06000729（当前版本 codeSize=198 / 68 条指令）。\n"

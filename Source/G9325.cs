@@ -33,7 +33,7 @@ namespace RimLean
     public static class G9325
     {
         public static ModuleState State;
-        private const int Slot = 685;
+        private const int Slot = 683;
 
         public const string ContractId = "G9325.Waylith.shader-metadata-try-get-texture-st.v1";
 

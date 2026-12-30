@@ -65,7 +65,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 探针：Slot=manifest行号(418)，四槽打点见 Prefix_get_AllPollutableCells/Prefix_get_TotalPollutionPercent（Probe.S2SlotsReady 门控）。
-        private const int Slot = 417;
+        private const int Slot = 415;
         public const string ContractId = "G7011.D1.5.00057.pollution-pollutable-cells-cache.v1";
 
         public const string ContractDescription =

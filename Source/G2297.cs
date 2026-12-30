@@ -98,7 +98,7 @@ namespace RimLean
         private static long bypassed;    // Gate / guard 降级放行（含 draw=true 的真绘制趟）
         private static long faults;
         // ★ RimLean 特敏探针：Slot=manifest行号(275)，打点见 Prefix（Probe.S2SlotsReady 门控；Postfix 仅写记忆表不计槽）。
-        private const int Slot = 274;
+        private const int Slot = 272;
         private static string targetsFault;
 
         public static MethodBase Target;
@@ -215,12 +215,12 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(string label, float width, bool draw, ref float curY, float __state)
+        private static void Postfix(string label, float width, bool draw, ref float curY, float __state, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active || !Gate.MainThread) return;
             try
             {
                 if (draw) return;
-                if (State == null || !State.Active || !Gate.MainThread) return;
                 if (label == null || label.Length < LongTextThreshold) return;
                 float delta = curY - __state;
                 if (delta < 0f) return;                    // 正常不可能为负；出现即放弃记账，绝不写表

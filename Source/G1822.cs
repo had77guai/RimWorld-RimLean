@@ -182,7 +182,7 @@ namespace RimLean
         private static int count;
         private static long hits, misses, fills, invalidations, overflows, faults;
         // ★ RimLean 特敏探针：Slot=模块清单行号(218)；打点见 Prefix（Entered=入口 / Fallback=门控放行 / Hit=生效 / Miss=未命中；异常不计）。
-        private const int Slot = 217;
+        private const int Slot = 215;
 
         public static void Bind(ModuleState state) { State = state; }
         public static void Clear()
@@ -253,6 +253,7 @@ namespace RimLean
         // 返回 false 才真的跳过原实现（返回 void 等于从不跳过，成本一分不省）。
         private static bool Prefix(string name, ref MapGenFloatGrid __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -287,8 +288,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(string name, MapGenFloatGrid __result)
+        private static void Postfix(string name, MapGenFloatGrid __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (name == null || __result == null) return;

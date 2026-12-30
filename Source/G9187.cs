@@ -36,7 +36,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 性能探针：Slot=模块清单行号（852）；计数点见本模块补丁决策方法（Entered=守卫前入口 / Fallback=守卫放行原版 / Hit=生效 / Miss=尝试未生效；异常路径不计）。
-        private const int Slot = 851;
+        private const int Slot = 849;
 
         public const string ContractId = "G9187.VC-RH-WORLD_FLOOD_FILL_BFS.no-root-early-skip.v1";
 

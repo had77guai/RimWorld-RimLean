@@ -121,7 +121,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 特敏探针：Slot=manifest行号(800)，打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。打点在被Transpiler注入的替换方法PruneFast；其内无Gate放行门⇒Fallback不适用，m==0早退分支被宿主cleanupList.Count>0守卫挡在调用点外不可达⇒Miss不适用（不埋恒0假点）。
-        private const int Slot = 799;
+        private const int Slot = 797;
 
         // ── Targets ────────────────────────────────────────────────────────────
         public static MethodBase[] Targets()

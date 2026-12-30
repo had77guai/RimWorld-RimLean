@@ -106,7 +106,7 @@ namespace RimLean
         private static long bypassed;    // Gate 或 guard 降级放行
         private static long faults;      // 异常次数
         // ★ RimLean 特敏探针：Slot=manifest行号(274)，打点见 Prefix（Probe.S2SlotsReady 门控；Postfix 仅维护影子不计槽）。
-        private const int Slot = 273;
+        private const int Slot = 271;
         private static string targetsFault;
 
         
@@ -253,6 +253,8 @@ namespace RimLean
         // ── Validate：形状锚点，任一不符即自我 Block ────────────────────────
         public static string Validate()
         {
+            bool safetyDisabled = true; // T24 安全停用开关：置 false 即恢复原校验链（v0.7.4 严禁开启）
+            if (safetyDisabled) return "安全停用：实机4分钟2446万次调用命中率仅27%，微getter双钩子纯CPU税（Prefix自调Unity原生getter、Postfix仍跑委托重写静态字段），v0.7.4停用不挂载；保留类与Slot仅作历史锚，严禁恢复挂载";
             if (Gate.ContractPolicyVersion < 4) return "G2296要求合同政策v4";
             if (Gate.HostGeneration != HostGen.V17)
                 return "G2296宿主代际=" + Gate.HostGenerationName + "，本模块锚点只在 1.7 实测过";

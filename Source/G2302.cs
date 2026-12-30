@@ -131,7 +131,7 @@ namespace RimLean
         private static readonly float[] s_values = new float[MaxFrameSlots];
         private static long hits, misses, guarded;
         // ★ RimLean 特敏探针：Slot=manifest行号(283)，打点见 Prefix（Probe.S2SlotsReady 门控；Postfix 仅帧槽维护不计槽）。
-        private const int Slot = 282;
+        private const int Slot = 280;
 
         private static WeakReference[] CreateWeakSlots()
         {
@@ -194,6 +194,7 @@ namespace RimLean
             
             //   注意：若前缀写成 void 且只写 __result 不返回 false，原方法体随后执行并覆盖 __result ⇒ 记忆化从未生效、hits 是假计数（与合同「写 __result + return false」直接矛盾）。
             //   改为 bool 前缀：命中 return false 跳原体；其余一律 return true 放行原体（行为与原版一致）。
+            if (!Gate.CanUse(State)) { if (meter) ModuleProbe.Fallback(Slot); return true; }
             try
             {
                 int frame = CurrentFrame();
@@ -221,8 +222,9 @@ namespace RimLean
         }
 
         /// <summary>原体算完后记账：把当帧当前地图的结果存下来，供本帧同图后续调用回放。</summary>
-        private static void Postfix(ref float __result)
+        private static void Postfix(ref float __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 int frame = CurrentFrame();

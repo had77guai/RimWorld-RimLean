@@ -130,7 +130,7 @@ namespace RimLean
         private static long calls, stableHits, stableMisses, rebuilds, faults;
 
         // ★ 探针：Slot=158，四槽打点见 Postfix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 158;
+        private const int Slot = 156;
 
         public static void Bind(ModuleState state) { State = state; }
 

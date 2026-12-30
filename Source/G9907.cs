@@ -18,7 +18,7 @@ namespace RimLean
     public static class G9907
     {
         public static ModuleState State;
-        private const int Slot = 897;
+        private const int Slot = 895;
         public const string ContractId = "G9907.D13.3.statoffsetfromgear-request-hoist.v1";
         public const string ContractDescription =
             "改什么：StatWorker.StatOffsetFromGear 的 foreach(StatPart in stat.parts) 内每次迭代新构 StatRequest.For(gear)。\n" +

@@ -37,7 +37,7 @@ namespace RimLean
     public static class G9242
     {
         public static ModuleState State;
-        private const int Slot = 607;
+        private const int Slot = 605;
         public const string ContractId = "G9242.VC-RH-BUILDING_ZONE_INSPECT_STRING.bill-ingredient-line-memo.v1";
         public const string ContractDescription =
             "承载  ExactKey：Assembly-CSharp::RimWorld.Bill_Autonomous::AppendCurrentIngredientCount(System.Text.StringBuilder)@0x0600AF35。\n" +
@@ -230,8 +230,9 @@ namespace RimLean
             }
         }
 
-        private static void Postfix(Bill_Autonomous __instance, StringBuilder sb)
+        private static void Postfix(Bill_Autonomous __instance, StringBuilder sb, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!pendingValid) return;
             pendingValid = false;
             try

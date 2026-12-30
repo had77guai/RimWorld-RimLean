@@ -39,7 +39,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=模块清单行号（808）；打点位置见本模块 Prefix 决策路径（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 807;
+        private const int Slot = 805;
         public const string ContractId = "G9011.W13R.static-atlas-rect-packing.v1";
 
         public const string ContractDescription =

@@ -69,7 +69,7 @@ namespace RimLean
     public static class G2199
     {
         public static ModuleState State;
-        private const int Slot = 256;
+        private const int Slot = 254;
         public const string ContractId = "G2199.D4.2.thinggrid-deregister-single-scan.v1";
 
         public const string ContractDescription =

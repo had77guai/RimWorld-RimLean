@@ -66,7 +66,7 @@ namespace RimLean
         private static readonly Dictionary<Key, bool> Memo = new Dictionary<Key, bool>(KeyEq.Instance);
         private static long calls, hits, misses, clears, overflows, faults;
         // 探针槽位：Slot = 模块清单行号（66）；记录位置见本模块的补丁决策方法（Entered=门控前入口 / Fallback=门控未启用而放行原方法 / Hit=生效 / Miss=尝试未生效；异常路径不计）。
-        private const int Slot = 65;
+        private const int Slot = 63;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -147,9 +147,9 @@ namespace RimLean
             catch (Exception e) { faults++; Gate.Block(State, "G07.记忆门/" + Gate.Desc(e)); return true; }
         }
 
-        private static void PostfixProbe(Type type, string method, bool __result)
+        private static void PostfixProbe(Type type, string method, bool __result, bool __runOriginal)
         {
-            if (!Gate.CanUse(State)) return;
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (type == null || string.IsNullOrEmpty(method)) return;

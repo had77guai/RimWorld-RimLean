@@ -61,7 +61,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 运行探针：Slot = manifest 行号 (420)，四类打点见 Prefix_CalculateFertilityAt（Probe.S2SlotsReady 门控）。
-        private const int Slot = 419;
+        private const int Slot = 417;
         public const string ContractId = "G7013.D1.5.00069.fertility-percell-cache.v1";
 
         public const string ContractDescription =
@@ -122,10 +122,22 @@ namespace RimLean
         private static readonly ConditionalWeakTable<FertilityGrid, FertilityState> States =
             new ConditionalWeakTable<FertilityGrid, FertilityState>();
 
+        // T23 阶段2（P2B09-G7013-F01）：已见过的 FertilityState 弱引用登记表。
+        // ConditionalWeakTable 不可枚举 ⇒ Clear() 若要遍历递增各图 Gen 必须另有登记面；
+        // 弱引用登记在图/状态被回收后自动失效并在下次 Clear 时剪除，不引入强引用驻留。
+        private static readonly List<WeakReference> AllStates = new List<WeakReference>();
+
         private static FertilityState StateOf(FertilityGrid g)
         {
             if (g == null) return null;
-            return States.GetValue(g, delegate { return new FertilityState(); });
+            FertilityState st;
+            if (!States.TryGetValue(g, out st))
+            {
+                st = new FertilityState();
+                States.Add(g, st);
+                AllStates.Add(new WeakReference(st));
+            }
+            return st;
         }
 
         public static void Bind(ModuleState state) { State = state; }
@@ -319,6 +331,19 @@ namespace RimLean
         public static void Clear()
         {
             hits = misses = fallbacks = faults = invalidations = 0;
+            // T23 阶段2（P2B09-G7013-F01）：递增全部已登记状态的代际戳。调用时机由 Core 决定——
+            // 重新激活回 Active 之前必先调 Clear（Core 切回 true 前清旁路期缓存的既有语义），
+            // 换图/干净卸载路径同样经 Clear。模块停用（含软旁路期）期间 InvalidateMap 因
+            // Gate.CanUse 门直接返回、不递增 Gen，地形/建筑变化不会失效旧缓存；本递增发生在
+            // 「缓存可能变脏之后、Prefix 命中判定（e.Gen == st.Gen）之前」，保证重新启用后的
+            // 首次查询不命中停用期残留的旧条目，按现行地形/建筑值重算。递增口径与 InvalidateMap 一致。
+            for (int i = AllStates.Count - 1; i >= 0; i--)
+            {
+                FertilityState st = AllStates[i].Target as FertilityState;
+                if (st == null) { AllStates.RemoveAt(i); continue; }
+                st.Gen++;
+                if (st.Gen == int.MaxValue) { st.Gen = 1; }
+            }
         }
 
         public static string Diagnostics()

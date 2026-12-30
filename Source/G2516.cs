@@ -187,7 +187,8 @@ namespace RimLean
             "  8. 任何异常 ⇒ faults++ 并**原样放行**（计数走原体；列表包装器枚举原版迭代器），绝不吐错值。\n" +
             "挂载点：RimWorld.SlotGroup::get_HeldThingsCount（前缀，写 __result 并 return false 跳体）\n" +
             "      + RimWorld.SlotGroup::get_HeldThings（后缀，只换 __result，不跳体）\n" +
-            "      + Verse.ThingGrid::RegisterInCell / DeregisterInCell（前缀+后缀各 bump 一次纪元）。\n" +
+            "      + Verse.ThingGrid::RegisterInCell / DeregisterInCell（前缀+后缀各 bump 一次纪元）\n" +
+            "      + RimWorld.SlotGroup::Notify_AddedCell / Notify_LostCell（后缀：bump 本图纪元并清空该组缓存，扩缩格与读档初始化后不读陈旧列表）。\n" +
             "同目标方法披露：本模块与 G1、G2199、M01、R06 同样挂载在 Verse.ThingGrid::DeregisterInCell(Thing,IntVec3) 与 Verse.ThingGrid::RegisterInCell(Thing,IntVec3)。写集不重叠：本模块在这两个目标方法上只有前缀与后缀各 bump 一次自有的内容纪元计数器（只写自有字段，不读格内物表，不改控制流）；G1 只做计量计时；G2199 与 M01 改写注销路径本身；R06 只标脏本格。组合实测：把五方的补丁同时挂到同一方法上读回 Harmony 补丁表，正序与逆序两种装法读数逐项相同 ⇒ 两条改写同时在场、写集互斥、互不破坏。安装期状态如实登记：Core.cs 的共存豁免表里没有本模块与这四个模块的任何一条 ⇒ 安装期会判跨模块目标冲突；本模块自身的 Harmony 注解形态（类级目标解析与逐方法个别注解并存）在 Harmony 3 上会让类处理器抛异常而挂不上。各自分工：本模块＝按内容纪元缓存持有物，G2199 与 M01＝注销路径单扫，G1＝计量，R06＝资源计数变化口。覆盖条目 D4.3-DD1-015：本模块对该条为全覆盖 ⇒ 记已修复；覆盖条目 D4.3-DD1-020：本模块与 G2514、G2515 联合全覆盖该条 ⇒ 记已修复。";
 
         public static void Bind(ModuleState state) { State = state; }
@@ -206,11 +207,12 @@ namespace RimLean
         private static long hits, misses, faults, epochBumps, computed, fallbacks;
 
         // ★ RimLean 探针：Slot=314（模块清单行号）；打点见 HeldThingsCountPrefix 与 HeldThingsPostfix（Entered=补丁入口 / Fallback=守卫不通过、放行原版 / Hit=缓存命中或算得结果写回生效 / Miss=入参为空或取不到格表、放行原版；异常 catch、纪元钩子与 CachedList 惰性枚举内不计）。
-        private const int Slot = 314;
+        private const int Slot = 312;
 
         // ── 反射解析结果 ──
         private static Type tSlotGroup, tThingGrid;
         private static MethodBase mHeldThingsCount, mHeldThings, mRegisterInCell, mDeregisterInCell;
+        private static MethodBase mNotifyAddedCell, mNotifyLostCell;
         private static FieldInfo fGridMap;
         private static MethodBase mIteratorMoveNext;
         private static string targetsFault;
@@ -269,6 +271,7 @@ namespace RimLean
 
         private static void ResolveAccessors()
         {
+            if (tSlotGroup == null) tSlotGroup = typeof(RimWorld.SlotGroup);
             if (mGetCellsList == null && tSlotGroup != null)
                 mGetCellsList = AccessTools.Method(tSlotGroup, "get_CellsList", Type.EmptyTypes, null);
             if (mGetMap == null && tSlotGroup != null)
@@ -465,11 +468,47 @@ namespace RimLean
             catch (Exception) { faults++; }
         }
 
+        // ══ 格集合变更钩子（G2516-F01）：库存区扩缩格 / 读档初始化时使该组缓存失效 ══
+        //   Notify_AddedCell / Notify_LostCell 只更新 HaulDestination 与两个 lister，
+        //   不动 ThingGrid 格内容 ⇒ 不会 bump 既有内容纪元；但组成员格集合已变，
+        //   按旧格集算出的 Count / Things 对新格集不成立。
+        //   与既有失效机制同口径：bump 本图纪元（全图缓存一并作废，宁多勿少）
+        //   并就地清空该组 CacheEntry，下一次读必定重算。只挂后缀：原体先把格登记进
+        //   HaulDestinationManager，后缀再失效，后续读拿不到扩缩格前的旧列表。
+        private static void InvalidateGroup(SlotGroup group)
+        {
+            if (group == null) return;
+            // 先清该组缓存（即便取图失败也不留陈旧列表），再 bump 本图纪元与既有口径对齐。
+            CacheEntry e = Caches.GetValue(group, s_createCache);
+            e.CountEpoch = -1; e.ListEpoch = -1; e.Count = 0; e.Things = null;
+            Map map = null;
+            try { map = MapOf(group); } catch (Exception) { faults++; }
+            if (map != null) BumpEpoch(map);
+            epochBumps++;
+        }
+
+        [HarmonyPatch(typeof(RimWorld.SlotGroup), "Notify_AddedCell")]
+        [HarmonyPostfix]
+        private static void NotifyAddedCellPostfix(SlotGroup __instance)
+        {
+            try { InvalidateGroup(__instance); }
+            catch (Exception) { faults++; }
+        }
+
+        [HarmonyPatch(typeof(RimWorld.SlotGroup), "Notify_LostCell")]
+        [HarmonyPostfix]
+        private static void NotifyLostCellPostfix(SlotGroup __instance)
+        {
+            try { InvalidateGroup(__instance); }
+            catch (Exception) { faults++; }
+        }
+
         // ── Targets ────────────────────────────────────────────────────────────
         public static MethodBase[] Targets()
         {
             targetsFault = null;
             mHeldThingsCount = mHeldThings = mRegisterInCell = mDeregisterInCell = null;
+            mNotifyAddedCell = mNotifyLostCell = null;
             mIteratorMoveNext = null;
             fGridMap = null;
             tSlotGroup = null; tThingGrid = null;
@@ -485,23 +524,30 @@ namespace RimLean
                 mHeldThings = AccessTools.Method(tSlotGroup, "get_HeldThings", Type.EmptyTypes, null);
                 mRegisterInCell = AccessTools.Method(tThingGrid, "RegisterInCell", new Type[] { typeof(Thing), typeof(IntVec3) }, null);
                 mDeregisterInCell = AccessTools.Method(tThingGrid, "DeregisterInCell", new Type[] { typeof(Thing), typeof(IntVec3) }, null);
+                mNotifyAddedCell = AccessTools.Method(tSlotGroup, "Notify_AddedCell", new Type[] { typeof(IntVec3) }, null);
+                mNotifyLostCell = AccessTools.Method(tSlotGroup, "Notify_LostCell", new Type[] { typeof(IntVec3) }, null);
                 fGridMap = AccessTools.Field(tThingGrid, "map");
                 if (mHeldThingsCount == null) targetsFault = "SlotGroup.get_HeldThingsCount 解析不到";
                 else if (mHeldThings == null) targetsFault = "SlotGroup.get_HeldThings 解析不到";
                 else if (mRegisterInCell == null) targetsFault = "ThingGrid.RegisterInCell(Thing,IntVec3) 解析不到";
                 else if (mDeregisterInCell == null) targetsFault = "ThingGrid.DeregisterInCell(Thing,IntVec3) 解析不到";
+                else if (mNotifyAddedCell == null) targetsFault = "SlotGroup.Notify_AddedCell(IntVec3) 解析不到";
+                else if (mNotifyLostCell == null) targetsFault = "SlotGroup.Notify_LostCell(IntVec3) 解析不到";
                 else if (fGridMap == null) targetsFault = "ThingGrid.map 字段解析不到";
             }
             catch (Exception ex)
             {
                 targetsFault = ex.GetType().FullName + " : " + ex.Message;
-                mHeldThingsCount = mHeldThings = mRegisterInCell = mDeregisterInCell = null; fGridMap = null;
+                mHeldThingsCount = mHeldThings = mRegisterInCell = mDeregisterInCell = null;
+                mNotifyAddedCell = mNotifyLostCell = null; fGridMap = null;
             }
-            var list = new List<MethodBase>(4);
+            var list = new List<MethodBase>(6);
             if (mHeldThingsCount != null) list.Add(mHeldThingsCount);
             if (mHeldThings != null) list.Add(mHeldThings);
             if (mRegisterInCell != null) list.Add(mRegisterInCell);
             if (mDeregisterInCell != null) list.Add(mDeregisterInCell);
+            if (mNotifyAddedCell != null) list.Add(mNotifyAddedCell);
+            if (mNotifyLostCell != null) list.Add(mNotifyLostCell);
             return list.ToArray();
         }
 
@@ -536,8 +582,9 @@ namespace RimLean
             //   绝不依赖别人先跑过 Targets()（那会让 mHeldThingsCount 为 null ⇒ 读成「方法体不可读」，
             //   把「没解析到」伪装成「1.7 上没有这个成员」——工程里反复栽的假 0）。
             Targets();
-            if (mHeldThingsCount == null || mHeldThings == null || mRegisterInCell == null || mDeregisterInCell == null)
-                return "G2516靶解析失败：" + (targetsFault == null ? "get_HeldThingsCount/get_HeldThings/RegisterInCell/DeregisterInCell 解析不到" : targetsFault);
+            if (mHeldThingsCount == null || mHeldThings == null || mRegisterInCell == null || mDeregisterInCell == null
+                || mNotifyAddedCell == null || mNotifyLostCell == null)
+                return "G2516靶解析失败：" + (targetsFault == null ? "get_HeldThingsCount/get_HeldThings/RegisterInCell/DeregisterInCell/Notify_AddedCell/Notify_LostCell 解析不到" : targetsFault);
             if (fGridMap == null)
                 return "G2516靶解析失败：ThingGrid.map 字段解析不到";
 
@@ -568,6 +615,18 @@ namespace RimLean
                 if (mi.Name == "RegisterInCell") nReg++;
                 else if (mi.Name == "DeregisterInCell") nDereg++;
             }
+            // 锚点②b：两个格通知方法各恰好一个、签名 (IntVec3)->void（G2516-F01 挂载前提，架构漂移即 Block）
+            int nAdd = 0, nLost = 0;
+            foreach (MethodInfo mi in tSlotGroup.GetMethods(BindingFlags.Public | BindingFlags.NonPublic
+                                                           | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                ParameterInfo[] ps = mi.GetParameters();
+                if (ps.Length != 1 || ps[0].ParameterType != typeof(IntVec3) || mi.ReturnType != typeof(void)) continue;
+                if (mi.Name == "Notify_AddedCell") nAdd++;
+                else if (mi.Name == "Notify_LostCell") nLost++;
+            }
+            if (nAdd != 1) return "G2516锚点②b失败：SlotGroup 上 Notify_AddedCell(IntVec3) 的方法数=" + nAdd + "，要求恰好1（1.7 实测形态已变）";
+            if (nLost != 1) return "G2516锚点②b失败：SlotGroup 上 Notify_LostCell(IntVec3) 的方法数=" + nLost + "，要求恰好1（1.7 实测形态已变）";
             if (nReg != 1) return "G2516锚点②失败：ThingGrid 上 RegisterInCell(Thing,IntVec3) 的方法数=" + nReg + "，要求恰好1";
             if (nDereg != 1) return "G2516锚点②失败：ThingGrid 上 DeregisterInCell(Thing,IntVec3) 的方法数=" + nDereg + "，要求恰好1";
 
@@ -642,6 +701,7 @@ namespace RimLean
         {
             hits = misses = faults = epochBumps = computed = fallbacks = 0;
             mHeldThingsCount = mHeldThings = mRegisterInCell = mDeregisterInCell = null;
+            mNotifyAddedCell = mNotifyLostCell = null;
             mIteratorMoveNext = null; fGridMap = null; tSlotGroup = null; tThingGrid = null;
             targetsFault = null;
         }

@@ -16,7 +16,7 @@ namespace RimLean
     public static class G9219
     {
         public static ModuleState State;
-        private const int Slot = 714;
+        private const int Slot = 712;
         public const string ContractId = "G9219.LargeBuildingCellFinder.GetCellScore.v1";
         public const string ContractDescription =
             "承载 ExactKey Assembly-CSharp::RimWorld.LargeBuildingCellFinder::GetCellScore@0x0600C93A（5041；令牌动态取被解析成员自身 MetadataToken，不写死）；" +

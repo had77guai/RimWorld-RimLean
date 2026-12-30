@@ -58,7 +58,7 @@ namespace RimLean
         private static readonly ConditionalWeakTable<object, Entry>.CreateValueCallback Factory =
             delegate { return new Entry(); };
 
-        private const int Slot = 69;
+        private const int Slot = 67;
 
         public static void Bind(ModuleState state) { State = state; }
 

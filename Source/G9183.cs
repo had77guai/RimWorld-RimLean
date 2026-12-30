@@ -83,7 +83,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号（755）；打点见本模块补丁决策方法（Entered=guard前入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 754;
+        private const int Slot = 752;
 
         public const string ContractId = "G9183.VC-RH-THINGSETMAKER_LINQ_ALLOC.nutrition-possible-defs-once.v1";
 

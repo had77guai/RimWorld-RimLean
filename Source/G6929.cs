@@ -127,7 +127,7 @@ namespace RimLean
         private const string SyntheticMember = "UpdateRootObjectPosition_G6929_SYNTHETIC_zzz";
         private static long transpileCalls, transpileHits, writesSkipped, writesDone, faults;
         // ★ RimLean 特敏探针：Slot=385（manifest行号），真实分支打点见 SetPositionIfChanged。
-        private const int Slot = 385;
+        private const int Slot = 383;
 
         public static void Bind(ModuleState state) { State = state; }
 

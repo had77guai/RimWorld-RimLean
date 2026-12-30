@@ -127,7 +127,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号。
-        private const int Slot = 178;
+        private const int Slot = 176;
         public const string ContractId = "G1481.D8.5.portrait-flash-same-tick-dirty-dedup.v1";
 
         public const string ContractDescription =

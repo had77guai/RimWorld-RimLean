@@ -128,7 +128,7 @@ namespace RimLean
         private static long faults, guards, passthru;
 
         // ★ RimLean 探针：Slot=manifest 0 基行号(400)，各分支计数见对应补丁方法。
-        private const int Slot = 400;
+        private const int Slot = 398;
         public static void Bind(ModuleState state) { State = state; }
 
         public static MethodBase[] Targets()

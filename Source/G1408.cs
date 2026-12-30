@@ -113,7 +113,7 @@ namespace RimLean
     public static class G1408
     {
         public static ModuleState State;
-        private const int Slot = 172;
+        private const int Slot = 170;
         public const string ContractId = "G1408.D8.7.genceestial-sun-math-tickmemo.v1";
 
         public const string ContractDescription =
@@ -350,6 +350,7 @@ namespace RimLean
         
         internal static bool GlowPrefix(ref float __result, Map map)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -378,8 +379,9 @@ namespace RimLean
             }
         }
 
-        internal static void GlowPostfix(float __result, Map map)
+        internal static void GlowPostfix(float __result, Map map, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (map == null) return;
@@ -397,6 +399,7 @@ namespace RimLean
 
         internal static bool ShadowPrefix(ref float __result, Map map)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -425,8 +428,9 @@ namespace RimLean
             }
         }
 
-        internal static void ShadowPostfix(float __result, Map map)
+        internal static void ShadowPostfix(float __result, Map map, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (map == null) return;
@@ -472,8 +476,9 @@ namespace RimLean
             }
         }
 
-        internal static void WorldPosPostfix(UnityEngine.Vector3 __result)
+        internal static void WorldPosPostfix(UnityEngine.Vector3 __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 int ticks;
@@ -590,7 +595,11 @@ namespace RimLean
         public static class GlowPatch
         {
             public static bool Prefix(ref float __result, Map map) { return G1408.GlowPrefix(ref __result, map); }
-            public static void Postfix(float __result, Map map) { G1408.GlowPostfix(__result, map); }
+            public static void Postfix(float __result, Map map, bool __runOriginal)
+            {
+                if (!__runOriginal || !Gate.CanUse(State)) return;
+                G1408.GlowPostfix(__result, map, __runOriginal);
+            }
         }
 
         [HarmonyPatch]
@@ -598,7 +607,11 @@ namespace RimLean
         public static class ShadowPatch
         {
             public static bool Prefix(ref float __result, Map map) { return G1408.ShadowPrefix(ref __result, map); }
-            public static void Postfix(float __result, Map map) { G1408.ShadowPostfix(__result, map); }
+            public static void Postfix(float __result, Map map, bool __runOriginal)
+            {
+                if (!__runOriginal || !Gate.CanUse(State)) return;
+                G1408.ShadowPostfix(__result, map, __runOriginal);
+            }
         }
 
         [HarmonyPatch]
@@ -606,7 +619,11 @@ namespace RimLean
         public static class WorldPosPatch
         {
             public static bool Prefix(ref UnityEngine.Vector3 __result) { return G1408.WorldPosPrefix(ref __result); }
-            public static void Postfix(UnityEngine.Vector3 __result) { G1408.WorldPosPostfix(__result); }
+            public static void Postfix(UnityEngine.Vector3 __result, bool __runOriginal)
+            {
+                if (!__runOriginal || !Gate.CanUse(State)) return;
+                G1408.WorldPosPostfix(__result, __runOriginal);
+            }
         }
 
         // ── IL 走步器（与 G1396 同形；步长表按 OperandType 硬编，不信反射 Size）──

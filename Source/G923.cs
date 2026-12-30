@@ -74,7 +74,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 模块探针：Slot=manifest行号(142)，四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 141;
+        private const int Slot = 139;
         public const string ContractId = "G923.A0.ritualfire-30tick-gate.v1";
         public const string ContractDescription =
             "改什么：仪式火盆每游戏刻都会问一次「我是不是正在被某个仪式使用」，而这个问法要\n"
@@ -220,8 +220,9 @@ namespace RimLean
             return n;
         }
 
-        /// 非 30 整刻 ⇒ 复刻原版那一次「只做一次」的初始化后跳过。
-        /// 30 整刻 ⇒ 一律放行原体，逐字留给原版执行。
+        /// 非 30 整刻 => 先走宿主双纯查询门(TargetOfRitual(parent) != null 且 !(Progress < minRitualProgress)):
+        /// 任一不满足立即放行原体(原体在该门之后亦为 no-op, 且不做那次初始化), 双门均满足才复刻宿主的条件初始化并跳过原体
+        /// (原体其后仅剩 30 刻抛火判定, 非 30 必不抛)。30 整刻 => 一律放行原体, 逐字留给原版执行。
         private static bool Prefix(CompRitualFireOverlay __instance)
         {
             bool meter = Probe.S2SlotsReady;
@@ -233,7 +234,12 @@ namespace RimLean
                 if (__instance == null) { if (meter) ModuleProbe.Miss(Slot); return true; }
 
                 int ticks = GenTicks.TicksAbs;
-                if (ticks % 30 == 0) { passed++; if (meter) ModuleProbe.Miss(Slot); return true; }   // 30 整刻：原版逐字执行
+                if (ticks % 30 == 0) { passed++; if (meter) ModuleProbe.Miss(Slot); return true; }   // 30 整刻: 原版逐字执行
+
+                // 宿主双纯查询门, 与 CompRitualFireOverlay::CompTick 的条件逐字同形(含 !(Progress < min) 的否定式, NaN 时与 >= 不等价, 故不改写成 >=)。
+                LordJob_Ritual job = RitualUtility.TargetOfRitual(__instance.parent);
+                if (job == null) { if (meter) ModuleProbe.Miss(Slot); return true; }                        // 门1不满足: 放行原体走其 no-op 路径, 不做初始化
+                if (job.Progress < __instance.Props.minRitualProgress) { if (meter) ModuleProbe.Miss(Slot); return true; } // 门2不满足: 同上
 
                 // ⚠ 必须解析到该字段，否则不敢改变任何行为。
                 FieldInfo f = ResolveField();
@@ -241,10 +247,10 @@ namespace RimLean
 
                 object cur = f.GetValue(__instance);
                 int v = cur is int ? (int)cur : 0;
-                if (v < 0) f.SetValue(__instance, ticks);         
+                if (v < 0) f.SetValue(__instance, ticks);   // 双门满足时宿主的同一次条件初始化, 不可省也不多做
                 skipped++;
                 if (meter) ModuleProbe.Hit(Slot);
-                return false;                                     // 非 30 刻上原版本就无副作用
+                return false;                                     // 非 30 刻双门满足: 原体除上述初始化外无其它副作用, 跳过等价
             }
             catch (Exception e)
             {

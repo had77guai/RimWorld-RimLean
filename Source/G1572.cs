@@ -209,7 +209,7 @@ namespace RimLean
 
         public static void Bind(ModuleState state) { State = state; }
         // ★ RimLean 探针：Slot=清单行号(194)。运行时替换体 SortIfStale 在嵌套 SortGate 内，其分支经下列模块自身方法包装落点。
-        private const int Slot = 193;
+        private const int Slot = 191;
         private static void ProbeEntered() { bool meter = Probe.S2SlotsReady; if (meter) ModuleProbe.Entered(Slot); }
         private static void ProbeHit() { bool meter = Probe.S2SlotsReady; if (meter) ModuleProbe.Hit(Slot); }
         private static void ProbeMiss() { bool meter = Probe.S2SlotsReady; if (meter) ModuleProbe.Miss(Slot); }

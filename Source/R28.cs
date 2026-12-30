@@ -123,7 +123,7 @@ namespace RimLean
         //     那一格不插桩、也不该插桩 —— 它根本不是本模块的调用点。
         
         //   S2SlotsReady 门：自检未过 ⇒ 计量整体静默停摆，补丁行为与未加计量时逐字一致。
-        private const int Slot = 49;
+        private const int Slot = 47;
         private static HarmonyMethod Patch(string name)
         { return new HarmonyMethod(AccessTools.Method(typeof(R28), name)); }
         public static void Install(Harmony harmony)
@@ -319,8 +319,9 @@ namespace RimLean
             }
             catch (Exception) { solarFaults++; if (meter) ModuleProbe.Miss(Slot); return true; }
         }
-        private static void RoofAfter(CompPowerPlantSolar __instance, float __result, bool __state)
+        private static void RoofAfter(CompPowerPlantSolar __instance, float __result, bool __state, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             // ★ `__state` 为 true（前缀未命中）⇒ 本后缀不属模块有效路径 ⇒ Fallback；
             //   guard 假 / parent 缺 ⇒ Fallback；map 为 null ⇒ Miss；录成功 ⇒ Hit；抛错 ⇒ Miss。
             //   ⚠ 原来的 `if (__state || !Enabled() || __instance.parent == null) return;` 拆成两条，

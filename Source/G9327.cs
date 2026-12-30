@@ -80,7 +80,7 @@ namespace RimLean
         private static long hits;
         private static long fallbacks;
         // ★ RimLean 特敏探针：Slot=635（manifest行号），真实分支打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 635;
+        private const int Slot = 633;
 
         private static void Resolve()
         {

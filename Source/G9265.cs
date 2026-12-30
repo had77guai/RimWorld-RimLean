@@ -105,7 +105,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(772），四槽打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 771;
+        private const int Slot = 769;
 
         public const string ContractId = "G9265.CompReportWorkSpeed.InspectStringMemo.v1";
 
@@ -519,8 +519,9 @@ if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); ret
             }
         }
 
-        private static void Postfix(CompReportWorkSpeed __instance, bool __state, ref string __result)
+        private static void Postfix(CompReportWorkSpeed __instance, bool __state, ref string __result, bool __runOriginal)
         {
+            if (!__runOriginal || State == null || !State.Active) return;
             if (!__state || __instance == null) return;
             try
             {
@@ -614,11 +615,11 @@ if (State == null || !State.Active) { if (meter) ModuleProbe.Fallback(Slot); ret
             if (post == null || !post.IsStatic || post.ReturnType != typeof(void))
                 return "G9265 Postfix 方法缺失或签名异常";
             ParameterInfo[] qps = post.GetParameters();
-            if (qps.Length != 3
+            if (qps.Length != 4
                 || qps[0].ParameterType != typeof(CompReportWorkSpeed) || qps[0].Name != "__instance"
                 || qps[1].ParameterType != typeof(bool) || qps[1].Name != "__state"
-                || qps[2].ParameterType != typeof(string).MakeByRefType() || qps[2].Name != "__result")
-                return "G9265 Postfix 形参异常：须 (CompReportWorkSpeed __instance, bool __state, ref string __result)";
+                || qps[2].ParameterType != typeof(string).MakeByRefType() || qps[2].Name != "__result" || qps[3].ParameterType != typeof(bool) || qps[3].Name != "__runOriginal")
+                return "G9265 Postfix 形参异常：须 (CompReportWorkSpeed __instance, bool __state, ref string __result, bool __runOriginal)";
 
             if (AccessTools.Method(typeof(CompReportWorkSpeed), "CompInspectStringExtra_G9265_FABRICATED", Type.EmptyTypes, null) != null)
                 return "G9265 负对照失败：伪造方法名被解析到";

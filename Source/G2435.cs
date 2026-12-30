@@ -82,7 +82,7 @@ namespace RimLean
     public static class G2435
     {
         public static ModuleState State;
-        private const int Slot = 338;
+        private const int Slot = 336;
         public const string ContractId = "G2435.D9.5.floatmenu-cachedchoices-keep.v1";
 
         public const string ContractDescription =

@@ -55,7 +55,7 @@ namespace RimLean
         public static void Bind(ModuleState s) { State = s; }
         // ★ 特敏探针计量轴：Slot = manifest 行号 56（编译期常量，不触达 ModuleProbe 静态构造）。
         //   既有私有助手方法原名 Slot 与常量同名冲突，改名 CounterFor（定义+2 调用点，行为不变）。
-        private const int Slot = 55;
+        private const int Slot = 53;
 
         private const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         // Saturation cap: at ~60 AddValue calls per second this is centuries.

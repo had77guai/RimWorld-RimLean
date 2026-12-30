@@ -29,7 +29,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // 性能探针：Slot=759（对应模块清单行号），打点见 Prefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 759;
+        private const int Slot = 757;
         public const string ContractId = "G9198.W13R.dds-fused-copy-swap.v1";
         public const string ContractDescription =
             "改什么：ModDdsLoader 读取 DDS 纹理字节时，原实现先把内存映射视图整份拷贝成托管数组（新数组含零初始化），" +

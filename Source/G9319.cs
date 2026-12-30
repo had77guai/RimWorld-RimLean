@@ -25,7 +25,7 @@ namespace RimLean
     public static class G9319
     {
         public static ModuleState State;
-        private const int Slot = 629;
+        private const int Slot = 627;
 
         public const string ContractId = "G9319.Waylith.shader-strip-block-comments-scan.v1";
 

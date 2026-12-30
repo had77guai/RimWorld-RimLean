@@ -83,7 +83,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8027.D14.roomshape-colorscatter-idempotent.v1";
-        private const int Slot = 560;
+        private const int Slot = 558;
 
         
         public const string ContractDescription =

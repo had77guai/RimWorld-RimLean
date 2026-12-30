@@ -110,7 +110,7 @@ namespace RimLean
 
         private static long skipped, passed, faults, noMap;
         // ★ 运行探针：Slot=137，在 NearFirePrefix 的真实分支处计数。
-        private const int Slot = 137;
+        private const int Slot = 135;
 
         public static void Bind(ModuleState state) { State = state; }
 

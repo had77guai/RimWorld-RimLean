@@ -66,7 +66,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ RimLean 特敏探针：Slot=manifest行号(623)；打点见Prefix（Entered=入口 / Fallback=guard假放行原版 / Hit=生效 / Miss=尝试未生效；异常catch路径不计）。
-        private const int Slot = 622;
+        private const int Slot = 620;
 
         public const string ContractId = "G9296.QuestGen.QuestNode_Root_Gravcore_MechanoidRelay.stabilizer-signal-stem.v1";
 

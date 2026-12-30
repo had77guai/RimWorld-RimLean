@@ -167,7 +167,7 @@ namespace RimLean
             "  1. RimWorld.GenStep_RocksFromGrid::RockDefAt(Verse.IntVec3)\n" +
             "     —— 岩石种类判定记忆化（Prefix 命中即回填 __result 并跳过原实现；Postfix 记账入表）。\n" +
             "[!] 补丁目标声明：本模块**不碰** `Verse.TerrainGrid::SetTerrain`（已由 G1483 覆盖）、\n" +
-            "  `Verse.Log::Error`/`Log::Warning`（已由 R07/R27 覆盖）、\n" +
+            "  `Verse.Log::Error`/`Log::Warning`（本模块不介入日志路径）、\n" +
             "  `Verse.Rand::PushState`/`PopState`（已由其他模块覆盖）、\n" +
             "  也**不碰** `GenCollection::RandomElementByWeight`（已由 G1798 覆盖）。";
 
@@ -182,7 +182,7 @@ namespace RimLean
         private static Dictionary<IntVec3, ThingDef> cache;
         private static long applied, rebuilt, faults;
         // ★ 细粒度探针：Slot=清单行号(219)；打点见 Prefix（Entered=入口 / Fallback=守卫放行 / Hit=生效 / Miss=未命中；异常不计）。
-        private const int Slot = 218;
+        private const int Slot = 216;
 
         private static FieldInfo noiseField;
         private static MethodBase cachedTarget;
@@ -247,6 +247,7 @@ namespace RimLean
         // 返回 false 才真的跳过原实现（⚠ 返回 void 等于从不跳过，成本一分不省）。
         private static bool Prefix(IntVec3 c, ref ThingDef __result)
         {
+            if (!Gate.CanUse(State)) return true;
             bool meter = Probe.S2SlotsReady;
             if (meter) ModuleProbe.Entered(Slot);
             try
@@ -281,8 +282,9 @@ namespace RimLean
         }
 
         [HarmonyPostfix]
-        private static void Postfix(IntVec3 c, ThingDef __result)
+        private static void Postfix(IntVec3 c, ThingDef __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             try
             {
                 if (cache == null || __result == null) return;

@@ -74,7 +74,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 748;
+        private const int Slot = 746;
 
         public const string ContractId = "G9175.MainTabWindow_Research.draw-right-rect.v1";
 

@@ -27,7 +27,7 @@ namespace RimLean
         private static Dictionary<Assembly, ModContentPack> hostMap;
         private static long builds, lookups, faults;
         // ★ 运行探针：Slot=501，在 FindHost helper 的真实分支处计数。
-        private const int Slot = 501;
+        private const int Slot = 499;
 
         public static void Bind(ModuleState state) { State = state; }
         public static void Clear() { hostMap = null; builds = lookups = faults = 0; }

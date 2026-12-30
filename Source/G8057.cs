@@ -106,7 +106,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // RimLean 特敏探针：Slot=manifest行号（801），打点在改写织入的助手 SelectOfType（真实每调用路径）。
-        private const int Slot = 800;
+        private const int Slot = 798;
         public const string ContractId = "G8057.D10.1.sample-ctor-selectoftype-elim.v1";
 
         // 安全阀说明（只描述 Validate 的静态锚点判据，不含运行时状态）。

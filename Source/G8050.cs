@@ -105,7 +105,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // RimLean 性能探针：Slot=模块清单行号（457），采样点在改写织入的助手 SumWhere/CountWhere（真实每调用路径）。
-        private const int Slot = 456;
+        private const int Slot = 454;
         public const string ContractId = "G8050.D1.2.calculatedangerrating-linq-enum-elim.v1";
 
         

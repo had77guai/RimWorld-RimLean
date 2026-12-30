@@ -211,7 +211,7 @@ namespace RimLean
         private static readonly Dictionary<MemoKey, MemoEntry> Memo = new Dictionary<MemoKey, MemoEntry>(MemoKeyEq.Instance);
         private static int memoTick = int.MinValue;
         // ★ RimLean 特敏探针：Slot=manifest行号(403)，四槽真实分支见各补丁方法。
-        private const int Slot = 402;
+        private const int Slot = 400;
         private static long calls, hits, misses, innerCalls, faults;
         // 共存联动：被 G344 回调的清表次数，与这些清表**清掉的条目数**合计（只读观测用）。
         private static long memoClears, memoClearedEntries;

@@ -73,7 +73,7 @@ namespace RimLean
         private static int depth;
         private static long calls, hits, misses, faults, rounds;
         // ★ RimLean 特敏探针：Slot=515（manifest行号），真实分支打点见 CanPrefix（Probe.S2SlotsReady 门控）。
-        private const int Slot = 515;
+        private const int Slot = 513;
 
         public static void Bind(ModuleState state) { State = state; }
 
@@ -192,9 +192,9 @@ namespace RimLean
 
         [HarmonyPostfix]
         private static void CanPostfix(Pawn_InteractionsTracker __instance, Pawn __0, InteractionDef __1,
-            bool __result, bool __state, Exception __exception)
+            bool __result, bool __state, Exception __exception, bool __runOriginal)
         {
-            if (!__state || __1 != null || !__result || __exception != null || depth <= 0) return;
+            if (!__runOriginal || !Gate.CanUse(State) || !__state || __1 != null || !__result || __exception != null || depth <= 0) return;
             if (!Gate.CanUse(State) || __instance == null || __0 == null) return;
             try
             {

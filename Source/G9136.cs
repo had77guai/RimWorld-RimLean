@@ -108,7 +108,7 @@ namespace RimLean
     {
         public static ModuleState State;
         // ★ 探针：Slot = 模块清单行号（588）；打点见 Prefix（Entered=入口 / Fallback=未启用回落原版 / Hit=命中跳过原方法 / Miss=尝试未命中走原版；异常 catch 路径不计）。
-        private const int Slot = 587;
+        private const int Slot = 585;
         public const string ContractId = "G9136.WorldObject.inspect-string-memo.v1";
         public const string ContractDescription =
             "承载 RimWorld.Planet.WorldObject::GetInspectString@0x0600E532（当前版本 codeSize=349 / 118 条指令 / 实例方法 / 0 形参 / 返回 string）。\n"
@@ -563,8 +563,9 @@ namespace RimLean
         }
 
         // 只读记账：不写 __result、不写宿主状态。
-        private static void Postfix(WorldObject __instance, ref string __result)
+        private static void Postfix(WorldObject __instance, ref string __result, bool __runOriginal)
         {
+            if (!__runOriginal || !Gate.CanUse(State)) return;
             if (!hasPending) return;
             hasPending = false;
             try

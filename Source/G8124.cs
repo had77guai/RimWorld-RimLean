@@ -112,7 +112,7 @@ namespace RimLean
         public static void Bind(ModuleState state) { State = state; }
 
         // ★ RimLean 性能探针：Slot=清单 0 基行号(241)，记录点见 PruneFast（由 Transpiler 织入的自身调用方法，与 G2167 做法相同）：Entered=入口 / Hit=整趟哈希剪枝完成；其内无 Gate 放行门⇒Fallback 不适用；m==0 早退被宿主 cleanupList.Count 大于0 守卫挡在改写调用点外不可达⇒Miss 不适用（不埋恒为 0 的虚假记录点）。ReadPausedOnce 为纯读、Postfix 仅计数、Guard 记录均不设点。
-        private const int Slot = 241;
+        private const int Slot = 239;
 
         private static void Resolve()
         {

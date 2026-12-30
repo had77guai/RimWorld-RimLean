@@ -77,7 +77,7 @@ namespace RimLean
     public static class G9045
     {
         public static ModuleState State;
-        private const int Slot = 783;
+        private const int Slot = 781;
         public const string ContractId = "G9045.VC-RH-COMP_TICK_REDUNDANT_PROPS.working-idempotent-fastpath.v1";
         public const string ContractDescription =
             "承载  ExactKey：Assembly-CSharp::RimWorld.Comp_AtmosphericHeater::CompTick@0x0600A6BF" +

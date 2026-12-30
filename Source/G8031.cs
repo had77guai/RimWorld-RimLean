@@ -98,7 +98,7 @@ namespace RimLean
     {
         public static ModuleState State;
         public const string ContractId = "G8031.D5.5.override-density-eval-tivial.v1";
-        private const int Slot = 449;
+        private const int Slot = 447;
 
         public const string ContractDescription =
             "安全阀：仅在 1.7 实测形态（TickInternal codeSize=.../实例 void/首 02 末 2A/ret×1/call×15/callvirt×5/ldfld×17/add×4/ldc.r4×7/IL=6F 且 Evaluate×1；" +

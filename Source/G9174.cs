@@ -76,7 +76,7 @@ namespace RimLean
     {
         public static ModuleState State;
 
-        private const int Slot = 790;
+        private const int Slot = 788;
 
         public const string ContractId = "G9174.MainTabWindow_Research.draw-research-prerequisites.v1";
 

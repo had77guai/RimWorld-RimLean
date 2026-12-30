@@ -120,7 +120,7 @@ namespace RimLean
         private static ConditionalWeakTable<Region, CellCache> cacheTable = new ConditionalWeakTable<Region, CellCache>();
         private static readonly ConditionalWeakTable<Region, CellCache>.CreateValueCallback s_create = CreateCellCache;
         // ★ 模块计量探针：Slot=Manifest 行号(405)，四个计数槽的分支见各补丁方法。
-        private const int Slot = 404;
+        private const int Slot = 402;
         private static long calls, hits, misses, gridCalls, faults;
 
         public static void Bind(ModuleState state) { State = state; }
